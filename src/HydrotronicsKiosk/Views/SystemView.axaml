@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="using:HydrotronicsKiosk.Controls"
+             xmlns:vm="using:HydrotronicsKiosk.ViewModels"
+             x:Class="HydrotronicsKiosk.Views.SystemView"
+             x:DataType="vm:MainViewModel">
+  <Grid RowDefinitions="*,Auto" RowSpacing="8">
+    <ItemsControl ItemsSource="{Binding Nodes}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <UniformGrid Rows="3" Columns="1" RowSpacing="8"/>
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.Styles>
+        <Style Selector="ContentPresenter">
+          <Setter Property="HorizontalAlignment" Value="Stretch"/>
+          <Setter Property="VerticalAlignment" Value="Stretch"/>
+        </Style>
+      </ItemsControl.Styles>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:NodeItemViewModel">
+          <Border Classes="panel">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Border Width="12"
+                      Height="12"
+                      CornerRadius="6"
+                      Margin="0,0,12,0"
+                      VerticalAlignment="Center"
+                      Background="{Binding DotBrush}"/>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                <TextBlock Text="ESP8266" Classes="kicker"/>
+                <TextBlock Text="{Binding Name}" Classes="name"/>
+                <TextBlock Text="{Binding Status}" Classes="dim"/>
+              </StackPanel>
+              <TextBlock Grid.Column="2"
+                         Text="{Binding LinkText}"
+                         Classes="live"
+                         Classes.down="{Binding IsDown}"
+                         VerticalAlignment="Center"/>
+            </Grid>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="8" Height="104">
+      <Border Classes="panel">
+        <StackPanel VerticalAlignment="Center" Spacing="2">
+          <TextBlock Text="SERVER" Classes="kicker"/>
+          <TextBlock Text="{Binding ServerBaseUrl}" Classes="name"/>
+          <TextBlock Text="Sample data · not connected" Classes="dim"/>
+        </StackPanel>
+      </Border>
+      <Border Grid.Column="1" Classes="panel">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <StackPanel VerticalAlignment="Center" Spacing="6">
+            <TextBlock Text="RESERVOIR" Classes="kicker"/>
+            <ctrl:ReservoirTank Percent="{Binding ReservoirPercent}" Height="26"/>
+            <TextBlock Text="{Binding PumpText}" Classes="dim"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="0">
+            <TextBlock Text="{Binding ReservoirPercentText}" Classes="percent" HorizontalAlignment="Right"/>
+            <TextBlock Text="{Binding ReservoirVolumeText}" Classes="dim" HorizontalAlignment="Right"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

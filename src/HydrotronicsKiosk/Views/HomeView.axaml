@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="using:HydrotronicsKiosk.Controls"
+             xmlns:vm="using:HydrotronicsKiosk.ViewModels"
+             x:Class="HydrotronicsKiosk.Views.HomeView"
+             x:DataType="vm:MainViewModel">
+  <Grid ColumnDefinitions="236,*" ColumnSpacing="14">
+    <ctrl:TowerGraphic Pockets="{Binding Pockets}" Reservoir="{Binding ReservoirPercent}"/>
+
+    <ItemsControl Grid.Column="1" ItemsSource="{Binding Levels}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <UniformGrid Rows="4" Columns="1" RowSpacing="8"/>
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.Styles>
+        <Style Selector="ContentPresenter">
+          <Setter Property="HorizontalAlignment" Value="Stretch"/>
+          <Setter Property="VerticalAlignment" Value="Stretch"/>
+        </Style>
+      </ItemsControl.Styles>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:LevelItemViewModel">
+          <Button Classes="card"
+                  Classes.selected="{Binding IsSelected}"
+                  Command="{Binding OpenCommand}">
+            <Grid ColumnDefinitions="46,Auto,*,Auto" ColumnSpacing="10" VerticalAlignment="Center">
+              <ctrl:MoistureRing Percent="{Binding Moisture}" Width="44" Height="44" VerticalAlignment="Center"/>
+              <TextBlock Grid.Column="1"
+                         Text="{Binding TierText}"
+                         Classes="dim"
+                         VerticalAlignment="Center"
+                         FontSize="16"/>
+              <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="1">
+                <TextBlock Text="{Binding Name}" Classes="name"/>
+                <TextBlock Text="{Binding StatusLine}" Classes="dim" Classes.warn="{Binding Watering}"/>
+              </StackPanel>
+              <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="1" VerticalAlignment="Center">
+                <TextBlock Text="{Binding MoistureText}" Classes="percent"/>
+                <TextBlock Text="%" Classes="dim" Margin="1,4,0,0"/>
+              </StackPanel>
+            </Grid>
+          </Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </Grid>
+</UserControl>

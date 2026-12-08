@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="using:HydrotronicsKiosk.Controls"
+             xmlns:vm="using:HydrotronicsKiosk.ViewModels"
+             xmlns:theme="using:HydrotronicsKiosk.Theme"
+             x:Class="HydrotronicsKiosk.Views.HeaderBar"
+             x:DataType="vm:MainViewModel">
+  <Grid ColumnDefinitions="*,Auto">
+    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+      <ctrl:BerryMark Width="28" Height="32" VerticalAlignment="Center"/>
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock Text="{Binding Kicker}" Classes="kicker"/>
+        <TextBlock Text="{Binding Title}" Classes="title"/>
+        <Border Width="36"
+                Height="3"
+                CornerRadius="2"
+                Margin="0,5,0,0"
+                HorizontalAlignment="Left"
+                Background="{x:Static theme:Palette.StrawberryBrush}"/>
+      </StackPanel>
+    </StackPanel>
+    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="0">
+      <TextBlock Text="{Binding ClockText}" Classes="clock" HorizontalAlignment="Right"/>
+      <TextBlock Text="{Binding Aside}"
+                 Classes="aside"
+                 Classes.warn="{Binding ShowHealthWarn}"/>
+    </StackPanel>
+  </Grid>
+</UserControl>
