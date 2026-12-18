@@ -127,4 +127,10 @@ public interface IHydroponicsApi
     Task<ActiveGrowStage> SetActiveStageAsync(string stageId, CancellationToken cancellationToken);
 
     Task<DeviceHealthReport> GetDeviceHealthAsync(CancellationToken cancellationToken);
+
+    /// <summary><c>GET /api/system/time</c>.</summary>
+    Task<SystemTimeDto> GetSystemTimeAsync(CancellationToken cancellationToken);
+
+    /// <summary><c>PUT /api/system/time</c>. Returns the updated clock. Invalid zone or utcTime is HTTP 400.</summary>
+    Task<SystemTimeDto> UpdateSystemTimeAsync(UpdateSystemTimeRequest request, CancellationToken cancellationToken);
 }

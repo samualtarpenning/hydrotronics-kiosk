@@ -14,7 +14,8 @@ Every `/api` request can send `X-Api-Key`. The client also sends `X-Api-Contract
 | Trends | `GET /api/history?metric=&range=24h\|7d\|30d` |
 | Manual override | `POST /api/actuators/{id}/override` and `DELETE` the same path |
 | Timed command | `POST /api/actuators/{id}/commands` with `{ on, durationSeconds, reason }` |
-| System | `GET /api/system/status` (the top bar shows only `serverVersion`, as `v1.0.0`) |
+| System | `GET /api/system/status` (the top bar shows only `serverVersion`, as `v1.0.0`). Optional `time` is the server clock. |
+| System time | `GET /api/system/time` and `PUT /api/system/time`. The clock on screen is that payload, ticked forward from `serverUtc`. |
 | Profile editor | `GET /api/profile`, `PUT /api/profile/setpoints`, `POST /api/profile/restore-defaults` |
 | Calibration | `GET /api/calibration-wizard` |
 | Acknowledge | `POST /api/alerts/{id}/acknowledge` |
@@ -25,7 +26,7 @@ Home tiles use `targetStage` (`fruiting`), not `activeStage`. Each metric `days`
 
 ## SignalR `/hubs/live`
 
-`ReadingsReceived` (`Reading[]`), `ActuatorStateChanged` (`Actuator`), `DeviceStatusChanged` (`Device`), `AlertRaised` (`Alert`), `TimersUpdated` (`Timer[]`), `SystemStatusUpdated` (the system status body), `LatchesUpdated` (`Latch[]`), `RestartRecorded` (one restart-log row).
+`ReadingsReceived` (`Reading[]`), `ActuatorStateChanged` (`Actuator`), `DeviceStatusChanged` (`Device`), `AlertRaised` (`Alert`), `TimersUpdated` (`Timer[]`), `SystemStatusUpdated` (the system status body), `LatchesUpdated` (`Latch[]`), `RestartRecorded` (one restart-log row), `TimeUpdated` (the server clock, also sent to the caller on connect).
 
 ## Errors
 

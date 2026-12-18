@@ -61,6 +61,8 @@ public sealed class CamelCaseEnumConverter<TEnum> : JsonStringEnumConverter<TEnu
 [JsonSerializable(typeof(List<AlertDto>))]
 [JsonSerializable(typeof(DeviceStatusDto))]
 [JsonSerializable(typeof(SystemStatusDto))]
+[JsonSerializable(typeof(SystemTimeDto))]
+[JsonSerializable(typeof(UpdateSystemTimeRequest))]
 [JsonSerializable(typeof(CurrentReadings))]
 [JsonSerializable(typeof(MetricReading))]
 [JsonSerializable(typeof(MetricHistory))]

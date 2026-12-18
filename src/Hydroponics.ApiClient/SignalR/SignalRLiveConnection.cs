@@ -77,6 +77,7 @@ public sealed class SignalRLiveConnection : ILiveConnection, IAsyncDisposable
         _connection.On<List<TimerDto>>("TimersUpdated", _ => TimersUpdated?.Invoke(this, EventArgs.Empty));
         _connection.On<List<LatchDto>>("LatchesUpdated", latches => LatchesUpdated?.Invoke(this, latches));
         _connection.On<RestartRecordDto>("RestartRecorded", row => RestartRecorded?.Invoke(this, row));
+        _connection.On<SystemTimeDto>("TimeUpdated", RaiseTimeUpdated);
 
         _connection.Reconnecting += error =>
         {
@@ -131,6 +132,10 @@ public sealed class SignalRLiveConnection : ILiveConnection, IAsyncDisposable
     public event EventHandler<IReadOnlyList<LatchDto>>? LatchesUpdated;
 
     public event EventHandler<RestartRecordDto>? RestartRecorded;
+
+    public event EventHandler<SystemTimeDto>? TimeUpdated;
+
+    internal void RaiseTimeUpdated(SystemTimeDto time) => TimeUpdated?.Invoke(this, time);
 
     public Task StartAsync(CancellationToken cancellationToken)
     {

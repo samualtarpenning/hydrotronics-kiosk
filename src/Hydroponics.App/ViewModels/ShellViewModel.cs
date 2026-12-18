@@ -5,6 +5,7 @@ using Hydroponics.App.Preferences;
 using Hydroponics.App.Threading;
 using Hydroponics.Core.Api;
 using Hydroponics.Core.Connection;
+using Hydroponics.Core.Time;
 using Hydroponics.Core.Units;
 
 namespace Hydroponics.App.ViewModels;
@@ -17,6 +18,7 @@ public partial class ShellViewModel : ViewModelBase
     private readonly SystemViewModel _system;
     private readonly ProfileEditorViewModel _profiles;
     private readonly TopBarViewModel _chrome;
+    private readonly IServerClock _clock;
     private LiveConnectionState _connectionState;
 
     [ObservableProperty]
@@ -39,7 +41,8 @@ public partial class ShellViewModel : ViewModelBase
         HomeViewModel home,
         SystemViewModel system,
         ProfileEditorViewModel profiles,
-        TopBarViewModel chrome)
+        TopBarViewModel chrome,
+        IServerClock? clock = null)
     {
         _navigation = navigation;
         _ui = ui;
@@ -47,14 +50,16 @@ public partial class ShellViewModel : ViewModelBase
         _system = system;
         _profiles = profiles;
         _chrome = chrome;
+        _clock = clock ?? new ServerClock();
         _currentPage = navigation.CurrentPage;
         _temperatureUnitLabel = TemperatureConverter.Symbol(units.TemperatureUnit);
-        _clockText = FormatClock(DateTime.Now);
+        _clockText = FormatClock(_clock.DisplayNow);
         _connectionState = connection.State;
         _connectionLabel = LabelFor(connection.State);
 
         navigation.Navigated += (_, _) => ui.Post(SyncNavigation);
         connection.StateChanged += (_, state) => ui.Post(() => ApplyConnection(state));
+        _clock.Changed += (_, _) => ui.Post(RefreshClock);
     }
 
     public bool IsHomeSelected
@@ -89,14 +94,15 @@ public partial class ShellViewModel : ViewModelBase
 
     public bool IsDisconnected => _connectionState == LiveConnectionState.Disconnected;
 
-    public void RefreshClock(DateTimeOffset localNow)
+    public void RefreshClock()
     {
-        var text = localNow.ToString("h:mm tt", CultureInfo.InvariantCulture);
+        var text = FormatClock(_clock.DisplayNow);
         ClockText = text;
         _home.ClockText = text;
         _system.ClockText = text;
         _profiles.ClockText = text;
         _chrome.ClockText = text;
+        _system.RefreshDisplayedTime();
     }
 
     private void SyncNavigation()
@@ -126,6 +132,6 @@ public partial class ShellViewModel : ViewModelBase
         _ => "Offline"
     };
 
-    private static string FormatClock(DateTime local) =>
-        local.ToString("HH:mm", CultureInfo.InvariantCulture);
+    private static string FormatClock(DateTimeOffset local) =>
+        local.ToString("h:mm tt", CultureInfo.InvariantCulture);
 }

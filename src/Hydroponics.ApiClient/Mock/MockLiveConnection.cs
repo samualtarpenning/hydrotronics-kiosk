@@ -56,7 +56,11 @@ public sealed class MockLiveConnection : ILiveConnection
 
     public event EventHandler<RestartRecordDto>? RestartRecorded;
 
+    public event EventHandler<SystemTimeDto>? TimeUpdated;
+
     public void PublishSystemStatus(SystemStatusDto status) => SystemStatusReceived?.Invoke(this, status);
+
+    public void PublishTime(SystemTimeDto time) => TimeUpdated?.Invoke(this, time);
 
     public void PublishTimers() => TimersUpdated?.Invoke(this, EventArgs.Empty);
 
@@ -78,6 +82,7 @@ public sealed class MockLiveConnection : ILiveConnection
 
         Subscribe();
         SetState(LiveConnectionState.Connected);
+        TimeUpdated?.Invoke(this, await _api.GetSystemTimeAsync(cancellationToken).ConfigureAwait(false));
         ReadingsReceived?.Invoke(this, await _api.GetCurrentReadingsAsync(cancellationToken).ConfigureAwait(false));
         HealthChanged?.Invoke(this, await _api.GetDeviceHealthAsync(cancellationToken).ConfigureAwait(false));
 
@@ -148,6 +153,7 @@ public sealed class MockLiveConnection : ILiveConnection
                 return;
             _api.ActuatorChanged += OnActuator;
             _api.AlarmChanged += OnAlarm;
+            _api.TimeChanged += OnTime;
             _subscribed = true;
         }
     }
@@ -160,11 +166,14 @@ public sealed class MockLiveConnection : ILiveConnection
                 return;
             _api.ActuatorChanged -= OnActuator;
             _api.AlarmChanged -= OnAlarm;
+            _api.TimeChanged -= OnTime;
             _subscribed = false;
         }
     }
 
     private void OnActuator(object? sender, ActuatorState state) => ActuatorChanged?.Invoke(this, state);
+
+    private void OnTime(object? sender, SystemTimeDto time) => TimeUpdated?.Invoke(this, time);
 
     private void OnAlarm(object? sender, Alarm alarm) => AlarmChanged?.Invoke(this, alarm);
 

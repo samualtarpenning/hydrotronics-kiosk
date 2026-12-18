@@ -157,6 +157,17 @@ public sealed class HttpHydroponicsApi : IHydroponicsApi
     public Task<SystemStatusDto> GetSystemStatusAsync(CancellationToken cancellationToken) =>
         GetAsync(ApiRoutes.SystemStatus, HydroponicsJsonContext.Default.SystemStatusDto, cancellationToken);
 
+    public Task<SystemTimeDto> GetSystemTimeAsync(CancellationToken cancellationToken) =>
+        GetAsync(ApiRoutes.SystemTime, HydroponicsJsonContext.Default.SystemTimeDto, cancellationToken);
+
+    public Task<SystemTimeDto> UpdateSystemTimeAsync(UpdateSystemTimeRequest request, CancellationToken cancellationToken) =>
+        PutAsync(
+            ApiRoutes.SystemTime,
+            request,
+            HydroponicsJsonContext.Default.UpdateSystemTimeRequest,
+            HydroponicsJsonContext.Default.SystemTimeDto,
+            cancellationToken);
+
     public async Task<CurrentReadings> GetCurrentReadingsAsync(CancellationToken cancellationToken)
     {
         using var response = await _http.GetAsync(ApiRoutes.CurrentReadings, cancellationToken).ConfigureAwait(false);

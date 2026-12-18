@@ -4,6 +4,7 @@ using Hydroponics.App.Controls;
 using Hydroponics.App.ViewModels;
 using Hydroponics.Core.Contract;
 using Hydroponics.Core.Readings;
+using Hydroponics.Core.Time;
 using Hydroponics.Core.Units;
 
 namespace Hydroponics.App.Screens;
@@ -42,13 +43,14 @@ public static class ScreenMapper
         TopBarViewModel chrome,
         SystemViewModel system,
         ProfileEditorViewModel profiles,
-        IReadOnlyDictionary<Guid, ActuatorCycleDto>? liveCycles = null)
+        IReadOnlyDictionary<Guid, ActuatorCycleDto>? liveCycles = null,
+        IServerClock? clock = null)
     {
         ApplyMetrics(dash, home);
-        ApplyActuators(dash, home, controls, liveCycles);
+        ApplyActuators(dash, home, controls, liveCycles, clock);
         ApplyStartup(dash, home, controls);
         ApplyBanner(dash, home);
-        ApplyAlarms(dash, alarms);
+        ApplyAlarms(dash, alarms, clock);
 
         var crop = dash.ActiveAlerts.Count(alert => IsOpen(alert) && alert.Severity is "warning" or "critical");
         home.ActiveAlarmCount = crop;
@@ -186,11 +188,11 @@ public static class ScreenMapper
         };
     }
 
-    public static void ApplyHistory(HistoryResponse history, TrendsViewModel trends)
+    public static void ApplyHistory(HistoryResponse history, TrendsViewModel trends, IServerClock? clock = null)
     {
         if (AirQualityReading.IsName(history.Metric))
         {
-            ApplyAirTrend(trends, null, history, DateTimeOffset.Now);
+            ApplyAirTrend(trends, null, history, clock?.DisplayNow ?? DateTimeOffset.Now);
             return;
         }
 
@@ -526,7 +528,7 @@ public static class ScreenMapper
         }
     }
 
-    public static void ApplyActuatorPayload(ActuatorDto actuator, HomeViewModel home, ControlsViewModel controls)
+    public static void ApplyActuatorPayload(ActuatorDto actuator, HomeViewModel home, ControlsViewModel controls, IServerClock? clock = null)
     {
         var pair = actuator.Kind switch
         {
@@ -538,7 +540,7 @@ public static class ScreenMapper
         };
         if (pair.Item1 is null)
             return;
-        ApplyDevice(pair.Item1, pair.Item2, actuator, null);
+        ApplyDevice(pair.Item1, pair.Item2, actuator, null, clock);
         controls.RefreshSelectionText();
     }
 
@@ -546,12 +548,13 @@ public static class ScreenMapper
         DashboardResponse dash,
         HomeViewModel home,
         ControlsViewModel controls,
-        IReadOnlyDictionary<Guid, ActuatorCycleDto>? liveCycles)
+        IReadOnlyDictionary<Guid, ActuatorCycleDto>? liveCycles,
+        IServerClock? clock)
     {
-        ApplyDevice(home.Lights, controls.Lights, Find(dash, "light"), liveCycles);
-        ApplyDevice(home.Pumps, controls.Pumps, Find(dash, "pump"), liveCycles);
-        ApplyDevice(home.Fans, controls.Fans, Find(dash, "fan"), liveCycles);
-        ApplyDevice(home.Exhaust, controls.Exhaust, Find(dash, "exhaust"), liveCycles);
+        ApplyDevice(home.Lights, controls.Lights, Find(dash, "light"), liveCycles, clock);
+        ApplyDevice(home.Pumps, controls.Pumps, Find(dash, "pump"), liveCycles, clock);
+        ApplyDevice(home.Fans, controls.Fans, Find(dash, "fan"), liveCycles, clock);
+        ApplyDevice(home.Exhaust, controls.Exhaust, Find(dash, "exhaust"), liveCycles, clock);
         controls.RefreshSelectionText();
     }
 
@@ -559,7 +562,8 @@ public static class ScreenMapper
         DeviceViewModel home,
         DeviceCardViewModel card,
         ActuatorDto? actuator,
-        IReadOnlyDictionary<Guid, ActuatorCycleDto>? liveCycles)
+        IReadOnlyDictionary<Guid, ActuatorCycleDto>? liveCycles,
+        IServerClock? clock)
     {
         if (actuator is null)
             return;
@@ -591,7 +595,9 @@ public static class ScreenMapper
         card.UntilAuto = until;
         card.RemainingSeconds = until ? null : remaining;
         card.OverrideMinutes = until || remaining is null ? null : Minutes(remaining.Value);
-        card.ReturnAtText = actuator.Override?.EndsAt?.ToLocalTime().ToString("h:mm tt", CultureInfo.InvariantCulture);
+        card.ReturnAtText = actuator.Override?.EndsAt is DateTimeOffset ends
+            ? Display(ends, clock).ToString("h:mm tt", CultureInfo.InvariantCulture)
+            : null;
     }
 
     private static int? Countdown(TimerDto? timer)
@@ -729,18 +735,18 @@ public static class ScreenMapper
 
     private static void ClearBanner(HomeViewModel home) => ShowBanner(home, null, "", "", 0);
 
-    private static void ApplyAlarms(DashboardResponse dash, AlarmsViewModel alarms) =>
-        alarms.SetRows(dash.ActiveAlerts.Where(IsOpen).Select(ToAlarmRow));
+    private static void ApplyAlarms(DashboardResponse dash, AlarmsViewModel alarms, IServerClock? clock) =>
+        alarms.SetRows(dash.ActiveAlerts.Where(IsOpen).Select(alert => ToAlarmRow(alert, clock)));
 
-    public static void ApplyAlarmHistory(AlarmsViewModel alarms, IEnumerable<AlertDto> alerts) =>
+    public static void ApplyAlarmHistory(AlarmsViewModel alarms, IEnumerable<AlertDto> alerts, IServerClock? clock = null) =>
         alarms.SetHistory(alerts
             .Where(alert => alert.AcknowledgedAt is not null || alert.ClearedAt is not null || !alert.Active)
             .GroupBy(alert => alert.Id)
             .Select(group => group.OrderByDescending(HistoryTime).First())
             .OrderByDescending(HistoryTime)
-            .Select(ToAlarmRow));
+            .Select(alert => ToAlarmRow(alert, clock)));
 
-    private static AlarmRowViewModel ToAlarmRow(AlertDto alert)
+    private static AlarmRowViewModel ToAlarmRow(AlertDto alert, IServerClock? clock)
     {
         var kind = alert.Category switch
         {
@@ -764,13 +770,13 @@ public static class ScreenMapper
             },
             Title = alert.Title ?? alert.Message,
             Detail = alert.Detail ?? alert.Message,
-            TimeText = alert.CreatedAt.ToLocalTime().ToString("h:mm tt", CultureInfo.InvariantCulture),
+            TimeText = Display(alert.CreatedAt, clock).ToString("h:mm tt", CultureInfo.InvariantCulture),
             ValueText = WithUnit(alert.Value, alert.Unit),
             BoundText = WithUnit(alert.Threshold, alert.Unit),
             BoundLabel = alert.Severity == "critical" ? "Critical bound" : alert.Severity == "warning" ? "Warning bound" : "Bound",
             StartedText = alert.DurationSeconds is double duration
-                ? $"{alert.CreatedAt.ToLocalTime().ToString("h:mm tt", CultureInfo.InvariantCulture)} ({Minutes(duration)} min)"
-                : alert.CreatedAt.ToLocalTime().ToString("h:mm tt", CultureInfo.InvariantCulture),
+                ? $"{Display(alert.CreatedAt, clock).ToString("h:mm tt", CultureInfo.InvariantCulture)} ({Minutes(duration)} min)"
+                : Display(alert.CreatedAt, clock).ToString("h:mm tt", CultureInfo.InvariantCulture),
             TargetText = StripStageSuffix(alert.TargetText, alert.Stage),
             IsCritical = alert.Severity == "critical",
             IsWarning = alert.Severity == "warning",
@@ -831,7 +837,7 @@ public static class ScreenMapper
         trends.DliText = string.IsNullOrWhiteSpace(home.Dli.ValueText) ? "—" : home.Dli.ValueText;
     }
 
-    public static void ApplyCalibrations(IReadOnlyList<CalibrationRecordDto> records, CalibrationViewModel view)
+    public static void ApplyCalibrations(IReadOnlyList<CalibrationRecordDto> records, CalibrationViewModel view, IServerClock? clock = null)
     {
         var probe = view.Probes.FirstOrDefault(item => item.Glyph == "ph");
         if (probe is null)
@@ -850,24 +856,24 @@ public static class ScreenMapper
         }
 
         probe.CalibratedText = latest.PerformedUtc is DateTimeOffset at
-            ? "Calibrated " + at.ToLocalTime().ToString("MMM d", CultureInfo.InvariantCulture)
+            ? "Calibrated " + Display(at, clock).ToString("MMM d", CultureInfo.InvariantCulture)
             : "";
         var due = latest.DueState is "due" or "dueSoon" or "overdue";
         probe.DueSoon = due;
         probe.DueText = latest.DueState switch
         {
             "overdue" => "Overdue",
-            "dueSoon" or "due" => DueLabel(latest.NextDueUtc),
+            "dueSoon" or "due" => DueLabel(latest.NextDueUtc, clock),
             _ => "Up to date"
         };
         probe.Status = string.Join(" · ", new[] { probe.CalibratedText, probe.DueText }.Where(part => part.Length > 0));
     }
 
-    private static string DueLabel(DateTimeOffset? nextDue)
+    private static string DueLabel(DateTimeOffset? nextDue, IServerClock? clock)
     {
         if (nextDue is not DateTimeOffset due)
             return "Due";
-        var days = (int)Math.Ceiling((due - DateTimeOffset.Now).TotalDays);
+        var days = (int)Math.Ceiling((due - (clock?.UtcNow ?? DateTimeOffset.Now)).TotalDays);
         if (days <= 0)
             return "Due";
         return days == 1 ? "Due in 1 day" : $"Due in {days} days";
@@ -1155,4 +1161,7 @@ public static class ScreenMapper
 
         return TrendChart.MergeSpans(spans).ToList();
     }
+
+    private static DateTimeOffset Display(DateTimeOffset utc, IServerClock? clock) =>
+        clock is null ? utc.ToLocalTime() : clock.ToDisplay(utc);
 }

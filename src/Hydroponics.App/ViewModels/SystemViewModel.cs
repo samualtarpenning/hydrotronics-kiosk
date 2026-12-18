@@ -366,9 +366,9 @@ public partial class SystemViewModel : ObservableObject
             Row("Pi uptime", SystemFormat.Uptime(hostUp));
         else
             Row("Server uptime", SystemFormat.Uptime(serverUp));
-        Row("Server started", dto.ServerStartedUtc is null ? SystemFormat.None : dto.ServerStartedUtc.Value.ToLocalTime().ToString("MMM d, h:mm tt", CultureInfo.InvariantCulture));
+        Row("Server started", FormatServerStarted(dto.ServerStartedUtc));
         Row("Network", (dto.WifiSsid is null ? SystemFormat.None : $"Wi-Fi “{dto.WifiSsid}”") + " · " + SystemFormat.Dbm(dto.WifiSignalDbm));
-        Row("Clock (NTP)", dto.ClockSynced is null ? SystemFormat.None : dto.ClockSynced == true ? "Synced" : "Not synced");
+        Row("Clock (NTP)", FormatClockNtp(dto));
         Row("Versions", $"Server {dto.ServerVersion ?? SystemFormat.None}");
         Row("Active alerts", dto.ActiveAlertCount?.ToString(CultureInfo.InvariantCulture) ?? SystemFormat.None);
         // Optional fields: shown only when present.

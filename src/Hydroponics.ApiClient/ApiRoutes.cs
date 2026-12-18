@@ -30,6 +30,7 @@ public static class ApiRoutes
     public const string Calibrations = "api/calibrations";
     public const string Latches = "api/safety/latches";
     public const string SystemStatus = "api/system/status";
+    public const string SystemTime = "api/system/time";
     public const string AcknowledgeAllAlerts = "api/alerts/acknowledge-all";
 
     public static string ActuatorCommands(string actuator) => $"api/actuators/{actuator}/commands";

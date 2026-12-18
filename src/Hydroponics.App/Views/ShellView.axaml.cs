@@ -25,6 +25,6 @@ public partial class ShellView : UserControl
     private void RefreshClock()
     {
         if (DataContext is ShellViewModel shell)
-            shell.RefreshClock(DateTimeOffset.Now);
+            shell.RefreshClock();
     }
 }
