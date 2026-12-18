@@ -74,7 +74,8 @@ jobs:
         run: |
           set -euo pipefail
           tar -czf hydroponics-ui-linux-arm64.tar.gz linux-arm64
-          tar -tzf hydroponics-ui-linux-arm64.tar.gz | grep -qx 'linux-arm64/Hydroponics.App'
+          listing="$(tar -tzf hydroponics-ui-linux-arm64.tar.gz)"
+          grep -qx 'linux-arm64/Hydroponics.App' <<<"$listing"
           sha256sum hydroponics-ui-linux-arm64.tar.gz > hydroponics-ui-linux-arm64.tar.gz.sha256
           hash="$(awk '{print $1}' hydroponics-ui-linux-arm64.tar.gz.sha256)"
           built="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
