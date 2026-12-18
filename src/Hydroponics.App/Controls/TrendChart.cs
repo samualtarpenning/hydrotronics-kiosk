@@ -6,7 +6,7 @@ using Avalonia.Media;
 namespace Hydroponics.App.Controls;
 
 /// <summary>
-/// Trends plot: y axis, target band, dashed warning, night shading, series, out-of-range marker, and pump lane.
+/// Trends plot: y axis, target band, night shading, series, out-of-range marker, and pump lane.
 /// </summary>
 public class TrendChart : Control
 {
@@ -56,9 +56,21 @@ public class TrendChart : Control
         var pump = Brush("#4A5668");
         var typeface = new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.Medium);
 
-        double X(double fraction) => plotRect.X + Math.Clamp(fraction, 0, 1) * plotRect.Width;
+        // Snap span edges to whole pixels so day and night rects share an edge.
+        double X(double fraction)
+        {
+            var clamped = Math.Clamp(fraction, 0, 1);
+            if (clamped <= 0)
+                return Math.Round(plotRect.X);
+            if (clamped >= 1)
+                return Math.Round(plotRect.Right);
+            return Math.Round(plotRect.X + clamped * plotRect.Width);
+        }
+
         double Y(double value) => plotRect.Bottom - (value - min) / (max - min) * plotRect.Height;
         double Snap(double y) => Math.Floor(y) + 0.5;
+        var axisLeft = X(0);
+        var axisRight = X(1);
         double FractionAt(int index)
         {
             if (plot.Fractions.Length == plot.Values.Length && index >= 0 && index < plot.Fractions.Length)
@@ -74,47 +86,80 @@ public class TrendChart : Control
             && index > 0
             && plot.Fractions[index] - plot.Fractions[index - 1] > plot.GapFraction;
 
-        var steps = 7;
-        for (var i = 0; i <= steps; i++)
+        var ticks = AxisTicks(min, max);
+        var tickStep = ticks.Count >= 2 ? Math.Abs(ticks[0] - ticks[1]) : Math.Max(1, max - min);
+        foreach (var value in ticks)
         {
-            var value = max - (max - min) * i / steps;
             var y = Snap(Y(value));
-            context.DrawLine(new Pen(grid, 1), new Point(plotRect.X, y), new Point(plotRect.Right, y));
-            var labelText = value.ToString(max - min >= 20 ? "0" : "0.0", CultureInfo.InvariantCulture) + (plot.IsRelative ? "%" : "");
+            context.DrawLine(new Pen(grid, 1), new Point(axisLeft, y), new Point(axisRight, y));
+            var labelText = FormatTick(value, tickStep) + (plot.IsRelative ? "%" : "");
             var label = Text(labelText, 13, axis, Typeface.Default);
-            context.DrawText(label, new Point(plotRect.X - label.Width - 4, y - label.Height / 2));
+            context.DrawText(label, new Point(axisLeft - label.Width - 4, y - label.Height / 2));
         }
 
-        foreach (var (from, to) in plot.Nights)
+        var nights = MergeSpans(plot.Nights);
+        var shadeTop = Math.Round(plotRect.Y);
+        var shadeHeight = Math.Max(0, Math.Round(plotRect.Bottom) - shadeTop);
+        foreach (var (from, to) in nights)
         {
             var x = X(from);
-            context.FillRectangle(nightShade, new Rect(x, plotRect.Y, Math.Max(0, X(to) - x), plotRect.Height));
+            var width = X(to) - x;
+            if (width <= 0)
+                continue;
+            context.FillRectangle(nightShade, new Rect(x, shadeTop, width, shadeHeight));
         }
 
         void Band(double from, double to, double low, double high, IBrush fill)
         {
             if (to <= from || high <= low)
                 return;
-            var x = X(from);
-            var y = Y(high);
-            var rect = new Rect(x, y, X(to) - x, Math.Max(0, Y(low) - y));
+            var x0 = X(from);
+            var x1 = X(to);
+            var y0 = Math.Round(Y(high));
+            var y1 = Math.Round(Y(low));
+            if (x1 <= x0 || y1 <= y0)
+                return;
+            var rect = new Rect(x0, y0, x1 - x0, y1 - y0);
             context.FillRectangle(fill, rect);
             var edge = new Pen(bandEdge, 1);
-            context.DrawLine(edge, new Point(rect.X, Snap(rect.Y)), new Point(rect.Right, Snap(rect.Y)));
-            context.DrawLine(edge, new Point(rect.X, Snap(rect.Bottom)), new Point(rect.Right, Snap(rect.Bottom)));
+            context.DrawLine(edge, new Point(rect.X, rect.Y + 0.5), new Point(rect.Right, rect.Y + 0.5));
+            context.DrawLine(edge, new Point(rect.X, rect.Bottom - 0.5), new Point(rect.Right, rect.Bottom - 0.5));
         }
 
-        var daySpans = DaySpans(plot.Nights);
+        void Join(double fraction)
+        {
+            if (fraction <= 1e-6 || fraction >= 1 - 1e-6 || plot.HasUsual || !plot.HasDayBand || !plot.HasNightBand)
+                return;
+            var x = X(fraction) + 0.5;
+            var edge = new Pen(bandEdge, 1);
+            void Vert(double a, double b)
+            {
+                if (Math.Abs(a - b) < 1e-6)
+                    return;
+                var y0 = Math.Round(Y(a)) + 0.5;
+                var y1 = Math.Round(Y(b)) + 0.5;
+                context.DrawLine(edge, new Point(x, y0), new Point(x, y1));
+            }
+
+            Vert(plot.DayHigh, plot.NightHigh);
+            Vert(plot.DayLow, plot.NightLow);
+        }
+
+        var daySpans = DaySpans(nights);
         if (plot.HasNightBand)
         {
-            foreach (var (from, to) in plot.Nights)
+            foreach (var (from, to) in nights)
                 Band(from, to, plot.NightLow, plot.NightHigh, nightBand);
         }
 
         if (plot.HasDayBand && !plot.HasUsual)
         {
             foreach (var (from, to) in daySpans)
+            {
                 Band(from, to, plot.DayLow, plot.DayHigh, dayBand);
+                Join(from);
+                Join(to);
+            }
         }
 
         FormattedText? usualLabel = null;
@@ -187,22 +232,6 @@ public class TrendChart : Control
             }
         }
 
-        if (plot.HasWarning && !plot.HasUsual)
-        {
-            var pen = new Pen(warning, 1.25, new DashStyle([4, 4], 0));
-            var y = Y(plot.Warning);
-            foreach (var (from, to) in daySpans)
-                context.DrawLine(pen, new Point(X(from), y), new Point(X(to), y));
-            if (plot.WarningText.Length > 0 && daySpans.Count > 0)
-            {
-                var text = Text(plot.WarningText, 13, warning, typeface);
-                var anchor = X(daySpans[0].From) + 6;
-                var pill = new Rect(anchor, y - text.Height - 10, text.Width + 12, text.Height + 6);
-                context.DrawRectangle(Brush("#0D1117"), new Pen(Brush("#8A5A12"), 1), new RoundedRect(pill, 6));
-                context.DrawText(text, new Point(pill.X + 6, pill.Y + 3));
-            }
-        }
-
         if (usualLabel is not null)
         {
             context.DrawRectangle(Brush("#0D1117"), new Pen(Brush("#5F6D80"), 1), new RoundedRect(usualPill, 6));
@@ -255,20 +284,96 @@ public class TrendChart : Control
         }
     }
 
-    private static List<(double From, double To)> DaySpans(IReadOnlyList<(double From, double To)> nights)
+    /// <summary>Nice y ticks inside <paramref name="min"/>..<paramref name="max"/>, highest first.</summary>
+    public static IReadOnlyList<double> AxisTicks(double min, double max)
+    {
+        if (double.IsNaN(min) || double.IsNaN(max) || double.IsInfinity(min) || double.IsInfinity(max))
+            return [];
+        if (max < min)
+            (min, max) = (max, min);
+        var span = max - min;
+        if (span <= 0)
+            return [min];
+
+        var step = NiceStep(span);
+        var first = Math.Ceiling(min / step - 1e-8) * step;
+        var last = Math.Floor(max / step + 1e-8) * step;
+        var ticks = new List<double>();
+        for (var i = 0; i < 16; i++)
+        {
+            var value = Math.Round((last - i * step) / step) * step;
+            if (value < first - step * 1e-6)
+                break;
+            if (value <= max + step * 1e-6)
+                ticks.Add(value);
+        }
+
+        return ticks;
+    }
+
+    /// <summary>
+    /// Daytime complement of <paramref name="nights"/> on [0, 1]. Adjacent spans share an endpoint, so the axis has no gaps.
+    /// A night that already covers [0, 1] leaves no day span.
+    /// </summary>
+    public static IReadOnlyList<(double From, double To)> DaySpans(IReadOnlyList<(double From, double To)> nights)
     {
         var spans = new List<(double From, double To)>();
         var cursor = 0d;
-        foreach (var (from, to) in nights.OrderBy(span => span.From))
+        foreach (var (from, to) in MergeSpans(nights))
         {
-            if (from > cursor + 0.01)
+            if (from > cursor + 1e-6)
                 spans.Add((cursor, from));
             cursor = Math.Max(cursor, to);
         }
 
-        if (cursor < 0.99)
+        if (cursor < 1 - 1e-6)
             spans.Add((cursor, 1));
-        return spans.Count == 0 ? [(0, 1)] : spans;
+        return spans;
+    }
+
+    /// <summary>Clamp to [0, 1], drop empty spans, and merge overlaps so night shading is never painted twice.</summary>
+    public static IReadOnlyList<(double From, double To)> MergeSpans(IReadOnlyList<(double From, double To)> spans)
+    {
+        var raw = new List<(double From, double To)>();
+        foreach (var (from, to) in spans)
+        {
+            var start = Math.Clamp(from, 0, 1);
+            var end = Math.Clamp(to, 0, 1);
+            if (end > start)
+                raw.Add((start, end));
+        }
+
+        if (raw.Count == 0)
+            return raw;
+
+        raw.Sort((a, b) => a.From.CompareTo(b.From) != 0 ? a.From.CompareTo(b.From) : a.To.CompareTo(b.To));
+        var merged = new List<(double From, double To)> { raw[0] };
+        for (var i = 1; i < raw.Count; i++)
+        {
+            var last = merged[^1];
+            var next = raw[i];
+            if (next.From <= last.To + 1e-6)
+                merged[^1] = (last.From, Math.Max(last.To, next.To));
+            else
+                merged.Add(next);
+        }
+
+        return merged;
+    }
+
+    private static double NiceStep(double span)
+    {
+        var rough = span / 8d;
+        var pow = Math.Pow(10, Math.Floor(Math.Log10(rough)));
+        var err = rough / pow;
+        var factor = err <= 1 ? 1 : err <= 2 ? 2 : err <= 5 ? 5 : 10;
+        return factor * pow;
+    }
+
+    private static string FormatTick(double value, double step)
+    {
+        var decimals = step >= 1 ? 0 : (int)Math.Max(0, Math.Ceiling(-Math.Log10(step)));
+        return value.ToString("F" + decimals, CultureInfo.InvariantCulture);
     }
 
     private static FormattedText Text(string value, double size, IBrush brush, Typeface typeface)

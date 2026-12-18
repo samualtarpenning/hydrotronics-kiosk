@@ -21,15 +21,16 @@ public sealed class TrendPlot
     public bool HasNightBand { get; init; }
     public double NightLow { get; init; }
     public double NightHigh { get; init; }
+
+    /// <summary>Kept false. Trends no longer draws a day-warning line; the amber marker still marks an out-of-range sample.</summary>
     public bool HasWarning { get; init; }
-    public double Warning { get; init; }
+
     public IReadOnlyList<(double From, double To)> Nights { get; init; } = [];
     public IReadOnlyList<(double From, double To)> Pumps { get; init; } = [];
     public int Marker { get; init; } = -1;
     public string SeriesColor { get; init; } = "#4FC3F7";
     public string DayBandText { get; init; } = "";
     public string NightBandText { get; init; } = "";
-    public string WarningText { get; init; } = "";
     public string[] XLabels { get; init; } = [];
 
     /// <summary>Air quality plots percent of usual. Other metrics stay in their own units.</summary>

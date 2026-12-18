@@ -136,10 +136,6 @@
               <TextBlock Text="Target" FontSize="14" FontWeight="Medium" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="6">
-              <Rectangle Width="16" Height="0" Stroke="{StaticResource Brush.Status.Warning}" StrokeThickness="1.25" StrokeDashArray="4,4" />
-              <TextBlock Text="Warning" FontSize="14" FontWeight="Medium" VerticalAlignment="Center" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="6">
               <Border Width="14" Height="8" CornerRadius="2" Background="#080B0F" BorderBrush="{StaticResource Brush.Border.Strong}" BorderThickness="1" />
               <TextBlock Text="Night" FontSize="14" FontWeight="Medium" VerticalAlignment="Center" />
             </StackPanel>

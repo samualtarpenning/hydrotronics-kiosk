@@ -214,7 +214,7 @@ public static class ScreenMapper
         var night = history.Bands.FirstOrDefault(item => item.Phase == "night");
         var unit = UnitLabel(history.Metric, temperature);
         var axis = history.Metric == "humidity"
-            ? (Min: 30d, Max: 100d)
+            ? (Min: 10d, Max: 90d)
             : Axis(history.Metric, series, day?.RangeLow, day?.RangeHigh, night?.RangeLow, night?.RangeHigh, temperature);
         var warn = day?.WarnHigh;
         var marker = -1;
@@ -270,8 +270,6 @@ public static class ScreenMapper
                 HasNightBand = night?.RangeLow is not null && night.RangeHigh is not null,
                 NightLow = night?.RangeLow is double nightLow ? Show(nightLow) : 0,
                 NightHigh = night?.RangeHigh is double nightHigh ? Show(nightHigh) : 0,
-                HasWarning = warn is not null,
-                Warning = warn is null ? 0 : Show(warn.Value),
                 Nights = Spans(history.Bands.Where(item => item.Phase == "night").Select(item => (item.FromUtc, item.ToUtc)), Fraction),
                 Pumps = Spans(history.ActuatorRuns.Select(item => (item.OnFromUtc, item.ToUtc)), Fraction),
                 Marker = marker,
@@ -285,7 +283,6 @@ public static class ScreenMapper
                 },
                 DayBandText = BandText(day?.RangeLow, day?.RangeHigh, "Day target"),
                 NightBandText = BandText(night?.RangeLow, night?.RangeHigh, "Night"),
-                WarningText = warn is null ? "" : $"Day warning {FormatNumber(Show(warn.Value), history.Metric)} {unit}".Trim(),
                 XLabels = history.Range switch
                 {
                     "7d" => ["6d", "4d", "2d", "1d", "Now"],
@@ -1122,7 +1119,7 @@ public static class ScreenMapper
         {
             return metric switch
             {
-                "humidity" => (30, 100),
+                "humidity" => (10, 90),
                 "temperature" or "solutionTemperature" => (50, 90),
                 "ph" => (5, 7),
                 "vpd" => (0, 2),
@@ -1156,6 +1153,6 @@ public static class ScreenMapper
                 spans.Add((from, to));
         }
 
-        return spans;
+        return TrendChart.MergeSpans(spans).ToList();
     }
 }

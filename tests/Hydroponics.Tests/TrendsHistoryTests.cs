@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Hydroponics.ApiClient.Http;
 using Hydroponics.App.Controls;
 using Hydroponics.App.Screens;
@@ -57,8 +58,9 @@ public class TrendsHistoryTests
         history.Points[1].Average = 64;
         ScreenMapper.ApplyHistory(history, trends);
         Assert.Equal([62, 64], trends.Plot.Values);
-        Assert.Equal(30, trends.Plot.AxisMin);
-        Assert.Equal(100, trends.Plot.AxisMax);
+        Assert.Equal(10, trends.Plot.AxisMin);
+        Assert.Equal(90, trends.Plot.AxisMax);
+        Assert.False(trends.Plot.HasWarning);
     }
 
     [Fact]
@@ -267,8 +269,8 @@ public class TrendsHistoryTests
         {
             Values = [62],
             Fractions = [15.0 / 24.0],
-            AxisMin = 30,
-            AxisMax = 100,
+            AxisMin = 10,
+            AxisMax = 90,
             HasDayBand = true,
             DayLow = 50,
             DayHigh = 70,
@@ -280,5 +282,182 @@ public class TrendsHistoryTests
         Dispatcher.UIThread.RunJobs();
         Assert.NotNull(window.CaptureRenderedFrame());
         window.Close();
+    }
+
+    [Fact]
+    public void Humidity_axis_is_10_to_90_and_trends_has_no_day_warning()
+    {
+        var history = new HistoryResponse
+        {
+            Metric = "humidity",
+            Bucket = "hour",
+            SensorInstalled = true,
+            Range = "24h",
+            From = WindowFrom,
+            To = WindowTo,
+            Points =
+            [
+                new HistoryPointDto { Time = WindowFrom.AddHours(20), Value = 70, Average = 70, SampleCount = 1 },
+                new HistoryPointDto { Time = WindowFrom.AddHours(21), Value = 75, Average = 75, SampleCount = 1 },
+                new HistoryPointDto { Time = WindowFrom.AddHours(22), Value = 82, Average = 82, SampleCount = 1 }
+            ],
+            Bands =
+            [
+                new HistoryBand
+                {
+                    FromUtc = WindowFrom,
+                    ToUtc = WindowFrom.AddHours(6),
+                    Phase = "night",
+                    RangeLow = 70,
+                    RangeHigh = 88
+                },
+                new HistoryBand
+                {
+                    FromUtc = WindowFrom.AddHours(4),
+                    ToUtc = WindowFrom.AddHours(6),
+                    Phase = "night",
+                    RangeLow = 70,
+                    RangeHigh = 88
+                },
+                new HistoryBand
+                {
+                    FromUtc = WindowFrom.AddHours(6),
+                    ToUtc = WindowFrom.AddHours(22),
+                    Phase = "day",
+                    RangeLow = 50,
+                    RangeHigh = 70,
+                    WarnHigh = 80
+                },
+                new HistoryBand
+                {
+                    FromUtc = WindowFrom.AddHours(22),
+                    ToUtc = WindowTo,
+                    Phase = "night",
+                    RangeLow = 70,
+                    RangeHigh = 88
+                }
+            ]
+        };
+
+        var trends = new TrendsViewModel(new TopBarViewModel());
+        ScreenMapper.ApplyHistory(history, trends);
+
+        Assert.Equal(10, trends.Plot.AxisMin);
+        Assert.Equal(90, trends.Plot.AxisMax);
+        Assert.Equal(10, trends.AxisMin);
+        Assert.Equal(90, trends.AxisMax);
+        Assert.False(trends.Plot.HasWarning);
+        Assert.Equal(2, trends.Plot.Marker);
+        Assert.Equal(2, trends.Plot.Nights.Count);
+        Assert.Equal(0, trends.Plot.Nights[0].From, 5);
+        Assert.Equal(6.0 / 24.0, trends.Plot.Nights[0].To, 5);
+        Assert.Equal(22.0 / 24.0, trends.Plot.Nights[1].From, 5);
+        Assert.Equal(1, trends.Plot.Nights[1].To, 5);
+
+        var days = TrendChart.DaySpans(trends.Plot.Nights);
+        var day = Assert.Single(days);
+        Assert.Equal(trends.Plot.Nights[0].To, day.From, 5);
+        Assert.Equal(trends.Plot.Nights[1].From, day.To, 5);
+        Assert.Empty(TrendChart.DaySpans([(0, 1)]));
+    }
+
+    [Fact]
+    public void Empty_humidity_history_keeps_the_10_to_90_axis()
+    {
+        var trends = new TrendsViewModel(new TopBarViewModel());
+        ScreenMapper.ApplyHistory(new HistoryResponse
+        {
+            Metric = "humidity",
+            Bucket = "hour",
+            SensorInstalled = true,
+            Range = "24h",
+            From = WindowFrom,
+            To = WindowTo
+        }, trends);
+
+        Assert.Equal(10, trends.Plot.AxisMin);
+        Assert.Equal(90, trends.Plot.AxisMax);
+        Assert.False(trends.Plot.HasWarning);
+        Assert.Equal(-1, trends.Plot.Marker);
+    }
+
+    [Fact]
+    public void Axis_ticks_are_clean_for_each_trends_metric()
+    {
+        AssertTicks(10, 90, 90, 80, 70, 60, 50, 40, 30, 20, 10);
+        AssertTicks(50, 90, 90, 85, 80, 75, 70, 65, 60, 55, 50);
+        AssertTicks(0, 2, 2, 1.5, 1, 0.5, 0);
+        AssertTicks(5, 7, 7, 6.5, 6, 5.5, 5);
+        AssertTicks(70, 140, 140, 130, 120, 110, 100, 90, 80, 70);
+        AssertTicks(400, 1200, 1200, 1100, 1000, 900, 800, 700, 600, 500, 400);
+        AssertTicks(0, 1023, 1000, 800, 600, 400, 200, 0);
+    }
+
+    [AvaloniaFact]
+    public void Humidity_chart_renders_without_a_day_warning_pill()
+    {
+        var trends = new TrendsViewModel(new TopBarViewModel());
+        ScreenMapper.ApplyHistory(new HistoryResponse
+        {
+            Metric = "humidity",
+            Bucket = "hour",
+            SensorInstalled = true,
+            Range = "24h",
+            From = WindowFrom,
+            To = WindowTo,
+            Points = Enumerable.Range(0, 24).Select(hour =>
+            {
+                var value = hour < 18 ? 62d : 70 + (hour - 18) * 4d;
+                return new HistoryPointDto
+                {
+                    Time = WindowFrom.AddHours(hour),
+                    Value = value,
+                    Average = value,
+                    SampleCount = 1
+                };
+            }).ToList(),
+            Bands =
+            [
+                new HistoryBand { FromUtc = WindowFrom, ToUtc = WindowFrom.AddHours(6), Phase = "night", RangeLow = 70, RangeHigh = 88 },
+                new HistoryBand { FromUtc = WindowFrom.AddHours(6), ToUtc = WindowFrom.AddHours(22), Phase = "day", RangeLow = 50, RangeHigh = 70, WarnHigh = 80 },
+                new HistoryBand { FromUtc = WindowFrom.AddHours(22), ToUtc = WindowTo, Phase = "night", RangeLow = 70, RangeHigh = 88 }
+            ]
+        }, trends);
+
+        var view = new global::Hydroponics.App.Views.TrendsView
+        {
+            DataContext = trends,
+            Width = 640,
+            Height = 360
+        };
+        var window = new Window
+        {
+            Width = 640,
+            Height = 360,
+            Content = view
+        };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var frame = window.CaptureRenderedFrame();
+        Assert.NotNull(frame);
+        var labels = view.GetVisualDescendants().OfType<TextBlock>().Select(block => block.Text).ToList();
+        Assert.Contains("Target", labels);
+        Assert.Contains("Night", labels);
+        Assert.DoesNotContain(labels, text => text?.Contains("Warning", StringComparison.OrdinalIgnoreCase) == true);
+        Assert.DoesNotContain(labels, text => text?.Contains("Day warning", StringComparison.OrdinalIgnoreCase) == true);
+        Assert.False(trends.Plot.HasWarning);
+        Assert.Equal(10, trends.Plot.AxisMin);
+        Assert.Equal(90, trends.Plot.AxisMax);
+        Assert.True(trends.Plot.Marker >= 0);
+        window.Close();
+    }
+
+    private static void AssertTicks(double min, double max, params double[] expected)
+    {
+        var ticks = TrendChart.AxisTicks(min, max);
+        Assert.Equal(expected.Length, ticks.Count);
+        for (var i = 0; i < expected.Length; i++)
+            Assert.Equal(expected[i], ticks[i], 5);
+        Assert.All(ticks, tick => Assert.InRange(tick, min - 1e-6, max + 1e-6));
     }
 }

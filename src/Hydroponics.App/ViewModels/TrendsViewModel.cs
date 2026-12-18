@@ -24,13 +24,11 @@ public partial class TrendsViewModel : ObservableObject
     [ObservableProperty] private string _dliText = "Not installed";
     [ObservableProperty] private bool _chartInstalled = true;
     [ObservableProperty] private string _emptyText = "";
-    [ObservableProperty] private double _axisMin = 30;
-    [ObservableProperty] private double _axisMax = 100;
+    [ObservableProperty] private double _axisMin = 10;
+    [ObservableProperty] private double _axisMax = 90;
     [ObservableProperty] private double _bandLow = 50;
     [ObservableProperty] private double _bandHigh = 70;
-    [ObservableProperty] private double _warningHigh = 80;
     [ObservableProperty] private string _bandLabel = "Day target 50–70 %";
-    [ObservableProperty] private string _warningLabel = "Day warning 80 %";
     [ObservableProperty] private string _nightLabel = "Night 70–88 %";
 
     public double[] Series { get; private set; } = [];
@@ -71,13 +69,11 @@ public partial class TrendsViewModel : ObservableObject
         AxisMax = plot.AxisMax;
         BandLow = plot.DayLow;
         BandHigh = plot.DayHigh;
-        WarningHigh = plot.Warning;
         NowText = now;
         NowUnit = unit;
         MinMaxText = minMax;
         TimeInTargetText = inTarget;
         BandLabel = plot.DayBandText;
-        WarningLabel = plot.WarningText;
         NightLabel = plot.NightBandText;
         OnPropertyChanged(nameof(Series));
         OnPropertyChanged(nameof(Plot));
