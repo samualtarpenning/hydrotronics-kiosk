@@ -19,6 +19,7 @@ public static class DesignDashboard
     public static DashboardResponse Home(DateTimeOffset now) => new()
     {
         GeneratedAt = now,
+        ServerVersion = "v4.0.0",
         ActiveStage = "vegetative",
         DayPhase = "day",
         TargetStage = "fruiting",
@@ -160,7 +161,7 @@ public static class DesignDashboard
         {
             OverallHealth = "ok",
             HealthReasons = [],
-            ServerVersion = "1.0.0",
+            ServerVersion = "v4.0.0",
             ServerStartedUtc = utc.AddDays(-12).AddHours(-4),
             ServerUptimeSeconds = 15342.6,
             Hostname = "raspberrypi",
