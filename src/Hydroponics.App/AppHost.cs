@@ -6,6 +6,7 @@ using Hydroponics.App.Preferences;
 using Hydroponics.App.Threading;
 using Hydroponics.App.ViewModels;
 using Hydroponics.Core.Readings;
+using Hydroponics.Core.Time;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -60,6 +61,7 @@ public static class AppHost
         });
 
         builder.Services.AddHydroponicsClients(builder.Configuration);
+        builder.Services.AddSingleton<IServerClock, ServerClock>();
         builder.Services.AddSingleton<IUnitPreferences, ConfiguredUnitPreferences>();
         builder.Services.AddSingleton<IUiThread, AvaloniaUiThread>();
         builder.Services.AddSingleton<TopBarViewModel>();

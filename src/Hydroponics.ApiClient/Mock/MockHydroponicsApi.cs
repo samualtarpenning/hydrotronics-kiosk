@@ -30,6 +30,11 @@ public sealed class MockHydroponicsApi : IHydroponicsApi
     private CalibrationSessionDto? _session;
     private ProfileDocument? _profile;
     private string _activeStageId;
+    private string _timeZoneId = DisplayTime.DefaultTimeZoneId;
+    private bool _ntpEnabled = true;
+    private bool _ntpSynced = true;
+    private DateTimeOffset _manualUtc;
+    private DateTimeOffset _manualAnchor;
 
     /// <summary>home, startup, or held. The screen session uses this so headless shots can show each controls state.</summary>
     public string DashboardMode { get; set; } = "home";
@@ -59,6 +64,9 @@ public sealed class MockHydroponicsApi : IHydroponicsApi
     public event EventHandler<ActuatorState>? ActuatorChanged;
 
     public event EventHandler<Alarm>? AlarmChanged;
+
+    /// <summary>Raised after <see cref="UpdateSystemTimeAsync"/> applies a change.</summary>
+    public event EventHandler<SystemTimeDto>? TimeChanged;
 
     public Task<DashboardResponse> GetDashboardAsync(CancellationToken cancellationToken)
     {
@@ -96,6 +104,7 @@ public sealed class MockHydroponicsApi : IHydroponicsApi
             }
         }
 
+        dash.Time = SnapshotTime();
         return Task.FromResult(dash);
     }
 
@@ -618,7 +627,78 @@ public sealed class MockHydroponicsApi : IHydroponicsApi
     public Task<SystemStatusDto> GetSystemStatusAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(DesignDashboard.SystemOk(_clock.UtcNow));
+        var time = SnapshotTime();
+        var status = DesignDashboard.SystemOk(time.ServerUtc);
+        status.Time = time;
+        status.ClockSynced = time.NtpEnabled && time.NtpSynced;
+        return Task.FromResult(status);
+    }
+
+    public Task<SystemTimeDto> GetSystemTimeAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(SnapshotTime());
+    }
+
+    public Task<SystemTimeDto> UpdateSystemTimeAsync(UpdateSystemTimeRequest request, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        ArgumentNullException.ThrowIfNull(request);
+        SystemTimeDto updated;
+        lock (_gate)
+        {
+            if (!string.IsNullOrWhiteSpace(request.TimeZoneId))
+            {
+                var zoneId = request.TimeZoneId.Trim();
+                if (!DisplayTime.IsKnownZone(zoneId))
+                    throw new HydroponicsApiException(400, "invalid timezone", $"Time zone '{zoneId}' is not valid.");
+                _timeZoneId = zoneId;
+            }
+
+            if (request.UseNtp is bool useNtp)
+                _ntpEnabled = useNtp;
+
+            if (!_ntpEnabled)
+            {
+                if (!DisplayTime.TryParseUtc(request.UtcTime, out var utc) || !DisplayTime.IsInRange(utc))
+                    throw new HydroponicsApiException(400, "invalid utcTime", "utcTime is missing or out of range.");
+                _manualUtc = utc.ToUniversalTime();
+                _manualAnchor = _clock.UtcNow;
+                _ntpSynced = false;
+            }
+            else
+            {
+                _ntpSynced = true;
+            }
+
+            updated = SnapshotTimeUnlocked();
+        }
+
+        TimeChanged?.Invoke(this, updated);
+        return Task.FromResult(updated);
+    }
+
+    private SystemTimeDto SnapshotTime()
+    {
+        lock (_gate)
+            return SnapshotTimeUnlocked();
+    }
+
+    private SystemTimeDto SnapshotTimeUnlocked()
+    {
+        var utc = _ntpEnabled
+            ? _clock.UtcNow.ToUniversalTime()
+            : (_manualUtc + (_clock.UtcNow - _manualAnchor)).ToUniversalTime();
+        var offset = DisplayTime.OffsetAt(_timeZoneId, utc, 0);
+        return new SystemTimeDto
+        {
+            ServerUtc = utc,
+            TimeZoneId = _timeZoneId,
+            UtcOffsetSeconds = (int)offset.TotalSeconds,
+            NtpEnabled = _ntpEnabled,
+            NtpSynced = _ntpEnabled && _ntpSynced,
+            TimeSource = _ntpEnabled ? "ntp" : "manual"
+        };
     }
 
     public Task<MetricHistory> GetHistoryAsync(
@@ -1152,6 +1232,19 @@ public sealed class MockHydroponicsApi : IHydroponicsApi
             SampledAt = sampledAt
         };
 
+    private double? TodayValue(IReadOnlyList<HistoryPointDto> points, DateTimeOffset to, bool min)
+    {
+        var zone = _timeZoneId;
+        var endDay = DisplayTime.ToZone(to, zone, 0).Date;
+        var values = points
+            .Where(point => point.Value is not null && DisplayTime.ToZone(point.Time, zone, 0).Date == endDay)
+            .Select(point => point.Value!.Value)
+            .ToList();
+        if (values.Count == 0)
+            return null;
+        return min ? values.Min() : values.Max();
+    }
+
     private HistoryResponse AirQualityHistory(string metric, string range)
     {
         _ = metric;
@@ -1190,8 +1283,8 @@ public sealed class MockHydroponicsApi : IHydroponicsApi
                 Now = 402,
                 Min = points.Min(point => point.Value),
                 Max = points.Max(point => point.Value),
-                TodayMin = points.Where(point => point.Time.ToLocalTime().Date == to.ToLocalTime().Date).Select(point => point.Value).DefaultIfEmpty().Min(),
-                TodayMax = points.Where(point => point.Time.ToLocalTime().Date == to.ToLocalTime().Date).Select(point => point.Value).DefaultIfEmpty().Max(),
+                TodayMin = TodayValue(points, to, min: true),
+                TodayMax = TodayValue(points, to, min: false),
                 Average = points.Average(point => point.Value)
             },
             Bands =

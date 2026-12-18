@@ -9,6 +9,7 @@ using Hydroponics.Core.Connection;
 using Hydroponics.Core.Contract;
 using Hydroponics.Core.Devices;
 using Hydroponics.Core.Readings;
+using Hydroponics.Core.Time;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -26,6 +27,11 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
     private readonly ILogger<ScreenSession> _logger;
     private readonly List<AlertDto> _alertHistory = [];
     private DashboardResponse? _lastDashboard;
+    private IReadOnlyList<MetricInventoryDto>? _lastInventory;
+    private SystemStatusDto? _lastStatus;
+    private SystemLinkState _lastLink = SystemLinkState.Live;
+    private IReadOnlyList<CalibrationRecordDto>? _lastCalibrations;
+    private readonly IServerClock _clock;
     private readonly CancellationTokenSource _lifetime = new();
     private readonly object _reloadLock = new();
     private readonly object _historyLock = new();
@@ -76,7 +82,8 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
         CalibrationViewModel calibration,
         CalibrationWizardViewModel wizard,
         ScreenRefreshOptions refresh,
-        ILogger<ScreenSession>? logger = null)
+        ILogger<ScreenSession>? logger = null,
+        IServerClock? clock = null)
     {
         _api = api;
         _live = live;
@@ -93,13 +100,15 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
         _chrome = chrome;
         _calibration = calibration;
         _wizard = wizard;
+        _clock = clock ?? new ServerClock();
+        _clock.Changed += OnClockChanged;
 
         live.ReadingsReceived += (_, readings) =>
         {
             var combined = ScreenMapper.CombineAir(_airMetric, readings);
             if (combined is not null)
                 _airMetric = combined;
-            _ui.Post(() => ScreenMapper.ApplyAirQuality(_home, _airMetric, _airSamples, DateTimeOffset.Now));
+            _ui.Post(() => ScreenMapper.ApplyAirQuality(_home, _airMetric, _airSamples, _clock.DisplayNow));
             _ = ReloadAsync();
             if (IsTrendsActive())
                 _ = RefreshTrendsHistoryThrottledAsync();
@@ -109,16 +118,13 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
         {
             if (actuator.Cycle is not null)
                 _liveCycles[actuator.Id] = actuator.Cycle;
-            ScreenMapper.ApplyActuatorPayload(actuator, _home, _controls);
+            ScreenMapper.ApplyActuatorPayload(actuator, _home, _controls, _clock);
         });
         live.ActuatorChanged += (_, _) => _ = ReloadAsync();
         live.AlarmChanged += (_, _) => _ = ReloadAsync();
         live.TimersUpdated += (_, _) => _ = ReloadAsync();
-        live.SystemStatusReceived += (_, status) => _ui.Post(() =>
-        {
-            _system.Apply(status, SystemLinkState.Live, DateTime.UtcNow, DateTime.UtcNow);
-            _system.ApplyLiveConnection(_liveState);
-        });
+        live.SystemStatusReceived += (_, status) => _ui.Post(() => ApplyStatus(status, SystemLinkState.Live));
+        live.TimeUpdated += (_, time) => _ui.Post(() => _clock.Sync(time));
         live.LatchesUpdated += (_, _) => _ = ReloadAsync();
         live.RestartRecorded += (_, _) => _ = ReloadAsync();
         navigation.Navigated += (_, _) => _ui.Post(OnNavigated);
@@ -156,10 +162,10 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
             _ui.Post(() =>
             {
                 ApplyDashboard(dash, inventory);
-                _system.Apply(status, SystemLinkState.Live, DateTime.UtcNow, DateTime.UtcNow);
-                _system.ApplyLiveConnection(_liveState);
+                ApplyStatus(status, SystemLinkState.Live);
                 RememberProfile(profile);
-                ScreenMapper.ApplyCalibrations(calibrations, _calibration);
+                _lastCalibrations = calibrations;
+                ScreenMapper.ApplyCalibrations(calibrations, _calibration, _clock);
                 ScreenMapper.ApplyWizard(wizard, _wizard);
                 if (session is not null)
                     ScreenMapper.ApplySession(session, _wizard);
@@ -399,7 +405,8 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
             ScreenMapper.ApplySession(session, _wizard);
             if (dosing is not null)
                 ScreenMapper.ApplyDosing(dosing, _wizard);
-            ScreenMapper.ApplyCalibrations(calibrations, _calibration);
+            _lastCalibrations = calibrations;
+            ScreenMapper.ApplyCalibrations(calibrations, _calibration, _clock);
         });
     }
 
@@ -407,7 +414,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
     {
         if (!force && DateTimeOffset.UtcNow - _airHistoryAt < TimeSpan.FromSeconds(30) && _airSamples.Count > 0)
         {
-            _ui.Post(() => ScreenMapper.ApplyAirQuality(_home, _airMetric, _airSamples, DateTimeOffset.Now));
+            _ui.Post(() => ScreenMapper.ApplyAirQuality(_home, _airMetric, _airSamples, _clock.DisplayNow));
             return;
         }
 
@@ -419,12 +426,12 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
             {
                 _airSamples = samples;
                 _airHistoryAt = DateTimeOffset.UtcNow;
-                ScreenMapper.ApplyAirQuality(_home, _airMetric, samples, DateTimeOffset.Now, history);
+                ScreenMapper.ApplyAirQuality(_home, _airMetric, samples, _clock.DisplayNow, history);
             });
         }
         catch (Exception)
         {
-            _ui.Post(() => ScreenMapper.ApplyAirQuality(_home, _airMetric, _airSamples, DateTimeOffset.Now));
+            _ui.Post(() => ScreenMapper.ApplyAirQuality(_home, _airMetric, _airSamples, _clock.DisplayNow));
         }
     }
 
@@ -472,9 +479,9 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
             var historyMetric = AirQualityReading.IsName(metricKey) ? AirQualityReading.MetricName : metricKey;
             var history = await _api.GetHistoryRangeAsync(historyMetric, _trends.RangeKey, _lifetime.Token).ConfigureAwait(false);
             if (AirQualityReading.IsName(metricKey))
-                _ui.Post(() => ScreenMapper.ApplyAirTrend(_trends, _airMetric, history, DateTimeOffset.Now));
+                _ui.Post(() => ScreenMapper.ApplyAirTrend(_trends, _airMetric, history, _clock.DisplayNow));
             else
-                _ui.Post(() => ScreenMapper.ApplyHistory(history, _trends));
+                _ui.Post(() => ScreenMapper.ApplyHistory(history, _trends, _clock));
             _trendsHistoryAt = DateTimeOffset.UtcNow;
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
@@ -526,6 +533,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
         if (_disposed)
             return;
         _disposed = true;
+        _clock.Changed -= OnClockChanged;
         _live.StateChanged -= OnLiveStateChanged;
         _lifetime.Cancel();
         _lifetime.Dispose();
@@ -574,14 +582,66 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
         var merged = new List<AlertDto>(_alertHistory);
         if (_lastDashboard is not null)
             merged.AddRange(_lastDashboard.ActiveAlerts.Where(alert => alert.AcknowledgedAt is not null || alert.ClearedAt is not null || !alert.Active));
-        ScreenMapper.ApplyAlarmHistory(_alarms, merged);
+        ScreenMapper.ApplyAlarmHistory(_alarms, merged, _clock);
+    }
+
+    private void OnClockChanged(object? sender, EventArgs e) => _ui.Post(RefreshFromClock);
+
+    private int _refreshingClock;
+
+    private void RefreshFromClock()
+    {
+        if (Interlocked.Exchange(ref _refreshingClock, 1) == 1)
+            return;
+        try
+        {
+            _system.RefreshDisplayedTime();
+            if (_lastDashboard is not null)
+                PaintDashboard(_lastDashboard, _lastInventory);
+            if (_lastStatus is not null)
+                PaintStatus();
+            ScreenMapper.ApplyAirQuality(_home, _airMetric, _airSamples, _clock.DisplayNow);
+            if (_lastCalibrations is not null)
+                ScreenMapper.ApplyCalibrations(_lastCalibrations, _calibration, _clock);
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _refreshingClock, 0);
+        }
+    }
+
+    private void ApplyStatus(SystemStatusDto status, SystemLinkState link)
+    {
+        _lastStatus = status;
+        _lastLink = link;
+        if (status.Time is not null)
+            _clock.Sync(status);
+        else
+            PaintStatus();
+    }
+
+    private void PaintStatus()
+    {
+        if (_lastStatus is null)
+            return;
+        var now = _clock.UtcNow.UtcDateTime;
+        _system.Apply(_lastStatus, _lastLink, now, now);
+        _system.ApplyLiveConnection(_liveState);
+        _system.RefreshDisplayedTime();
     }
 
     private void ApplyDashboard(DashboardResponse dash, IReadOnlyList<MetricInventoryDto>? inventory)
     {
         _lastDashboard = dash;
+        _lastInventory = inventory;
+        _clock.Sync(dash);
+        PaintDashboard(dash, inventory);
+    }
+
+    private void PaintDashboard(DashboardResponse dash, IReadOnlyList<MetricInventoryDto>? inventory)
+    {
         RememberActuators(dash);
-        ScreenMapper.ApplyDashboard(dash, _home, _controls, _alarms, _chrome, _system, _profiles, _liveCycles);
+        ScreenMapper.ApplyDashboard(dash, _home, _controls, _alarms, _chrome, _system, _profiles, _liveCycles, _clock);
         ApplyAlarmHistory();
         if (inventory is not null)
             ScreenMapper.ApplyDliInventory(inventory, _home, _trends);

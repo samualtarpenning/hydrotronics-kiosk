@@ -140,6 +140,7 @@ public class SystemConnectionDotTests
         public event EventHandler? TimersUpdated;
         public event EventHandler<IReadOnlyList<LatchDto>>? LatchesUpdated;
         public event EventHandler<RestartRecordDto>? RestartRecorded;
+        public event EventHandler<SystemTimeDto>? TimeUpdated;
 #pragma warning restore CS0067
 
         public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
@@ -208,5 +209,7 @@ public class SystemConnectionDotTests
         public Task<ActiveGrowStage> GetActiveStageAsync(CancellationToken cancellationToken) => _inner.GetActiveStageAsync(cancellationToken);
         public Task<ActiveGrowStage> SetActiveStageAsync(string stageId, CancellationToken cancellationToken) => _inner.SetActiveStageAsync(stageId, cancellationToken);
         public Task<DeviceHealthReport> GetDeviceHealthAsync(CancellationToken cancellationToken) => _inner.GetDeviceHealthAsync(cancellationToken);
+        public Task<SystemTimeDto> GetSystemTimeAsync(CancellationToken cancellationToken) => _inner.GetSystemTimeAsync(cancellationToken);
+        public Task<SystemTimeDto> UpdateSystemTimeAsync(UpdateSystemTimeRequest request, CancellationToken cancellationToken) => _inner.UpdateSystemTimeAsync(request, cancellationToken);
     }
 }

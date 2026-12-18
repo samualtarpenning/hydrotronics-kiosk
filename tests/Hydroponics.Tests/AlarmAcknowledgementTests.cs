@@ -223,5 +223,7 @@ public class AlarmAcknowledgementTests
         public Task<Hydroponics.Core.Grow.ActiveGrowStage> GetActiveStageAsync(CancellationToken cancellationToken) => _inner.GetActiveStageAsync(cancellationToken);
         public Task<Hydroponics.Core.Grow.ActiveGrowStage> SetActiveStageAsync(string stageId, CancellationToken cancellationToken) => _inner.SetActiveStageAsync(stageId, cancellationToken);
         public Task<Hydroponics.Core.Devices.DeviceHealthReport> GetDeviceHealthAsync(CancellationToken cancellationToken) => _inner.GetDeviceHealthAsync(cancellationToken);
+        public Task<SystemTimeDto> GetSystemTimeAsync(CancellationToken cancellationToken) => _inner.GetSystemTimeAsync(cancellationToken);
+        public Task<SystemTimeDto> UpdateSystemTimeAsync(UpdateSystemTimeRequest request, CancellationToken cancellationToken) => _inner.UpdateSystemTimeAsync(request, cancellationToken);
     }
 }

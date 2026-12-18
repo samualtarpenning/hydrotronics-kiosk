@@ -32,6 +32,9 @@ public sealed class SystemStatusDto
     public string? ThrottledFlags { get; set; }
     public double? DatabaseSizeMb { get; set; }
     public bool? ClockSynced { get; set; }
+
+    /// <summary>Optional server clock. Absent on backends older than the v1.1.0 time contract.</summary>
+    public Contract.SystemTimeDto? Time { get; set; }
     public DateTime? LastSensorReadingUtc { get; set; }
     public int? ActiveAlertCount { get; set; }
     public List<SystemDeviceDto>? Devices { get; set; }

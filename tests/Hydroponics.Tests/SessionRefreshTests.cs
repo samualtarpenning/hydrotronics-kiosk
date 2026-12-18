@@ -213,6 +213,7 @@ public class SessionRefreshTests
         public event EventHandler? TimersUpdated;
         public event EventHandler<IReadOnlyList<LatchDto>>? LatchesUpdated;
         public event EventHandler<RestartRecordDto>? RestartRecorded;
+        public event EventHandler<SystemTimeDto>? TimeUpdated;
 #pragma warning restore CS0067
 
         public Task StartAsync(CancellationToken cancellationToken)
@@ -386,5 +387,11 @@ public class SessionRefreshTests
 
         public Task<DeviceHealthReport> GetDeviceHealthAsync(CancellationToken cancellationToken) =>
             _inner.GetDeviceHealthAsync(cancellationToken);
+
+        public Task<SystemTimeDto> GetSystemTimeAsync(CancellationToken cancellationToken) =>
+            _inner.GetSystemTimeAsync(cancellationToken);
+
+        public Task<SystemTimeDto> UpdateSystemTimeAsync(UpdateSystemTimeRequest request, CancellationToken cancellationToken) =>
+            _inner.UpdateSystemTimeAsync(request, cancellationToken);
     }
 }

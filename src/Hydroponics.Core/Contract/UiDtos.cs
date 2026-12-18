@@ -9,6 +9,9 @@ namespace Hydroponics.Core.Contract;
 public sealed class DashboardResponse
 {
     public DateTimeOffset GeneratedAt { get; set; }
+
+    /// <summary>Server clock. Null when the backend is older than the v1.1.0 time contract.</summary>
+    public SystemTimeDto? Time { get; set; }
     public string? ActiveStage { get; set; }
     public string? DayPhase { get; set; }
     public string? TargetStage { get; set; }

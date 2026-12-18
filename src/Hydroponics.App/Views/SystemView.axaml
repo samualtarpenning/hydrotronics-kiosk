@@ -93,6 +93,50 @@
     <Style Selector="TextBlock.svcState.running"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Ok}" /></Style>
     <Style Selector="TextBlock.svcState.degraded"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Warning}" /></Style>
     <Style Selector="TextBlock.svcState.stopped"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Critical}" /></Style>
+
+    <Style Selector="Button.timeStep">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="MinWidth" Value="44" />
+      <Setter Property="MinHeight" Value="44" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="FontSize" Value="22" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Background" Value="{StaticResource Brush.Bg.SurfaceElevated}" />
+      <Setter Property="Foreground" Value="{StaticResource Brush.Text.Primary}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Border.Strong}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.timeBadge">
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.timeBadge.ok">
+      <Setter Property="Background" Value="{StaticResource Brush.Status.Ok.Subtle}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Ok}" />
+    </Style>
+    <Style Selector="Border.timeBadge.warning">
+      <Setter Property="Background" Value="{StaticResource Brush.Status.Warning.Subtle}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Warning}" />
+    </Style>
+    <Style Selector="Border.timeBadge.manual">
+      <Setter Property="Background" Value="{StaticResource Brush.Bg.SurfaceElevated}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Border.Strong}" />
+    </Style>
+    <Style Selector="Border.timeBadge TextBlock">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.timeBadge.ok TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Ok}" /></Style>
+    <Style Selector="Border.timeBadge.warning TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Warning}" /></Style>
+    <Style Selector="Border.timeBadge.manual TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.Text.Primary}" /></Style>
   </UserControl.Styles>
 
   <DockPanel Background="{StaticResource Brush.Bg.Canvas}">
@@ -328,9 +372,28 @@
       <Grid Grid.Row="2" ColumnDefinitions="*,8,*">
         <Border Grid.Column="0" Classes="card" Padding="16,8" ClipToBounds="True">
           <DockPanel>
+            <Grid DockPanel.Dock="Top" Height="48" Margin="0,0,0,4" ColumnDefinitions="*,8,Auto">
+              <Button x:Name="SystemTimeButton" Grid.Column="0" Classes="sysDetails" Height="48" MinHeight="48"
+                      Command="{Binding OpenTimeEditorCommand}" AutomationProperties.Name="System time"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                <StackPanel VerticalAlignment="Center" Spacing="0">
+                  <TextBlock Text="System time" FontSize="12" Foreground="{StaticResource Brush.Text.Tertiary}" />
+                  <TextBlock Text="{Binding SystemTimeSummary}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Button>
+              <Button x:Name="EditTimeButton" Grid.Column="2" Content="Edit" Command="{Binding OpenTimeEditorCommand}"
+                      AutomationProperties.Name="Edit" MinWidth="76" MinHeight="44" Height="44" Padding="12,0"
+                      FontSize="15" FontWeight="SemiBold"
+                      Background="{StaticResource Brush.Bg.SurfaceElevated}"
+                      Foreground="{StaticResource Brush.Accent}"
+                      BorderBrush="{StaticResource Brush.Accent}"
+                      BorderThickness="1" CornerRadius="12"
+                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+            </Grid>
             <TextBlock DockPanel.Dock="Bottom" Text="{Binding DetailFooter}" FontSize="12" Foreground="{StaticResource Brush.Text.Tertiary}"
                        TextWrapping="Wrap" MaxLines="2" Margin="0,4,0,0"
                        IsVisible="{Binding DetailFooter, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <ItemsControl ItemsSource="{Binding DetailRows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:SystemDetailRowViewModel">
@@ -341,6 +404,7 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            </ScrollViewer>
           </DockPanel>
         </Border>
         <Grid Grid.Column="2" RowDefinitions="*,8,*">
@@ -383,6 +447,92 @@
         </Grid>
       </Grid>
     </Grid>
+
+    <!-- Editor covers the area under the 64 px bar (768×400). Time comes from the server clock. -->
+    <Border x:Name="TimeEditor" IsVisible="{Binding IsTimeEditorOpen}" Margin="16,8"
+            Background="{StaticResource Brush.Bg.Canvas}"
+            BorderBrush="{StaticResource Brush.Border.Default}" BorderThickness="1" CornerRadius="16" Padding="16,12">
+      <DockPanel>
+        <Grid DockPanel.Dock="Bottom" Height="56" ColumnDefinitions="*,12,*">
+          <Button x:Name="CancelTimeButton" Grid.Column="0" Classes="secondary" Height="56" MinHeight="56"
+                  Content="Cancel" Command="{Binding CancelTimeEditorCommand}" AutomationProperties.Name="Cancel"
+                  IsEnabled="{Binding !IsApplying}" />
+          <Button x:Name="ApplyTimeButton" Grid.Column="2" Classes="primary" Height="56" MinHeight="56"
+                  Content="Apply" Command="{Binding ApplyTimeCommand}" AutomationProperties.Name="Apply"
+                  IsEnabled="{Binding !IsApplying}" />
+        </Grid>
+        <TextBlock x:Name="TimeErrorText" DockPanel.Dock="Bottom" Text="{Binding TimeError}" Margin="0,4,0,8"
+                   FontSize="14" Foreground="{StaticResource Brush.Status.Critical}"
+                   IsVisible="{Binding HasTimeError}" TextWrapping="Wrap" />
+        <StackPanel Spacing="8">
+          <StackPanel Spacing="0">
+            <TextBlock Text="{Binding EditorTimeText}" FontSize="32" FontWeight="Bold"
+                       Foreground="{StaticResource Brush.Text.Hero}" />
+            <TextBlock Text="{Binding EditorDateText}" FontSize="16" Foreground="{StaticResource Brush.Text.Primary}" />
+            <TextBlock Text="{Binding EditorZoneText}" FontSize="14" Foreground="{StaticResource Brush.Text.Secondary}" />
+          </StackPanel>
+          <Grid ColumnDefinitions="*,Auto" Height="56">
+            <ToggleSwitch Grid.Column="0" Classes="large" IsChecked="{Binding UseNtp}"
+                          Content="Automatic (Internet / NTP)" OnContent="ON" OffContent="OFF"
+                          VerticalAlignment="Center" AutomationProperties.Name="Automatic (Internet / NTP)" />
+            <Border Grid.Column="1" Classes="timeBadge" Margin="12,0,0,0"
+                    Classes.ok="{Binding IsNtpSyncedBadge}" Classes.warning="{Binding IsNtpSyncingBadge}" Classes.manual="{Binding IsManualBadge}">
+              <TextBlock Text="{Binding NtpBadgeText}" />
+            </Border>
+          </Grid>
+          <Grid Height="48" ColumnDefinitions="48,*,48">
+            <Button Classes="timeStep" Content="‹" Command="{Binding PreviousZoneCommand}" AutomationProperties.Name="Previous time zone" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="0">
+              <TextBlock Text="{Binding ZoneNameText}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
+              <TextBlock Text="{Binding ZoneOffsetText}" FontSize="14" Foreground="{StaticResource Brush.Text.Secondary}" HorizontalAlignment="Center" />
+            </StackPanel>
+            <Button Grid.Column="2" Classes="timeStep" Content="›" Command="{Binding NextZoneCommand}" AutomationProperties.Name="Next time zone" />
+          </Grid>
+          <UniformGrid x:Name="StepperRow" Columns="5" IsVisible="{Binding ShowManualSteppers}">
+            <StackPanel Spacing="2" HorizontalAlignment="Center">
+              <TextBlock Text="Month" FontSize="12" Foreground="{StaticResource Brush.Text.Tertiary}" HorizontalAlignment="Center" />
+              <TextBlock Text="{Binding MonthText}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Button x:Name="MonthDownButton" Classes="timeStep" Content="−" Command="{Binding MonthDownCommand}" AutomationProperties.Name="Month down" />
+                <Button x:Name="MonthUpButton" Classes="timeStep" Content="+" Command="{Binding MonthUpCommand}" AutomationProperties.Name="Month up" />
+              </StackPanel>
+            </StackPanel>
+            <StackPanel Spacing="2" HorizontalAlignment="Center">
+              <TextBlock Text="Day" FontSize="12" Foreground="{StaticResource Brush.Text.Tertiary}" HorizontalAlignment="Center" />
+              <TextBlock Text="{Binding DayText}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Button Classes="timeStep" Content="−" Command="{Binding DayDownCommand}" AutomationProperties.Name="Day down" />
+                <Button Classes="timeStep" Content="+" Command="{Binding DayUpCommand}" AutomationProperties.Name="Day up" />
+              </StackPanel>
+            </StackPanel>
+            <StackPanel Spacing="2" HorizontalAlignment="Center">
+              <TextBlock Text="Year" FontSize="12" Foreground="{StaticResource Brush.Text.Tertiary}" HorizontalAlignment="Center" />
+              <TextBlock Text="{Binding YearText}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Button Classes="timeStep" Content="−" Command="{Binding YearDownCommand}" AutomationProperties.Name="Year down" />
+                <Button Classes="timeStep" Content="+" Command="{Binding YearUpCommand}" AutomationProperties.Name="Year up" />
+              </StackPanel>
+            </StackPanel>
+            <StackPanel Spacing="2" HorizontalAlignment="Center">
+              <TextBlock Text="Hour" FontSize="12" Foreground="{StaticResource Brush.Text.Tertiary}" HorizontalAlignment="Center" />
+              <TextBlock Text="{Binding HourText}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Button Classes="timeStep" Content="−" Command="{Binding HourDownCommand}" AutomationProperties.Name="Hour down" />
+                <Button Classes="timeStep" Content="+" Command="{Binding HourUpCommand}" AutomationProperties.Name="Hour up" />
+              </StackPanel>
+            </StackPanel>
+            <StackPanel Spacing="2" HorizontalAlignment="Center">
+              <TextBlock Text="Minute" FontSize="12" Foreground="{StaticResource Brush.Text.Tertiary}" HorizontalAlignment="Center" />
+              <TextBlock Text="{Binding MinuteText}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Button Classes="timeStep" Content="−" Command="{Binding MinuteDownCommand}" AutomationProperties.Name="Minute down" />
+                <Button Classes="timeStep" Content="+" Command="{Binding MinuteUpCommand}" AutomationProperties.Name="Minute up" />
+              </StackPanel>
+            </StackPanel>
+          </UniformGrid>
+        </StackPanel>
+      </DockPanel>
+    </Border>
     </Panel>
   </DockPanel>
 </UserControl>

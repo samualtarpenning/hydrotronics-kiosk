@@ -131,7 +131,7 @@ public static class AirQualityReading
             ? explicitKind.Value
             : Classify(current, usual.Value, bandLow, bandHigh);
         var signed = Signed(current, usual.Value, metric?.RelativePercent);
-        var today = TodayPercents(samples, now, usual.Value, todayMin, todayMax);
+        var today = TodayPercents(usual.Value, todayMin, todayMax);
         return Result(kind, Caption(kind), usual, current, signed, today, bandLow, bandHigh, spark, assumed);
     }
 
@@ -333,28 +333,15 @@ public static class AirQualityReading
         return (current - usual) / usual * 100;
     }
 
-    private static (double Low, double High)? TodayPercents(
-        IReadOnlyList<AirSample> samples,
-        DateTimeOffset now,
-        double usual,
-        double? todayMin,
-        double? todayMax)
+    /// <summary>
+    /// Today's range is the history summary the API already computed (<c>todayMin</c> / <c>todayMax</c>).
+    /// The client does not decide which samples fall on "today".
+    /// </summary>
+    private static (double Low, double High)? TodayPercents(double usual, double? todayMin, double? todayMax)
     {
-        double? low = todayMin;
-        double? high = todayMax;
-        if (low is null || high is null)
-        {
-            var today = samples.Where(sample => sample.Time.ToLocalTime().Date == now.ToLocalTime().Date).Select(sample => sample.Counts).ToList();
-            if (today.Count > 0)
-            {
-                low ??= today.Min();
-                high ??= today.Max();
-            }
-        }
-
-        if (low is null || high is null || usual <= 0)
+        if (todayMin is null || todayMax is null || usual <= 0)
             return null;
-        return ((low.Value - usual) / usual * 100, (high.Value - usual) / usual * 100);
+        return ((todayMin.Value - usual) / usual * 100, (todayMax.Value - usual) / usual * 100);
     }
 
     private static double[] Sparkline(IReadOnlyList<AirSample> samples, DateTimeOffset now)

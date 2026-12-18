@@ -38,6 +38,12 @@ public interface ILiveConnection
     /// <summary>Hub event <c>RestartRecorded</c>. Payload is one restart-log row.</summary>
     event EventHandler<RestartRecordDto>? RestartRecorded;
 
+    /// <summary>
+    /// Hub event <c>TimeUpdated</c>. The hub sends it to the caller on connect and broadcasts it
+    /// after a successful <c>PUT /api/system/time</c>.
+    /// </summary>
+    event EventHandler<SystemTimeDto>? TimeUpdated;
+
     Task StartAsync(CancellationToken cancellationToken);
 
     Task StopAsync(CancellationToken cancellationToken);
