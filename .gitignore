@@ -3,6 +3,9 @@ obj/
 .vs/
 .idea/
 *.user
-artifacts/
-publish/
-.dotnet/
+*.suo
+TestResults/
+artifacts/linux-arm64/
+artifacts/publish/
+*.log
+.DS_Store

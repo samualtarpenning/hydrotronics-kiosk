@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Hydro UI - Typography tokens (v2)
+  Font: Inter (OFL). Bundle static Inter-Regular / Inter-SemiBold / Inter-Bold TTFs
+  under Assets/Fonts and register them in the csproj:
+      <AvaloniaResource Include="Assets\Fonts\*.ttf" />
+  The family string below resolves the bundled Inter first, then falls back to the
+  OS UI font (Noto Sans / DejaVu Sans on Raspberry Pi OS) and finally sans-serif.
+  Sizes are in device-independent pixels and assume 100% scaling on the panel.
+  Numeric readouts use tabular figures via Typography.NumeralAlignment where supported.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <FontFamily x:Key="Font.Family.Primary">Inter, Noto Sans, DejaVu Sans, sans-serif</FontFamily>
+  <FontFamily x:Key="Font.Family.Mono">Inter, JetBrains Mono, DejaVu Sans Mono, monospace</FontFamily>
+
+  <!-- Weights -->
+  <FontWeight x:Key="Font.Weight.Regular">Regular</FontWeight>
+  <FontWeight x:Key="Font.Weight.Medium">Medium</FontWeight>
+  <FontWeight x:Key="Font.Weight.SemiBold">SemiBold</FontWeight>
+  <FontWeight x:Key="Font.Weight.Bold">Bold</FontWeight>
+
+  <!-- Type scale (7" 800x480) -->
+  <x:Double x:Key="Font.Size.Hero">64</x:Double>      <!-- metric value on detail view -->
+  <x:Double x:Key="Font.Size.Metric">48</x:Double>    <!-- metric value on home tile -->
+  <x:Double x:Key="Font.Size.MetricUnit">22</x:Double>
+  <x:Double x:Key="Font.Size.Display">32</x:Double>   <!-- screen title -->
+  <x:Double x:Key="Font.Size.Title">24</x:Double>     <!-- card / section title -->
+  <x:Double x:Key="Font.Size.Body">20</x:Double>      <!-- default body, button labels -->
+  <x:Double x:Key="Font.Size.Label">18</x:Double>     <!-- tile labels, control labels -->
+  <x:Double x:Key="Font.Size.Caption">15</x:Double>   <!-- timestamps, secondary hints (min readable) -->
+  <x:Double x:Key="Font.Size.Nav">14</x:Double>       <!-- reserved for compact labels -->
+
+  <!-- Line heights -->
+  <x:Double x:Key="Font.LineHeight.Hero">72</x:Double>
+  <x:Double x:Key="Font.LineHeight.Metric">54</x:Double>
+  <x:Double x:Key="Font.LineHeight.Title">30</x:Double>
+  <x:Double x:Key="Font.LineHeight.Body">28</x:Double>
+  <x:Double x:Key="Font.LineHeight.Label">24</x:Double>
+  <x:Double x:Key="Font.LineHeight.Caption">20</x:Double>
+
+  <!-- Letter spacing: slight positive tracking on uppercase labels improves glanceability -->
+  <x:Double x:Key="Font.Tracking.Label">0</x:Double>
+
+  <!-- Opt-in tabular figures. Never apply this to prose: Inter tnum widens hyphens. -->
+  <FontFeatureCollection x:Key="Font.Features.Tabular">
+    <FontFeature Tag="tnum" Value="1" />
+  </FontFeatureCollection>
+
+</ResourceDictionary>

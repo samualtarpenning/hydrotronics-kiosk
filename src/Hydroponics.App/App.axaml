@@ -1,0 +1,26 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Hydroponics.App.Navigation"
+             x:Class="Hydroponics.App.App"
+             RequestedThemeVariant="Dark">
+
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://Hydroponics.App/Themes/Colors.axaml" />
+        <ResourceInclude Source="avares://Hydroponics.App/Themes/Typography.axaml" />
+        <ResourceInclude Source="avares://Hydroponics.App/Themes/Spacing.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://Hydroponics.App/Styles/Controls.axaml" />
+    <StyleInclude Source="avares://Hydroponics.App/Styles/Polish.axaml" />
+  </Application.Styles>
+
+  <Application.DataTemplates>
+    <local:ViewLocator />
+  </Application.DataTemplates>
+</Application>

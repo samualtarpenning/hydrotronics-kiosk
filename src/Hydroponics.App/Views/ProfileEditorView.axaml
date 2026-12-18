@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Hydro UI v3 - Target profile editor (7" 800x480): one fixed target set (fruiting, lights on)
+  Reached from Controls > Target profiles.
+  Left: the parameter list (stage tabs removed; a single fixed target set).
+  Right: the selected parameter. Each threshold is a touch stepper (52 px minus/plus buttons):
+    Target | Range low to high | Warning low to high | Critical low to high.
+  Basis badges: "Source" / "Adapted" / "Derived" = solid outline + document icon (based on a cited source);
+  "EJ" = dashed outline + pencil icon (engineering judgment). Legend in the footer.
+  Values come from the researcher's stage-profiles.json. Temperatures are edited in °F (default unit).
+-->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Hydroponics.App.ViewModels"
+             x:Class="Hydroponics.App.Views.ProfileEditorView"
+             x:Name="Editor"
+             x:DataType="vm:ProfileEditorViewModel"
+             x:CompileBindings="True">
+  <DockPanel Background="{StaticResource Brush.Bg.Canvas}">
+
+    <!-- ===================== Top tab bar (64 px): tabs + status + clock ===================== -->
+    <!-- Replaces the old top status bar (with the "Strawberry House" title) and the bottom dock. -->
+    <Border DockPanel.Dock="Top" Classes="topTabBar">
+      <DockPanel Margin="0,0,8,0">
+        <Border DockPanel.Dock="Right" Padding="12,0,4,0" BorderBrush="{StaticResource Brush.Border.Subtle}" BorderThickness="1,0,0,0" Margin="8,16,0,16">
+          <TextBlock Classes="num" Text="{Binding ClockText}" FontSize="16" FontWeight="SemiBold"
+                     Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
+        </Border>
+        
+        <Button DockPanel.Dock="Right" Classes="stageChip" Width="48" Height="56" Command="{Binding BackCommand}" AutomationProperties.Name="Back to Controls">
+          <Path Data="{StaticResource Icon.Back}" Width="26" Height="26" Stretch="Uniform" Fill="{StaticResource Brush.Text.Primary}" HorizontalAlignment="Center" />
+        </Button>
+        <UniformGrid Columns="5">
+          <RadioButton Classes="topTab" GroupName="mainNav" Command="{Binding NavigateHomeCommand}" AutomationProperties.Name="Home">
+            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Home}" />
+              <TextBlock Text="Home" FontSize="14" HorizontalAlignment="Center" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Classes="topTab" GroupName="mainNav" Command="{Binding NavigateTrendsCommand}" AutomationProperties.Name="Trends">
+            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Trends}" />
+              <TextBlock Text="Trends" FontSize="14" HorizontalAlignment="Center" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Classes="topTab" GroupName="mainNav" IsChecked="True" Command="{Binding NavigateControlsCommand}" AutomationProperties.Name="Controls">
+            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Controls}" />
+              <TextBlock Text="Controls" FontSize="14" HorizontalAlignment="Center" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Classes="topTab" GroupName="mainNav" Command="{Binding NavigateAlarmsCommand}" AutomationProperties.Name="Alarms">
+            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                <Panel HorizontalAlignment="Center">
+                  <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Alarms}" />
+                  <Border IsVisible="{Binding HasActiveAlarms}" Background="{StaticResource Brush.Badge.Critical}"
+                          CornerRadius="8"
+                          MinWidth="18" Height="18" Padding="3,0"
+                          HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-6,-12,0">
+                    <TextBlock Classes="num" Text="{Binding ActiveAlarmCount}" FontSize="12" FontWeight="Bold"
+                               Foreground="#FFFFFF"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                </Panel>
+              <TextBlock Text="Alarms" FontSize="14" HorizontalAlignment="Center" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Classes="topTab" GroupName="mainNav" Command="{Binding NavigateSystemCommand}" AutomationProperties.Name="System">
+            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.System}" />
+              <TextBlock Text="System" FontSize="14" HorizontalAlignment="Center" />
+            </StackPanel>
+          </RadioButton>
+        </UniformGrid>
+      </DockPanel>
+    </Border>
+
+    <Grid Margin="16,12" ColumnDefinitions="276,12,*">
+
+      <!-- ===== Left: stage selector + parameter list ===== -->
+      <DockPanel Grid.Column="0">
+        <Border Classes="card" Padding="4,4,4,0">
+          <Grid RowDefinitions="*,22">
+            <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled">
+              <ItemsControl ItemsSource="{Binding Parameters}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ProfileParamViewModel">
+                    <Button Classes="paramRow" Classes.selected="{Binding IsSelected}" Height="51" Padding="8,0" Click="OnParameterClick">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel VerticalAlignment="Center" Spacing="0">
+                          <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="{Binding Summary}" FontSize="14" Foreground="{StaticResource Brush.Text.Tertiary}" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsInstalled}" />
+                          <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsNotInstalled}">
+                            <Path Data="{StaticResource Icon.NotInstalled}" Width="12" Height="12" Stretch="Uniform" Fill="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
+                            <TextBlock Text="Not installed" FontSize="14" Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
+                          </StackPanel>
+                        </StackPanel>
+                        <Border Grid.Column="1" Classes="basisBadge source" VerticalAlignment="Center" Margin="8,0,0,0" IsVisible="{Binding ShowSourceBadge}">
+                          <TextBlock Text="{Binding BasisText}" FontSize="13" />
+                        </Border>
+                        <Border Grid.Column="1" Classes="basisBadge ej" VerticalAlignment="Center" Margin="8,0,0,0" IsVisible="{Binding ShowEjBadge}">
+                          <TextBlock Text="EJ" FontSize="13" />
+                        </Border>
+                      </Grid>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+              <Path Data="{StaticResource Icon.ChevronDown}" Width="12" Height="12" Stretch="Uniform" Fill="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
+              <TextBlock Text="Scroll for more" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Grid>
+        </Border>
+      </DockPanel>
+
+      <!-- ===== Right: selected parameter editor ===== -->
+      <Border Grid.Column="2" Classes="card" Padding="16,12">
+        <DockPanel>
+          <!-- header -->
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" Spacing="0">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock Text="{Binding SelectedName}" FontSize="{StaticResource Font.Size.Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Border Classes="basisBadge source" IsVisible="{Binding SelectedIsSource}">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Path Classes="basisIcon" Data="{StaticResource Icon.Basis.Source}" />
+                    <TextBlock Text="{Binding SelectedBasisText}" />
+                  </StackPanel>
+                </Border>
+                <Panel IsVisible="{Binding SelectedIsEj}" Width="58" Height="24" VerticalAlignment="Center">
+                  <Rectangle Classes="basisDash" />
+                  <Border Classes="basisBadge ej">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <Path Classes="basisIcon" Data="{StaticResource Icon.Basis.Ej}" />
+                      <TextBlock Text="EJ" />
+                    </StackPanel>
+                  </Border>
+                </Panel>
+              </StackPanel>
+              <TextBlock FontSize="14" Foreground="{StaticResource Brush.Text.Secondary}" TextTrimming="CharacterEllipsis" IsVisible="{Binding !SelectedNotInstalled}" Text="{Binding SelectedApplies}" />
+              <TextBlock FontSize="14" Foreground="{StaticResource Brush.Text.Tertiary}" TextTrimming="CharacterEllipsis" IsVisible="{Binding !SelectedNotInstalled}" Text="{Binding SelectedDynamics}" />
+              <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding SelectedNotInstalled}">
+                <Path Data="{StaticResource Icon.NotInstalled}" Width="12" Height="12" Stretch="Uniform" Fill="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
+                <TextBlock Text="Not installed · not enforced" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
+              </StackPanel>
+            </StackPanel>
+            <TextBlock Grid.Column="1" Text="{Binding EditedText}" Classes="caption" Foreground="{StaticResource Brush.Accent}" FontWeight="SemiBold" VerticalAlignment="Center" IsVisible="{Binding HasEdits}" />
+          </Grid>
+
+          <!-- Alarm rules in strict form (stage-profiles.json "alarm_when"): a value exactly at a bound does not alarm.
+               CO2 low side is qualified "(lights on only)". -->
+          <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto" Margin="0,8,0,0">
+            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,8,0" IsVisible="{Binding SelectedHasTargets}">
+              <Grid ColumnDefinitions="12,*">
+                <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Warning}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding SelectedWarnAlarmText}" FontSize="14" Foreground="{StaticResource Brush.Text.Secondary}" TextTrimming="CharacterEllipsis" />
+              </Grid>
+              <Grid ColumnDefinitions="12,*">
+                <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Critical}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding SelectedCritAlarmText}" FontSize="14" Foreground="{StaticResource Brush.Text.Secondary}" TextTrimming="CharacterEllipsis" />
+              </Grid>
+            </StackPanel>
+            <Button Grid.Column="1" Classes="secondary" MinHeight="48" MinWidth="88" Padding="12,0" Margin="0,0,8,0" Command="{Binding RestoreDefaultsCommand}" Content="Reset" />
+            <Button Grid.Column="2" Classes="primary" MinHeight="48" MinWidth="88" Padding="16,0" Content="Save" Command="{Binding SaveCommand}" />
+          </Grid>
+
+          <!-- steppers: one row per threshold -->
+          <TextBlock IsVisible="{Binding !SelectedHasTargets}" Margin="0,28,0,0" FontSize="16" TextWrapping="Wrap"
+                     Foreground="{StaticResource Brush.Text.Secondary}" Text="Compared with usual level · no targets" />
+          <StackPanel VerticalAlignment="Top" Spacing="8" Margin="0,8,0,0" IsVisible="{Binding SelectedHasTargets}">
+            <Grid ColumnDefinitions="92,*,28,*" Height="18">
+              <TextBlock Grid.Column="1" Text="Low" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Tertiary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="3" Text="High" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Tertiary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Grid>
+              <Grid ColumnDefinitions="92,*,28,*" Height="48">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                  <Border Width="6" Height="24" CornerRadius="3" Background="{StaticResource Brush.Accent}" />
+                  <TextBlock Text="Target" FontSize="{StaticResource Font.Size.Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
+                <Border Grid.Column="1" Classes="stepper" Height="48" Classes.edited="{Binding Target.IsEdited}">
+                  <Grid ColumnDefinitions="52,*,52">
+                    <RepeatButton Grid.Column="0" Classes="stepBtn minus" Height="48" Width="48" Command="{Binding Target.DecrementCommand}" AutomationProperties.Name="Decrease target">
+                      <Path Data="{StaticResource Icon.Minus}" Width="22" Height="22" Stretch="Uniform" Fill="{StaticResource Brush.Text.Primary}" />
+                    </RepeatButton>
+                    <StackPanel Grid.Column="1" Orientation="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="0">
+                      <TextBlock Classes="stepValue" FontSize="24" Text="{Binding Target.ValueText}" />
+                      <TextBlock Classes="stepUnit" Text="{Binding Target.Unit}" />
+                    </StackPanel>
+                    <RepeatButton Grid.Column="2" Classes="stepBtn plus" Height="48" Width="48" Command="{Binding Target.IncrementCommand}" AutomationProperties.Name="Increase target">
+                      <Path Data="{StaticResource Icon.Plus}" Width="22" Height="22" Stretch="Uniform" Fill="{StaticResource Brush.Text.Primary}" />
+                    </RepeatButton>
+                  </Grid>
+                </Border>
+                <Panel Grid.Column="3" />
+              </Grid>
+              <Grid ColumnDefinitions="92,*,28,*" Height="48">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                  <Border Width="6" Height="24" CornerRadius="3" Background="{StaticResource Brush.Status.Ok}" />
+                  <TextBlock Text="Range" FontSize="{StaticResource Font.Size.Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
+                <Border Grid.Column="1" Classes="stepper" Height="48" Classes.edited="{Binding RangeLow.IsEdited}">
+                  <Grid ColumnDefinitions="52,*,52">
+                    <RepeatButton Grid.Column="0" Classes="stepBtn minus" Height="48" Width="48" Command="{Binding RangeLow.DecrementCommand}" AutomationProperties.Name="Decrease Range low">
+                      <Path Data="{StaticResource Icon.Minus}" Width="22" Height="22" Stretch="Uniform" Fill="{StaticResource Brush.Text.Primary}" />
+                    </RepeatButton>
+                    <StackPanel Grid.Column="1" Orientation="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="0">
+                      <TextBlock Classes="stepValue" FontSize="24" Text="{Binding RangeLow.ValueText}" />
+                      <TextBlock Classes="stepUnit" Text="{Binding RangeLow.Unit}" />
+                    </StackPanel>
+                    <RepeatButton Grid.Column="2" Classes="stepBtn plus" Height="48" Width="48" Command="{Binding RangeLow.IncrementCommand}" AutomationProperties.Name="Increase Range low">
+                      <Path Data="{StaticResource Icon.Plus}" Width="22" Height="22" Stretch="Uniform" Fill="{StaticResource Brush.Text.Primary}" />
+                    </RepeatButton>
+                  </Grid>
+                </Border>
+                <TextBlock Grid.Column="2" Text="to" Classes="caption" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border Grid.Column="3" Classes="stepper" Height="48" Classes.edited="{Binding RangeHigh.IsEdited}">
+                  <Grid ColumnDefinitions="52,*,52">
+                    <RepeatButton Grid.Column="0" Classes="stepBtn minus" Height="48" Width="48" Command="{Binding RangeHigh.DecrementCommand}" AutomationProperties.Name="Decrease Range high">
+                      <Path Data="{StaticResource Icon.Minus}" Width="22" Height="22" Stretch="Uniform" Fill="{StaticResource Brush.Text.Primary}" />
+                    </RepeatButton>
+                    <StackPanel Grid.Column="1" Orientation="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="0">
+                      <TextBlock Classes="stepValue" FontSize="24" Text="{Binding RangeHigh.ValueText}" />
+                      <TextBlock Classes="stepUnit" Text="{Binding RangeHigh.Unit}" />
+                    </StackPanel>
+                    <RepeatButton Grid.Column="2" Classes="stepBtn plus" Height="48" Width="48" Command="{Binding RangeHigh.IncrementCommand}" AutomationProperties.Name="Increase Range high">
+                      <Path Data="{StaticResource Icon.Plus}" Width="22" Height="22" Stretch="Uniform" Fill="{StaticResource Brush.Text.Primary}" />
+                    </RepeatButton>
+                  </Grid>
+                </Border>
+              </Grid>
+              <Grid ColumnDefinitions="92,*,28,*" Height="48">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                  <Border Width="6" Height="24" CornerRadius="3" Background="{StaticResource Brush.Status.Warning}" />
+                  <TextBlock Text="Warning" FontSize="{StaticResource Font.Size.Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
+                <Border Grid.Column="1" Classes="stepper" Height="48" Classes.edited="{Binding WarnLow.IsEdited}">
+                  <Grid ColumnDefinitions="52,*,52">
+                    <RepeatButton Grid.Column="0" Classes="stepBtn minus" Height="48" Width="48" Command="{Binding WarnLow.DecrementCommand}" AutomationProperties.Name="Decrease Warning low">
+                      <Path Data="{StaticResource Icon.Minus}" Width="22" Height="22" Stretch="Uniform" Fill="{StaticResource Brush.Text.Primary}" />
+                    </RepeatButton>
+                    <StackPanel Grid.Column="1" Orientation="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="0">
+                      <TextBlock Classes="stepValue" FontSize="24" Text="{Binding WarnLow.ValueText}" />
+                      <TextBlock Classes="stepUnit" Text="{Binding WarnLow.Unit}" />
+                    </StackPanel>
+                    <RepeatButton Grid.Column="2" Classes="stepBtn plus" Height="48" Width="48" Command="{Binding WarnLow.IncrementCommand}" AutomationProperties.Name="Increase Warning low">
+                      <Path Data="{StaticResource Icon.Plus}" Width="22" Height="22" Stretch="Uniform" Fill="{StaticResource Brush.Text.Primary}" />
+                    </RepeatButton>
+              </Grid>
+                </Border>
+                <TextBlock Grid.Column="2" Text="to" Classes="caption" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border Grid.Column="3" Classes="stepper" Height="48" Classes.edited="{Binding WarnHigh.IsEdited}">
+                  <Grid ColumnDefinitions="52,*,52">
+                    <RepeatButton Grid.Column="0" Classes="stepBtn minus" Height="48" Width="48" Command="{Binding WarnHigh.DecrementCommand}" AutomationProperties.Name="Decrease Warning high">
+                      <Path Data="{StaticResource Icon.Minus}" Width="22" Height="22" Stretch="Uniform" Fill="{StaticResource Brush.Text.Primary}" />
+                    </RepeatButton>
+                    <StackPanel Grid.Column="1" Orientation="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="0">
+                      <TextBlock Classes="stepValue" FontSize="24" Text="{Binding WarnHigh.ValueText}" />
+                      <TextBlock Classes="stepUnit" Text="{Binding WarnHigh.Unit}" />
+                    </StackPanel>
+                    <RepeatButton Grid.Column="2" Classes="stepBtn plus" Height="48" Width="48" Command="{Binding WarnHigh.IncrementCommand}" AutomationProperties.Name="Increase Warning high">
+                      <Path Data="{StaticResource Icon.Plus}" Width="22" Height="22" Stretch="Uniform" Fill="{StaticResource Brush.Text.Primary}" />
+                    </RepeatButton>
+                  </Grid>
+                </Border>
+              </Grid>
+              <Grid ColumnDefinitions="92,*,28,*" Height="48">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                  <Border Width="6" Height="24" CornerRadius="3" Background="{StaticResource Brush.Status.Critical}" />
+                  <TextBlock Text="Critical" FontSize="{StaticResource Font.Size.Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
+                <Border Grid.Column="1" Classes="stepper" Height="48" Classes.edited="{Binding CritLow.IsEdited}">
+                  <Grid ColumnDefinitions="52,*,52">
+                    <RepeatButton Grid.Column="0" Classes="stepBtn minus" Height="48" Width="48" Command="{Binding CritLow.DecrementCommand}" AutomationProperties.Name="Decrease Critical low">
+                      <Path Data="{StaticResource Icon.Minus}" Width="22" Height="22" Stretch="Uniform" Fill="{StaticResource Brush.Text.Primary}" />
+                    </RepeatButton>
+                    <StackPanel Grid.Column="1" Orientation="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="0">
+                      <TextBlock Classes="stepValue" FontSize="24" Text="{Binding CritLow.ValueText}" />
+                      <TextBlock Classes="stepUnit" Text="{Binding CritLow.Unit}" />
+                    </StackPanel>
+                    <RepeatButton Grid.Column="2" Classes="stepBtn plus" Height="48" Width="48" Command="{Binding CritLow.IncrementCommand}" AutomationProperties.Name="Increase Critical low">
+                      <Path Data="{StaticResource Icon.Plus}" Width="22" Height="22" Stretch="Uniform" Fill="{StaticResource Brush.Text.Primary}" />
+                    </RepeatButton>
+              </Grid>
+                </Border>
+                <TextBlock Grid.Column="2" Text="to" Classes="caption" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border Grid.Column="3" Classes="stepper" Height="48" Classes.edited="{Binding CritHigh.IsEdited}">
+                  <Grid ColumnDefinitions="52,*,52">
+                    <RepeatButton Grid.Column="0" Classes="stepBtn minus" Height="48" Width="48" Command="{Binding CritHigh.DecrementCommand}" AutomationProperties.Name="Decrease Critical high">
+                      <Path Data="{StaticResource Icon.Minus}" Width="22" Height="22" Stretch="Uniform" Fill="{StaticResource Brush.Text.Primary}" />
+                    </RepeatButton>
+                    <StackPanel Grid.Column="1" Orientation="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="0">
+                      <TextBlock Classes="stepValue" FontSize="24" Text="{Binding CritHigh.ValueText}" />
+                      <TextBlock Classes="stepUnit" Text="{Binding CritHigh.Unit}" />
+                    </StackPanel>
+                    <RepeatButton Grid.Column="2" Classes="stepBtn plus" Height="48" Width="48" Command="{Binding CritHigh.IncrementCommand}" AutomationProperties.Name="Increase Critical high">
+                      <Path Data="{StaticResource Icon.Plus}" Width="22" Height="22" Stretch="Uniform" Fill="{StaticResource Brush.Text.Primary}" />
+                    </RepeatButton>
+                  </Grid>
+                </Border>
+              </Grid>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
+</UserControl>

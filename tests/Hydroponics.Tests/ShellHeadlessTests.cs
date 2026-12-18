@@ -1,0 +1,124 @@
+using System.Runtime.InteropServices;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Hydroponics.App;
+using Hydroponics.App.Navigation;
+using Hydroponics.App.Screens;
+using Hydroponics.App.ViewModels;
+using Hydroponics.App.Views;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Hydroponics.Tests;
+
+public class ShellHeadlessTests
+{
+    [AvaloniaFact]
+    public async Task Shell_renders_at_800x480()
+    {
+        var services = AppHost.Instance!.Services;
+        var shell = services.GetRequiredService<ShellViewModel>();
+        var session = services.GetRequiredService<ScreenSession>();
+        var navigation = services.GetRequiredService<INavigationService>();
+        navigation.Navigate(NavigationKeys.Home);
+        await session.LoadAsync();
+        Dispatcher.UIThread.RunJobs();
+
+        var window = new MainWindow(shell)
+        {
+            SystemDecorations = SystemDecorations.None,
+            WindowState = WindowState.Normal,
+            Width = 800,
+            Height = 480
+        };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        var frame = window.CaptureRenderedFrame();
+        Assert.NotNull(frame);
+        SavePng(frame, "home-800x480.png");
+
+        Assert.True(frame.Size.Width == 800 && frame.Size.Height == 480, $"Frame was {frame.Size.Width}x{frame.Size.Height}.");
+
+        var labels = Texts(window);
+        Assert.Contains("Home", labels);
+        Assert.Contains("Trends", labels);
+        Assert.Contains("Controls", labels);
+        Assert.Contains("Alarms", labels);
+        Assert.Contains("System", labels);
+        Assert.Contains("Not installed", labels);
+        Assert.Contains("Air quality", labels);
+        Assert.Contains("Near usual", labels);
+        Assert.Contains("CO₂", labels);
+        Assert.DoesNotContain(labels, text => text?.Contains("warnings", StringComparison.OrdinalIgnoreCase) == true);
+        Assert.Contains(labels, text => text?.Contains('°') == true || text?.Contains("°F", StringComparison.Ordinal) == true);
+
+        navigation.Navigate(NavigationKeys.Trends, "humidity");
+        await session.LoadAsync();
+        Dispatcher.UIThread.RunJobs();
+        SavePng(window.CaptureRenderedFrame()!, "trends-800x480.png");
+        await Capture(window, navigation, session, "controls", "controls-800x480.png");
+        await session.UseScenarioAsync("startup");
+        Dispatcher.UIThread.RunJobs();
+        SavePng(window.CaptureRenderedFrame()!, "controls-startup-800x480.png");
+        await session.UseScenarioAsync("held");
+        Dispatcher.UIThread.RunJobs();
+        SavePng(window.CaptureRenderedFrame()!, "controls-held-800x480.png");
+        await session.UseScenarioAsync("home");
+        Dispatcher.UIThread.RunJobs();
+        var alarms = services.GetRequiredService<AlarmsViewModel>();
+        Assert.Equal(2, alarms.ActiveCount);
+        Assert.Equal(4, alarms.Visible.Count);
+        await Capture(window, navigation, session, "alarms", "alarms-800x480.png");
+        await Capture(window, navigation, session, "system", "system-800x480.png");
+        await Capture(window, navigation, session, "profiles", "profiles-800x480.png");
+        await Capture(window, navigation, session, "calibration", "calibration-800x480.png");
+        await Capture(window, navigation, session, "calibrationWizard", "calibration-wizard-800x480.png");
+
+        using var buffer = frame.Lock();
+        var pixel = new byte[4];
+        Marshal.Copy(buffer.Address, pixel, 0, 4);
+        Assert.True(pixel[3] > 200 && pixel[0] < 80 && pixel[1] < 80 && pixel[2] < 80,
+            $"Corner pixel BGRA was {pixel[0]},{pixel[1]},{pixel[2]},{pixel[3]}.");
+    }
+
+    private static async Task Capture(MainWindow window, INavigationService navigation, ScreenSession session, string key, string file)
+    {
+        navigation.Navigate(key);
+        await session.LoadAsync();
+        Dispatcher.UIThread.RunJobs();
+        SavePng(window.CaptureRenderedFrame()!, file);
+    }
+
+    private static List<string?> Texts(MainWindow window) =>
+        window.GetVisualDescendants().OfType<TextBlock>().Select(block => block.Text).ToList();
+
+    private static void SavePng(WriteableBitmap frame, string file)
+    {
+        var root = RepoRoot();
+        var destination = Path.Combine(root, "artifacts", file);
+        Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+        using (var stream = File.Create(destination))
+            frame.Save(stream);
+
+        var artifacts = "/opt/cursor/artifacts";
+        if (Directory.Exists(artifacts))
+            File.Copy(destination, Path.Combine(artifacts, file), overwrite: true);
+    }
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "Hydroponics.slnx")))
+                return dir.FullName;
+            dir = dir.Parent;
+        }
+
+        throw new InvalidOperationException("Could not find Hydroponics.slnx above the test output.");
+    }
+}

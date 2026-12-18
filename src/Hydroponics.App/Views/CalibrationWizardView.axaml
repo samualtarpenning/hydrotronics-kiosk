@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Hydroponics.App.Controls"
+             xmlns:vm="using:Hydroponics.App.ViewModels"
+             x:Class="Hydroponics.App.Views.CalibrationWizardView"
+             x:DataType="vm:CalibrationWizardViewModel">
+  <DockPanel Background="{StaticResource Brush.Bg.Canvas}" Margin="16,12">
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto">
+      <Button Classes="secondary" Command="{Binding CancelCommand}" MinHeight="48" MinWidth="0" Padding="16,0">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Text="✕" FontSize="16" />
+          <TextBlock Text="Cancel" FontSize="16" />
+        </StackPanel>
+      </Button>
+      <StackPanel Grid.Column="1" Margin="16,0" VerticalAlignment="Center">
+        <TextBlock Text="Calibrate pH probe" FontSize="20" FontWeight="SemiBold" />
+        <TextBlock Text="Atlas EZO pH · 2- or 3-point" FontSize="14" Foreground="{StaticResource Brush.Text.Tertiary}" />
+      </StackPanel>
+      <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+        <TextBlock Classes="num" Text="{Binding StepCaption}" FontSize="15" HorizontalAlignment="Right" Margin="0,0,0,6" />
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Border Width="44" Height="6" CornerRadius="3" Background="{StaticResource Brush.Accent.Indicator}" IsVisible="{Binding Step1Done}" />
+          <Border Width="44" Height="6" CornerRadius="3" Background="{StaticResource Brush.Accent}" IsVisible="{Binding Step1}" />
+          <Border Width="44" Height="6" CornerRadius="3" Background="{StaticResource Brush.Bg.SurfaceElevated}" IsVisible="{Binding Step2Future}" />
+          <Border Width="44" Height="6" CornerRadius="3" Background="{StaticResource Brush.Accent.Indicator}" IsVisible="{Binding Step2Done}" />
+          <Border Width="44" Height="6" CornerRadius="3" Background="{StaticResource Brush.Accent}" IsVisible="{Binding Step2}" />
+          <Border Width="44" Height="6" CornerRadius="3" Background="{StaticResource Brush.Bg.SurfaceElevated}" IsVisible="{Binding Step3Future}" />
+          <Border Width="44" Height="6" CornerRadius="3" Background="{StaticResource Brush.Accent.Indicator}" IsVisible="{Binding Step3Done}" />
+          <Border Width="44" Height="6" CornerRadius="3" Background="{StaticResource Brush.Accent}" IsVisible="{Binding Step3}" />
+          <Border Width="44" Height="6" CornerRadius="3" Background="{StaticResource Brush.Bg.SurfaceElevated}" IsVisible="{Binding Step4Future}" />
+          <Border Width="44" Height="6" CornerRadius="3" Background="{StaticResource Brush.Accent.Indicator}" IsVisible="{Binding Step4Done}" />
+          <Border Width="44" Height="6" CornerRadius="3" Background="{StaticResource Brush.Accent}" IsVisible="{Binding Step4}" />
+          <Border Width="44" Height="6" CornerRadius="3" Background="{StaticResource Brush.Bg.SurfaceElevated}" IsVisible="{Binding Step5Future}" />
+          <Border Width="44" Height="6" CornerRadius="3" Background="{StaticResource Brush.Accent}" IsVisible="{Binding Step5}" />
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+
+    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto" Margin="0,12,0,0">
+      <Button Classes="secondary" Content="‹ Back" Command="{Binding BackCommand}" MinWidth="120" MinHeight="56" IsEnabled="{Binding CanGoBack}" IsVisible="{Binding !CanSkip}" />
+      <Button Classes="secondary" Content="Skip" Command="{Binding SkipCommand}" MinWidth="120" MinHeight="56" IsVisible="{Binding CanSkip}" />
+      <TextBlock Grid.Column="1" Text="Dosing paused during calibration" IsVisible="{Binding DosingPaused}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="15" Foreground="{StaticResource Brush.Text.Secondary}" />
+      <Button Grid.Column="2" Classes="primary" Content="{Binding CaptureLabel}" Command="{Binding CaptureCommand}" MinWidth="180" MinHeight="56" />
+    </Grid>
+
+    <Grid ColumnDefinitions="280,*" ColumnSpacing="12" Margin="0,12,0,0">
+      <Border Classes="card" Padding="16,14">
+        <StackPanel Spacing="6">
+          <TextBlock Text="Live pH" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" />
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBlock Classes="hero" Text="{Binding LiveText}" FontSize="44" FontWeight="Bold" />
+            <TextBlock Text="pH" FontSize="18" FontWeight="Medium" VerticalAlignment="Bottom" Margin="0,0,0,8" Foreground="{StaticResource Brush.Text.Secondary}" />
+          </StackPanel>
+          <Border Classes="stability" Classes.stable="{Binding IsStable}" Padding="12,8" Margin="0,8,0,0">
+            <StackPanel Spacing="2">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Path Data="{StaticResource Icon.Status.Starting}" Width="16" Height="16" Stretch="Uniform" Fill="{StaticResource Brush.Accent}" IsVisible="{Binding !IsStable}" />
+                <Path Data="{StaticResource Icon.Status.Ok}" Width="16" Height="16" Stretch="Uniform" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding IsStable}" />
+                <TextBlock Classes="stabilityLabel" Classes.stable="{Binding IsStable}" Text="{Binding Stability}" />
+              </StackPanel>
+              <TextBlock Classes="num" Text="{Binding Drift}" Margin="22,0,0,0" Foreground="{StaticResource Brush.Text.Tertiary}" FontSize="14" IsVisible="{Binding HasDrift}" />
+            </StackPanel>
+          </Border>
+          <ctl:PhSparkline Height="28" Margin="0,12,0,0" />
+          <TextBlock Text="last 60 s" FontSize="14" Foreground="{StaticResource Brush.Text.Tertiary}" HorizontalAlignment="Right" />
+        </StackPanel>
+      </Border>
+      <Border Grid.Column="1" Classes="card" Padding="20,16">
+        <StackPanel>
+          <TextBlock Text="{Binding StepTitle}" FontSize="20" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding Instruction1}" FontSize="17" LineHeight="24" TextWrapping="Wrap" Margin="0,12,0,0" />
+          <TextBlock Text="{Binding Instruction2}" FontSize="17" LineHeight="24" TextWrapping="Wrap" Margin="0,10,0,0" />
+          <TextBlock Text="{Binding Instruction3}" FontSize="17" LineHeight="24" TextWrapping="Wrap" Margin="0,10,0,0" />
+          <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding MidCaptured}" Margin="0,14,0,0">
+            <TextBlock Text="Mid 7.00 captured" Foreground="{StaticResource Brush.Status.Ok}" FontWeight="SemiBold" FontSize="16" />
+            <Path Data="{StaticResource Icon.Status.Ok}" Width="16" Height="16" Stretch="Uniform" Fill="{StaticResource Brush.Status.Ok}" />
+          </StackPanel>
+          <TextBlock Text="{Binding Note}" FontSize="14" LineHeight="20" Foreground="{StaticResource Brush.Text.Tertiary}" TextWrapping="Wrap" Margin="0,16,0,0" />
+        </StackPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
+</UserControl>

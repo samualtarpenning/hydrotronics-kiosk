@@ -1,0 +1,34 @@
+[Unit]
+Description=Strawberry hydroponics touchscreen UI
+After=systemd-udev-settle.service network-online.target
+Wants=systemd-udev-settle.service network-online.target
+
+[Service]
+Type=simple
+User=hydro
+Group=hydro
+SupplementaryGroups=video input render
+WorkingDirectory=/opt/hydroponics
+ExecStart=/opt/hydroponics/Hydroponics.App --drm
+Restart=on-failure
+RestartSec=3
+KillSignal=SIGINT
+TimeoutStopSec=15
+Nice=5
+
+# Production appsettings turns the mock off. These variables win over the file.
+Environment=DOTNET_ENVIRONMENT=Production
+Environment=DOTNET_gcServer=0
+Environment=DOTNET_GCHeapCount=1
+Environment=HYDROPONICS_USE_MOCK=false
+Environment=HYDROPONICS_BASE_URL=http://192.168.1.112:8080
+Environment=HYDROPONICS_API_KEY=
+Environment=HYDROPONICS_TEMPERATURE_UNIT=Fahrenheit
+
+# libinput is the default DRM input backend. Set AVALONIA_USE_EVDEV=1 and
+# AVALONIA_EVDEV_DEVICE_touch=... only when libinput cannot see the panel.
+# Leave the managed heap uncapped until RSS is measured on the device.
+# Environment=DOTNET_GCHeapHardLimit=268435456
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Hydroponics.App.ViewModels"
+             x:Class="Hydroponics.App.Views.TopTabBar"
+             x:DataType="vm:TopBarViewModel">
+  <Border Classes="topTabBar">
+    <DockPanel Margin="0,0,8,0">
+      <Border DockPanel.Dock="Right" Padding="12,0,4,0" BorderBrush="{StaticResource Brush.Border.Subtle}" BorderThickness="1,0,0,0" Margin="8,16,0,16">
+        <TextBlock Classes="num" Text="{Binding ClockText}" FontSize="16" FontWeight="SemiBold"
+                   Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
+      </Border>
+      <Button DockPanel.Dock="Right" Classes="topBack" IsVisible="{Binding ShowBack}" Command="{Binding GoCommand}" CommandParameter="controls"
+              AutomationProperties.Name="Back">
+        <Path Data="{StaticResource Icon.Back}" Width="22" Height="22" Stretch="Uniform" Fill="{StaticResource Brush.Text.Secondary}" />
+      </Button>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowTrailing}" VerticalAlignment="Center" Margin="8,0,4,0">
+        <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource Icon.Status.Starting}" Fill="{StaticResource Brush.Accent}" IsVisible="{Binding TrailingIsAccent}" />
+        <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource Icon.Status.Warning}" Fill="{StaticResource Brush.Status.Warning}" IsVisible="{Binding TrailingIsWarning}" />
+        <TextBlock Text="{Binding TrailingText}" IsVisible="{Binding TrailingIsAccent}" Foreground="{StaticResource Brush.Accent}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding TrailingText}" IsVisible="{Binding TrailingIsWarning}" Foreground="{StaticResource Brush.Status.Warning}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+      </StackPanel>
+      <UniformGrid Columns="5">
+        <RadioButton Classes="topTab" GroupName="sharedNav" IsChecked="{Binding IsHomeSelected, Mode=OneWay}" Command="{Binding GoCommand}" CommandParameter="home">
+          <StackPanel Spacing="2" HorizontalAlignment="Center">
+            <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Home}" />
+            <TextBlock Text="Home" FontSize="14" HorizontalAlignment="Center" />
+          </StackPanel>
+        </RadioButton>
+        <RadioButton Classes="topTab" GroupName="sharedNav" IsChecked="{Binding IsTrendsSelected, Mode=OneWay}" Command="{Binding GoCommand}" CommandParameter="trends">
+          <StackPanel Spacing="2" HorizontalAlignment="Center">
+            <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Trends}" />
+            <TextBlock Text="Trends" FontSize="14" HorizontalAlignment="Center" />
+          </StackPanel>
+        </RadioButton>
+        <RadioButton Classes="topTab" GroupName="sharedNav" IsChecked="{Binding IsControlsSelected, Mode=OneWay}" Command="{Binding GoCommand}" CommandParameter="controls">
+          <StackPanel Spacing="2" HorizontalAlignment="Center">
+            <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Controls}" />
+            <TextBlock Text="Controls" FontSize="14" HorizontalAlignment="Center" />
+          </StackPanel>
+        </RadioButton>
+        <RadioButton Classes="topTab" GroupName="sharedNav" IsChecked="{Binding IsAlarmsSelected, Mode=OneWay}" Command="{Binding GoCommand}" CommandParameter="alarms">
+          <StackPanel Spacing="2" HorizontalAlignment="Center">
+            <Panel HorizontalAlignment="Center">
+              <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Alarms}" />
+              <Border IsVisible="{Binding HasAlarms}" Background="{StaticResource Brush.Badge.Critical}"
+                      CornerRadius="8" MinWidth="18" Height="18" Padding="3,0"
+                      HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-10,0">
+                <TextBlock Classes="num" Text="{Binding AlarmCount}" FontSize="12" FontWeight="Bold"
+                           Foreground="#FFFFFF" HorizontalAlignment="Center" />
+              </Border>
+            </Panel>
+            <TextBlock Text="Alarms" FontSize="14" HorizontalAlignment="Center" />
+          </StackPanel>
+        </RadioButton>
+        <RadioButton Classes="topTab" GroupName="sharedNav" IsChecked="{Binding IsSystemSelected, Mode=OneWay}" Command="{Binding GoCommand}" CommandParameter="system">
+          <StackPanel Spacing="2" HorizontalAlignment="Center">
+            <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.System}" />
+            <TextBlock Text="System" FontSize="14" HorizontalAlignment="Center" />
+          </StackPanel>
+        </RadioButton>
+      </UniformGrid>
+    </DockPanel>
+  </Border>
+</UserControl>

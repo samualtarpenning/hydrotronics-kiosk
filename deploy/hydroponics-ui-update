@@ -1,0 +1,257 @@
+#!/usr/bin/env bash
+# Install or check the linux-arm64 kiosk build from a GitHub Release.
+# Intended path: /usr/local/bin/hydroponics-ui-update
+set -euo pipefail
+
+if [[ "${EUID}" -ne 0 ]]; then
+  exec sudo --preserve-env=GITHUB_TOKEN -- "$0" "$@"
+fi
+
+REPO="samualtarpenning/hydrotronics-kiosk"
+TAG="latest"
+CHECK=0
+FORCE=0
+ASSET="hydroponics-ui-linux-arm64.tar.gz"
+SHA_ASSET="hydroponics-ui-linux-arm64.tar.gz.sha256"
+INSTALL_DIR="/opt/hydroponics"
+SERVICE_NAME="hydroponics-ui.service"
+SERVICE_FILE="/etc/systemd/system/${SERVICE_NAME}"
+DROPIN_DIR="/etc/systemd/system/${SERVICE_NAME}.d"
+HASH_FILE="${INSTALL_DIR}/.installed-sha256"
+BACKUP_ROOT="/var/backups/hydroponics-ui"
+ENV_FILE="/etc/hydroponics/updater.env"
+
+usage() {
+  cat <<'EOF'
+Usage: hydroponics-ui-update [--check] [--tag <tag>] [--force] [--repo <owner/repo>]
+
+  --check          Report whether an update is available. Do not install.
+  --tag <tag>      Release tag to install. Default: latest
+  --force          Install even when the SHA-256 matches the installed build.
+  --repo <owner/repo>
+                   GitHub repository. Default: samualtarpenning/hydrotronics-kiosk
+EOF
+}
+
+die() {
+  echo "hydroponics-ui-update: $*" >&2
+  exit 1
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --check) CHECK=1; shift ;;
+    --force) FORCE=1; shift ;;
+    --tag)
+      [[ $# -ge 2 ]] || die "--tag requires a value"
+      TAG="$2"
+      shift 2
+      ;;
+    --repo)
+      [[ $# -ge 2 ]] || die "--repo requires a value"
+      REPO="$2"
+      shift 2
+      ;;
+    -h|--help) usage; exit 0 ;;
+    *) die "unknown argument: $1" ;;
+  esac
+done
+
+[[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || die "invalid repo: $REPO"
+[[ "$TAG" =~ ^[A-Za-z0-9._-]+$ ]] || die "invalid tag: $TAG"
+
+if [[ -z "${GITHUB_TOKEN:-}" && -f "$ENV_FILE" ]]; then
+  set -a
+  # shellcheck disable=SC1090
+  source "$ENV_FILE"
+  set +a
+fi
+
+need() {
+  command -v "$1" >/dev/null 2>&1 || die "$1 is required"
+}
+
+need curl
+need tar
+need sha256sum
+need awk
+need python3
+
+WORKDIR="$(mktemp -d /tmp/hydroponics-ui-update.XXXXXX)"
+cleanup() { rm -rf "$WORKDIR"; }
+trap cleanup EXIT
+
+api_get() {
+  local url="$1"
+  local dest="$2"
+  local accept="$3"
+  local args=(-fsSL -H "Accept: ${accept}" -H "X-GitHub-Api-Version: 2022-11-28")
+  if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+    args+=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
+  fi
+  curl "${args[@]}" -o "$dest" "$url"
+}
+
+download_public() {
+  local name="$1"
+  local dest="$2"
+  curl -fsSL -o "$dest" "https://github.com/${REPO}/releases/download/${TAG}/${name}"
+}
+
+download_asset() {
+  local name="$1"
+  local dest="$2"
+  if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+    local meta="${WORKDIR}/release.json"
+    api_get "https://api.github.com/repos/${REPO}/releases/tags/${TAG}" "$meta" "application/vnd.github+json" \
+      || die "could not read release ${TAG} from ${REPO}"
+    local asset_id
+    asset_id="$(python3 - "$meta" "$name" <<'PY'
+import json, sys
+release = json.load(open(sys.argv[1], encoding="utf-8"))
+name = sys.argv[2]
+for asset in release.get("assets", []):
+    if asset.get("name") == name:
+        print(asset["id"])
+        break
+else:
+    raise SystemExit(f"asset {name} was not found on release {release.get('tag_name')}")
+PY
+)" || die "release ${TAG} does not contain ${name}"
+    api_get "https://api.github.com/repos/${REPO}/releases/assets/${asset_id}" "$dest" "application/octet-stream" \
+      || die "could not download ${name}"
+  else
+    download_public "$name" "$dest" || die "could not download ${name} from ${REPO} release ${TAG}. Set GITHUB_TOKEN for a private repository."
+  fi
+}
+
+read_sha256() {
+  local file="$1"
+  local hash
+  hash="$(awk 'NF { print tolower($1); exit }' "$file")"
+  [[ "$hash" =~ ^[0-9a-f]{64}$ ]] || die "SHA-256 file is not a valid sha256sum line"
+  printf '%s\n' "$hash"
+}
+
+installed_sha256() {
+  if [[ -f "$HASH_FILE" ]]; then
+    awk 'NF { print tolower($1); exit }' "$HASH_FILE"
+  fi
+}
+
+download_asset "$SHA_ASSET" "${WORKDIR}/${SHA_ASSET}"
+REMOTE_SHA="$(read_sha256 "${WORKDIR}/${SHA_ASSET}")"
+CURRENT_SHA="$(installed_sha256 || true)"
+
+echo "Repository: ${REPO}"
+echo "Release:    ${TAG}"
+echo "Remote:     ${REMOTE_SHA}"
+echo "Installed:  ${CURRENT_SHA:-none}"
+
+if [[ "$CHECK" -eq 1 ]]; then
+  if [[ -n "$CURRENT_SHA" && "$CURRENT_SHA" == "$REMOTE_SHA" ]]; then
+    echo "Up to date."
+    exit 0
+  fi
+  echo "Update available."
+  exit 2
+fi
+
+if [[ "$FORCE" -eq 0 && -n "$CURRENT_SHA" && "$CURRENT_SHA" == "$REMOTE_SHA" ]]; then
+  echo "Already installed. Use --force to reinstall."
+  exit 0
+fi
+
+download_asset "$ASSET" "${WORKDIR}/${ASSET}"
+ACTUAL_SHA="$(sha256sum "${WORKDIR}/${ASSET}" | awk '{ print tolower($1) }')"
+if [[ "$ACTUAL_SHA" != "$REMOTE_SHA" ]]; then
+  die "SHA-256 mismatch: expected ${REMOTE_SHA}, got ${ACTUAL_SHA}. /opt/hydroponics was not changed."
+fi
+
+mkdir -p "${WORKDIR}/extract"
+tar -xzf "${WORKDIR}/${ASSET}" -C "${WORKDIR}/extract"
+[[ -f "${WORKDIR}/extract/linux-arm64/Hydroponics.App" ]] \
+  || die "archive does not contain linux-arm64/Hydroponics.App"
+
+TIMESTAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+BACKUP_DIR="${BACKUP_ROOT}/backup-${TIMESTAMP}"
+mkdir -p "$BACKUP_DIR"
+if [[ -d "$INSTALL_DIR" ]]; then
+  cp -a "$INSTALL_DIR" "${BACKUP_DIR}/opt-hydroponics"
+fi
+if [[ -f "$SERVICE_FILE" ]]; then
+  cp -a "$SERVICE_FILE" "${BACKUP_DIR}/hydroponics-ui.service"
+fi
+
+prune_backups() {
+  local old
+  mapfile -t old < <(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -name 'backup-*' | sort -r)
+  local i
+  for ((i = 5; i < ${#old[@]}; i++)); do
+    rm -rf "${old[$i]}"
+  done
+}
+prune_backups
+
+PRESERVE_DIR="${WORKDIR}/preserve"
+mkdir -p "$PRESERVE_DIR"
+if [[ -d "$INSTALL_DIR" ]]; then
+  shopt -s nullglob
+  for config in "$INSTALL_DIR"/appsettings.json "$INSTALL_DIR"/appsettings.*.json "$INSTALL_DIR"/appsettings.Local.json "$INSTALL_DIR"/api-key.conf; do
+    [[ -f "$config" ]] || continue
+    cp -a "$config" "$PRESERVE_DIR/"
+  done
+  shopt -u nullglob
+fi
+
+rollback() {
+  echo "hydroponics-ui-update: startup failed; rolling back from ${BACKUP_DIR}" >&2
+  systemctl stop "$SERVICE_NAME" >/dev/null 2>&1 || true
+  if [[ -d "${BACKUP_DIR}/opt-hydroponics" ]]; then
+    rm -rf "$INSTALL_DIR"
+    cp -a "${BACKUP_DIR}/opt-hydroponics" "$INSTALL_DIR"
+  fi
+  if [[ -f "${BACKUP_DIR}/hydroponics-ui.service" ]]; then
+    cp -a "${BACKUP_DIR}/hydroponics-ui.service" "$SERVICE_FILE"
+    systemctl daemon-reload || true
+  fi
+  systemctl start "$SERVICE_NAME" >/dev/null 2>&1 || true
+  echo "---- systemctl status ${SERVICE_NAME} ----" >&2
+  systemctl status "$SERVICE_NAME" --no-pager -l >&2 || true
+  echo "---- journalctl -u ${SERVICE_NAME} -n 40 ----" >&2
+  journalctl -u "$SERVICE_NAME" -n 40 --no-pager >&2 || true
+  exit 1
+}
+
+if systemctl cat "$SERVICE_NAME" >/dev/null 2>&1; then
+  systemctl stop "$SERVICE_NAME" || true
+fi
+
+rm -rf "$INSTALL_DIR"
+install -d -o hydro -g hydro "$INSTALL_DIR"
+cp -a "${WORKDIR}/extract/linux-arm64/." "$INSTALL_DIR/"
+
+shopt -s nullglob
+for config in "$PRESERVE_DIR"/*; do
+  cp -a "$config" "$INSTALL_DIR/"
+done
+shopt -u nullglob
+
+# Drop-ins under ${DROPIN_DIR} and HYDROPONICS_API_KEY are left unchanged.
+
+if ! id hydro >/dev/null 2>&1; then
+  die "system user hydro is missing"
+fi
+chown -R hydro:hydro "$INSTALL_DIR"
+chmod 755 "$INSTALL_DIR/Hydroponics.App"
+printf '%s\n' "$REMOTE_SHA" > "$HASH_FILE"
+chown hydro:hydro "$HASH_FILE"
+
+systemctl start "$SERVICE_NAME" || rollback
+sleep 5
+if ! systemctl is-active --quiet "$SERVICE_NAME"; then
+  rollback
+fi
+
+echo "Installed ${TAG} (${REMOTE_SHA}) to ${INSTALL_DIR}"
+echo "Service ${SERVICE_NAME} is active."

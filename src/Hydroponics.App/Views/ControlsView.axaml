@@ -1,0 +1,240 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:Hydroponics.App.Views"
+             xmlns:vm="using:Hydroponics.App.ViewModels"
+             x:Class="Hydroponics.App.Views.ControlsView"
+             x:DataType="vm:ControlsViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border.device">
+      <Setter Property="Background" Value="{StaticResource Brush.Card.Fill}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Card.Edge}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="14,10" />
+      <Setter Property="Height" Value="76" />
+    </Style>
+    <Style Selector="Border.device.selected">
+      <Setter Property="Background" Value="{StaticResource Brush.Accent.Glass}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Accent.Indicator}" />
+      <Setter Property="BorderThickness" Value="1.5" />
+    </Style>
+    <Style Selector="Button.hit">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.duration">
+      <Setter Property="MinHeight" Value="48" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="Background" Value="{StaticResource Brush.Elevated.Fill}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Elevated.Edge}" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Foreground" Value="{StaticResource Brush.Text.Primary}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.duration.on">
+      <Setter Property="Background" Value="{StaticResource Brush.Warning.Glass}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Warning.Edge}" />
+      <Setter Property="Foreground" Value="{StaticResource Brush.Status.Warning}" />
+    </Style>
+    <Style Selector="TextBlock.sectionHead">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="{StaticResource Brush.Text.Secondary}" />
+      <Setter Property="Margin" Value="0,18,0,8" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel Background="{StaticResource Brush.Bg.Canvas}">
+    <views:TopTabBar DockPanel.Dock="Top" DataContext="{Binding Chrome}" />
+
+    <Panel>
+    <Grid Margin="16,12" ColumnDefinitions="250,*" ColumnSpacing="12" IsVisible="{Binding ShowDetail}">
+      <StackPanel Spacing="12">
+        <Panel>
+          <Border Classes="device" Classes.selected="{Binding Lights.IsSelected}">
+            <DockPanel>
+              <Path DockPanel.Dock="Left" Data="{StaticResource Icon.Device.Light}" Width="22" Height="22" Stretch="Uniform" Fill="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
+              <Border DockPanel.Dock="Right" BorderThickness="1" CornerRadius="8" Padding="8,2" VerticalAlignment="Center" Margin="8,0,0,0"
+                      BorderBrush="{StaticResource Brush.Border.Strong}" IsVisible="{Binding !Lights.IsManual}">
+                <TextBlock Classes="num" Text="{Binding Lights.ModeText}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" />
+              </Border>
+              <Border DockPanel.Dock="Right" BorderThickness="1" CornerRadius="8" Padding="8,2" VerticalAlignment="Center" Margin="8,0,0,0"
+                      BorderBrush="{StaticResource Brush.Status.Warning}" IsVisible="{Binding Lights.IsManual}">
+                <TextBlock Classes="num" Text="{Binding Lights.ModeText}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Brush.Status.Warning}" />
+              </Border>
+              <StackPanel Margin="10,0,0,0" VerticalAlignment="Center" Spacing="2">
+                <TextBlock Text="Lights" FontSize="18" FontWeight="SemiBold" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Accent}" IsVisible="{Binding Lights.IsOn}" VerticalAlignment="Center" />
+                  <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Text.Tertiary}" IsVisible="{Binding !Lights.IsOn}" VerticalAlignment="Center" />
+                  <TextBlock Classes="num" Text="{Binding Lights.StateText}" FontSize="15" VerticalAlignment="Center" />
+                </StackPanel>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Button Classes="hit" Command="{Binding SelectDeviceCommand}" CommandParameter="Lights" />
+        </Panel>
+        <Panel>
+          <Border Classes="device" Classes.selected="{Binding Pumps.IsSelected}">
+            <DockPanel>
+              <Path DockPanel.Dock="Left" Data="{StaticResource Icon.Device.Pump}" Width="22" Height="22" Stretch="Uniform" Fill="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
+              <Border DockPanel.Dock="Right" BorderThickness="1" CornerRadius="8" Padding="8,2" VerticalAlignment="Center" Margin="8,0,0,0" BorderBrush="{StaticResource Brush.Border.Strong}">
+                <TextBlock Classes="num" Text="{Binding Pumps.ModeText}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" />
+              </Border>
+              <StackPanel Margin="10,0,0,0" VerticalAlignment="Center" Spacing="2">
+                <TextBlock Text="Pumps" FontSize="18" FontWeight="SemiBold" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
+                  <TextBlock Classes="num" Text="{Binding Pumps.StateText}" FontSize="15" VerticalAlignment="Center" />
+                </StackPanel>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Button Classes="hit" Command="{Binding SelectDeviceCommand}" CommandParameter="Pumps" />
+        </Panel>
+        <Panel>
+          <Border Classes="device" Classes.selected="{Binding Fans.IsSelected}">
+            <DockPanel>
+              <Path DockPanel.Dock="Left" Data="{StaticResource Icon.Device.Fan}" Width="22" Height="22" Stretch="Uniform" Fill="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
+              <Border DockPanel.Dock="Right" BorderThickness="1" CornerRadius="8" Padding="8,2" VerticalAlignment="Center" Margin="8,0,0,0"
+                      BorderBrush="{StaticResource Brush.Status.Warning}" IsVisible="{Binding Fans.IsManual}">
+                <TextBlock Classes="num" Text="{Binding Fans.ModeText}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Brush.Status.Warning}" />
+              </Border>
+              <StackPanel Margin="10,0,0,0" VerticalAlignment="Center" Spacing="2">
+                <TextBlock Text="Fans" FontSize="18" FontWeight="SemiBold" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Accent}" IsVisible="{Binding Fans.IsOn}" VerticalAlignment="Center" />
+                  <TextBlock Classes="num" Text="{Binding Fans.StateText}" FontSize="15" VerticalAlignment="Center" />
+                </StackPanel>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Button Classes="hit" Command="{Binding SelectDeviceCommand}" CommandParameter="Fans" />
+        </Panel>
+        <Panel>
+          <Border Classes="device" Classes.selected="{Binding Exhaust.IsSelected}">
+            <DockPanel>
+              <Path DockPanel.Dock="Left" Data="{StaticResource Icon.Device.Exhaust}" Width="22" Height="22" Stretch="Uniform" Fill="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
+              <Border DockPanel.Dock="Right" BorderThickness="1" CornerRadius="8" Padding="8,2" VerticalAlignment="Center" Margin="8,0,0,0"
+                      BorderBrush="{StaticResource Brush.Status.Warning}" IsVisible="{Binding Exhaust.IsManual}">
+                <TextBlock Classes="num" Text="{Binding Exhaust.ModeText}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Brush.Status.Warning}" />
+              </Border>
+              <StackPanel Margin="10,0,0,0" VerticalAlignment="Center" Spacing="2">
+                <TextBlock Text="Exhaust" FontSize="18" FontWeight="SemiBold" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Text.Tertiary}" IsVisible="{Binding !Exhaust.IsOn}" VerticalAlignment="Center" />
+                  <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Accent}" IsVisible="{Binding Exhaust.IsOn}" VerticalAlignment="Center" />
+                  <TextBlock Classes="num" Text="{Binding Exhaust.StateText}" FontSize="15" VerticalAlignment="Center" />
+                </StackPanel>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Button Classes="hit" Command="{Binding SelectDeviceCommand}" CommandParameter="Exhaust" />
+        </Panel>
+      </StackPanel>
+
+      <Border Grid.Column="1" Classes="card" Padding="20,16">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Bottom" Text="Alarms and fail-safes always override manual control." FontSize="14" Foreground="{StaticResource Brush.Text.Tertiary}" Margin="0,12,0,0" />
+          <StackPanel>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="{Binding SelectedTitle}" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <Border Grid.Column="1" Classes="segmented" Padding="4" Height="48">
+                <StackPanel Orientation="Horizontal">
+                  <RadioButton Classes="segment" GroupName="deviceMode" Content="Auto" MinWidth="88" MinHeight="40"
+                               IsChecked="{Binding !SelectedIsManual, Mode=OneWay}" Command="{Binding AutoCommand}" />
+                  <RadioButton Classes="segment manual" GroupName="deviceMode" Content="Manual" MinWidth="88" MinHeight="40"
+                               IsChecked="{Binding SelectedIsManual, Mode=OneWay}" Command="{Binding ManualCommand}" />
+                </StackPanel>
+              </Border>
+            </Grid>
+            <Grid ColumnDefinitions="120,*" Margin="0,16,0,0">
+              <Panel Width="112" Height="56">
+                <ToggleSwitch Classes="large" IsHitTestVisible="False" IsChecked="{Binding SelectedIsOn, Mode=OneWay}" OnContent="ON" OffContent="OFF" />
+                <Button Command="{Binding TogglePowerCommand}" Background="Transparent" BorderThickness="0" />
+              </Panel>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                <TextBlock Text="{Binding PowerSentence}" FontSize="18" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding ReturnAtSentence}" IsVisible="{Binding SelectedIsManual}" FontSize="15" Foreground="{StaticResource Brush.Status.Warning}" />
+              </StackPanel>
+            </Grid>
+            <TextBlock Classes="sectionHead" Text="Manual override length" />
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+              <Button Classes="duration" Classes.on="{Binding Override30}" Content="30 min" Command="{Binding Duration30Command}" />
+              <Button Grid.Column="1" Classes="duration" Classes.on="{Binding Override60}" Content="1 hour" Command="{Binding Duration60Command}" />
+              <Button Grid.Column="2" Classes="duration" Classes.on="{Binding OverrideUntil}" Content="Until Auto" Command="{Binding DurationUntilCommand}" />
+            </Grid>
+            <TextBlock Classes="sectionHead" Text="Auto schedule" />
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel>
+                <Border Height="32" CornerRadius="10" Padding="2" Background="{StaticResource Brush.Bg.Well}" BorderBrush="{StaticResource Brush.Well.Edge}" BorderThickness="1" ClipToBounds="True">
+                  <Grid ColumnDefinitions="6*,16*,2*">
+                    <Border Grid.Column="1" Background="{StaticResource Brush.Accent.Fill}" BorderBrush="{StaticResource Brush.Primary.Edge}" BorderThickness="1" CornerRadius="8">
+                      <TextBlock Classes="num" Text="{Binding ScheduleWindow}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                    </Border>
+                  </Grid>
+                </Border>
+                <Grid ColumnDefinitions="*,*,*" Margin="0,4,0,0">
+                  <TextBlock Text="12 AM" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" />
+                  <TextBlock Grid.Column="1" Text="12 PM" FontSize="13" HorizontalAlignment="Center" Foreground="{StaticResource Brush.Text.Tertiary}" />
+                  <TextBlock Grid.Column="2" Text="12 AM" FontSize="13" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
+                </Grid>
+              </StackPanel>
+              <Button Grid.Column="1" Classes="secondary" Content="Edit" MinHeight="48" MinWidth="88" Margin="12,0,0,12" VerticalAlignment="Top" Command="{Binding EditScheduleCommand}" />
+            </Grid>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </Grid>
+
+    <DockPanel Margin="16,12" IsVisible="{Binding ShowList}">
+      <Button DockPanel.Dock="Top" Classes="alarmBanner startup" IsVisible="{Binding IsStartingUp}" Margin="0,0,0,12">
+        <Grid ColumnDefinitions="Auto,Auto,*">
+          <Path Data="{StaticResource Icon.Status.Starting}" Width="18" Height="18" Stretch="Uniform" Fill="{StaticResource Brush.Accent}" Margin="0,0,10,0" />
+          <TextBlock Grid.Column="1" Classes="bannerTitle" Text="{Binding BannerTitle}" />
+          <TextBlock Grid.Column="2" Classes="bannerDetail" Text="{Binding BannerDetail}" Margin="16,0,0,0" />
+        </Grid>
+      </Button>
+      <Button DockPanel.Dock="Top" Classes="alarmBanner held" IsVisible="{Binding PumpHeldOff}" Margin="0,0,0,12">
+        <Grid ColumnDefinitions="Auto,Auto,*">
+          <Path Data="{StaticResource Icon.Status.Warning}" Width="18" Height="18" Stretch="Uniform" Fill="{StaticResource Brush.Status.Warning}" Margin="0,0,10,0" />
+          <TextBlock Grid.Column="1" Classes="bannerTitle" Text="{Binding BannerTitle}" />
+          <TextBlock Grid.Column="2" Classes="bannerDetail" Text="{Binding BannerDetail}" Margin="16,0,0,0" />
+        </Grid>
+      </Button>
+      <Border Classes="card" Padding="8,0">
+        <ItemsControl ItemsSource="{Binding StartupRows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:StartupRowViewModel">
+              <Border Height="49" BorderBrush="{StaticResource Brush.Divider}" BorderThickness="0,0,0,1" Padding="8,0">
+                <Grid ColumnDefinitions="28,220,160,*">
+                  <Path Data="{StaticResource Icon.Device.Pump}" IsVisible="{Binding IsPump}" Width="18" Height="18" Stretch="Uniform" Fill="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
+                  <Path Data="{StaticResource Icon.Device.Light}" IsVisible="{Binding IsLight}" Width="18" Height="18" Stretch="Uniform" Fill="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
+                  <Path Data="{StaticResource Icon.Device.Fan}" IsVisible="{Binding IsFan}" Width="18" Height="18" Stretch="Uniform" Fill="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
+                  <Path Data="{StaticResource Icon.Device.Exhaust}" IsVisible="{Binding IsExhaust}" Width="18" Height="18" Stretch="Uniform" Fill="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Accent}" IsVisible="{Binding IsOn}" />
+                    <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Text.Tertiary}" IsVisible="{Binding !IsOn}" />
+                    <TextBlock Classes="num" Text="{Binding StateText}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Primary}" IsVisible="{Binding !IsWarning}" />
+                    <TextBlock Classes="num" Text="{Binding StateText}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.Status.Warning}" IsVisible="{Binding IsWarning}" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="3" Text="{Binding Detail}" FontSize="15" VerticalAlignment="Center" Foreground="{StaticResource Brush.Text.Tertiary}" TextTrimming="CharacterEllipsis" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+    </DockPanel>
+    </Panel>
+  </DockPanel>
+</UserControl>
