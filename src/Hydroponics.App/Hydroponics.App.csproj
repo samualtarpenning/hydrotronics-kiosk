@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>Hydroponics.App</RootNamespace>
+    <AssemblyName>Hydroponics.App</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+  </PropertyGroup>
+
+  <!--
+    Trim only when scripts/publish-pi.sh asks for it. Partial mode trims assemblies
+    that opted in (Avalonia). Our own projects are not marked IsTrimmable, and the
+    risky framework assemblies are rooted below. Compiled bindings are on so the
+    XAML compiler does not emit reflection bindings.
+  -->
+  <PropertyGroup Condition="'$(PublishTrimmed)' == 'true'">
+    <TrimMode>partial</TrimMode>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);IL2026;IL2046;IL2057;IL2070;IL2072;IL2075;IL2087;IL2091;IL3050;IL2104</NoWarn>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(PublishTrimmed)' == 'true'">
+    <TrimmerRootAssembly Include="Avalonia.Themes.Fluent" />
+    <TrimmerRootAssembly Include="Avalonia.Fonts.Inter" />
+    <TrimmerRootAssembly Include="Avalonia.LinuxFramebuffer" />
+    <TrimmerRootAssembly Include="Avalonia.Skia" />
+    <TrimmerRootAssembly Include="CommunityToolkit.Mvvm" />
+    <TrimmerRootAssembly Include="Hydroponics.Core" />
+    <TrimmerRootAssembly Include="Hydroponics.ApiClient" />
+    <TrimmerRootAssembly Include="Microsoft.AspNetCore.SignalR.Client" />
+    <TrimmerRootAssembly Include="Microsoft.AspNetCore.SignalR.Client.Core" />
+    <TrimmerRootAssembly Include="Microsoft.AspNetCore.SignalR.Protocols.Json" />
+    <TrimmerRootAssembly Include="Microsoft.AspNetCore.Http.Connections.Client" />
+    <TrimmerRootAssembly Include="Microsoft.Extensions.Http.Resilience" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Hydroponics.Core\Hydroponics.Core.csproj" />
+    <ProjectReference Include="..\Hydroponics.ApiClient\Hydroponics.ApiClient.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="Avalonia.LinuxFramebuffer" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="appsettings.Production.json" CopyToOutputDirectory="PreserveNewest" />
+    <AvaloniaResource Include="Assets\Boot\ready-*.png" />
+  </ItemGroup>
+</Project>

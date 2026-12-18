@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Hydro UI - Color tokens (dark automotive theme, v2)
+  Rule: use the Brush.* keys via {StaticResource ...}. Color.* keys exist for
+  gradients, chart APIs and code-behind. Every text/status/series color below
+  meets WCAG AA (>= 4.5:1) against Surface and Canvas; Border.Strong meets the
+  3:1 non-text contrast rule against Surface (control outlines).
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- ===== Background layers (deepest to highest) ===== -->
+  <Color x:Key="Color.Bg.Canvas">#0A0D12</Color>
+  <Color x:Key="Color.Bg.Raised">#0D1117</Color>
+  <Color x:Key="Color.Bg.Surface">#141A23</Color>
+  <Color x:Key="Color.Bg.SurfaceElevated">#1C2430</Color>
+  <Color x:Key="Color.Bg.Pressed">#26303D</Color>
+  <Color x:Key="Color.Bg.Well">#0D1117</Color>
+  <Color x:Key="Color.Bg.Scrim">#CC000000</Color>
+
+  <SolidColorBrush x:Key="Brush.Bg.Canvas" Color="{StaticResource Color.Bg.Canvas}" />
+  <SolidColorBrush x:Key="Brush.Bg.Raised" Color="{StaticResource Color.Bg.Raised}" />
+  <SolidColorBrush x:Key="Brush.Bg.Surface" Color="{StaticResource Color.Bg.Surface}" />
+  <SolidColorBrush x:Key="Brush.Bg.SurfaceElevated" Color="{StaticResource Color.Bg.SurfaceElevated}" />
+  <SolidColorBrush x:Key="Brush.Bg.Pressed" Color="{StaticResource Color.Bg.Pressed}" />
+  <SolidColorBrush x:Key="Brush.Bg.Well" Color="{StaticResource Color.Bg.Well}" />
+  <SolidColorBrush x:Key="Brush.Bg.Scrim" Color="{StaticResource Color.Bg.Scrim}" />
+
+  <!-- ===== Borders / dividers ===== -->
+  <Color x:Key="Color.Border.Subtle">#232B36</Color>
+  <Color x:Key="Color.Border.Default">#2E3846</Color>
+  <Color x:Key="Color.Border.Strong">#5F6D80</Color>
+  <Color x:Key="Color.Divider">#1F2630</Color>
+
+  <SolidColorBrush x:Key="Brush.Border.Subtle" Color="{StaticResource Color.Border.Subtle}" />
+  <SolidColorBrush x:Key="Brush.Border.Default" Color="{StaticResource Color.Border.Default}" />
+  <SolidColorBrush x:Key="Brush.Border.Strong" Color="{StaticResource Color.Border.Strong}" />
+  <SolidColorBrush x:Key="Brush.Divider" Color="{StaticResource Color.Divider}" />
+
+  <!-- ===== Accent (SYNC-style cool blue) ===== -->
+  <Color x:Key="Color.Accent">#2F9BFF</Color>
+  <Color x:Key="Color.Accent.Fill">#0071E3</Color>
+  <Color x:Key="Color.Accent.Indicator">#0A84FF</Color>
+  <Color x:Key="Color.Accent.Pressed">#005BBF</Color>
+  <Color x:Key="Color.Accent.Subtle">#0F2340</Color>
+  <Color x:Key="Color.Accent.Edge">#1F4C85</Color>
+  <Color x:Key="Color.OnAccent">#FFFFFF</Color>
+
+  <SolidColorBrush x:Key="Brush.Accent" Color="{StaticResource Color.Accent}" />
+  <SolidColorBrush x:Key="Brush.Accent.Fill" Color="{StaticResource Color.Accent.Fill}" />
+  <SolidColorBrush x:Key="Brush.Accent.Indicator" Color="{StaticResource Color.Accent.Indicator}" />
+  <SolidColorBrush x:Key="Brush.Accent.Pressed" Color="{StaticResource Color.Accent.Pressed}" />
+  <SolidColorBrush x:Key="Brush.Accent.Subtle" Color="{StaticResource Color.Accent.Subtle}" />
+  <SolidColorBrush x:Key="Brush.Accent.Edge" Color="{StaticResource Color.Accent.Edge}" />
+  <SolidColorBrush x:Key="Brush.OnAccent" Color="{StaticResource Color.OnAccent}" />
+  <SolidColorBrush x:Key="Brush.Focus" Color="{StaticResource Color.Accent}" />
+
+  <!-- ===== Text tiers ===== -->
+  <Color x:Key="Color.Text.Primary">#F5F7FA</Color>
+  <Color x:Key="Color.Text.Hero">#FFFFFF</Color>
+  <Color x:Key="Color.Text.Secondary">#9BA6B5</Color>
+  <Color x:Key="Color.Text.Tertiary">#7A8596</Color>
+  <Color x:Key="Color.Text.Disabled">#4D5766</Color>
+
+  <SolidColorBrush x:Key="Brush.Text.Primary" Color="{StaticResource Color.Text.Primary}" />
+  <SolidColorBrush x:Key="Brush.Text.Hero" Color="{StaticResource Color.Text.Hero}" />
+  <SolidColorBrush x:Key="Brush.Text.Secondary" Color="{StaticResource Color.Text.Secondary}" />
+  <SolidColorBrush x:Key="Brush.Text.Tertiary" Color="{StaticResource Color.Text.Tertiary}" />
+  <SolidColorBrush x:Key="Brush.Text.Disabled" Color="{StaticResource Color.Text.Disabled}" />
+
+  <!-- ===== Status (always paired with an icon + label, never color alone) ===== -->
+  <Color x:Key="Color.Status.Ok">#30D158</Color>
+  <Color x:Key="Color.Status.Warning">#FF9F0A</Color>
+  <Color x:Key="Color.Status.Critical">#FF453A</Color>
+  <Color x:Key="Color.Status.Offline">#8E99A8</Color>
+  <Color x:Key="Color.Badge.Critical">#D93A30</Color>
+  <Color x:Key="Color.Cell.Empty">#222A35</Color>
+  <Color x:Key="Color.Status.OnStatus">#0B0F14</Color>
+
+  <SolidColorBrush x:Key="Brush.Status.Ok" Color="{StaticResource Color.Status.Ok}" />
+  <SolidColorBrush x:Key="Brush.Status.Warning" Color="{StaticResource Color.Status.Warning}" />
+  <SolidColorBrush x:Key="Brush.Status.Critical" Color="{StaticResource Color.Status.Critical}" />
+  <SolidColorBrush x:Key="Brush.Status.Offline" Color="{StaticResource Color.Status.Offline}" />
+  <SolidColorBrush x:Key="Brush.Status.OnStatus" Color="{StaticResource Color.Status.OnStatus}" />
+
+  <!-- Tinted status surfaces for banner/tile backgrounds (flat, no alpha blending cost concerns) -->
+  <Color x:Key="Color.Status.Ok.Subtle">#0F2418</Color>
+  <Color x:Key="Color.Status.Warning.Subtle">#241B0D</Color>
+  <Color x:Key="Color.Status.Critical.Subtle">#2A1517</Color>
+  <Color x:Key="Color.Status.Offline.Subtle">#1A2029</Color>
+  <Color x:Key="Color.Status.Ok.Edge">#1E6B37</Color>
+  <Color x:Key="Color.Status.Warning.Edge">#8A5A12</Color>
+  <Color x:Key="Color.Status.Critical.Edge">#8C2E28</Color>
+  <Color x:Key="Color.Status.Offline.Edge">#3A4452</Color>
+
+  <SolidColorBrush x:Key="Brush.Status.Ok.Subtle" Color="{StaticResource Color.Status.Ok.Subtle}" />
+  <SolidColorBrush x:Key="Brush.Status.Warning.Subtle" Color="{StaticResource Color.Status.Warning.Subtle}" />
+  <SolidColorBrush x:Key="Brush.Status.Critical.Subtle" Color="{StaticResource Color.Status.Critical.Subtle}" />
+  <SolidColorBrush x:Key="Brush.Status.Offline.Subtle" Color="{StaticResource Color.Status.Offline.Subtle}" />
+  <SolidColorBrush x:Key="Brush.Status.Ok.Edge" Color="{StaticResource Color.Status.Ok.Edge}" />
+  <SolidColorBrush x:Key="Brush.Status.Warning.Edge" Color="{StaticResource Color.Status.Warning.Edge}" />
+  <SolidColorBrush x:Key="Brush.Status.Critical.Edge" Color="{StaticResource Color.Status.Critical.Edge}" />
+  <SolidColorBrush x:Key="Brush.Status.Offline.Edge" Color="{StaticResource Color.Status.Offline.Edge}" />
+  <SolidColorBrush x:Key="Brush.Badge.Critical" Color="{StaticResource Color.Badge.Critical}" />
+  <SolidColorBrush x:Key="Brush.Cell.Empty" Color="{StaticResource Color.Cell.Empty}" />
+
+  <!-- ===== Chart series (one hue per metric; status colors stay reserved for alarms) ===== -->
+  <Color x:Key="Color.Chart.Temperature">#FF9F5A</Color>
+  <Color x:Key="Color.Chart.Humidity">#64D2FF</Color>
+  <Color x:Key="Color.Chart.Ph">#C79BFF</Color>
+  <Color x:Key="Color.Chart.AirQuality">#A3D977</Color>
+  <Color x:Key="Color.Chart.Reservoir">#B0BEC5</Color>
+  <Color x:Key="Color.Chart.SolutionTemp">#7C8CFF</Color>
+  <Color x:Key="Color.Chart.TargetBand">#30D158</Color>
+  <Color x:Key="Color.Chart.Grid">#1C232E</Color>
+  <Color x:Key="Color.Chart.Axis">#7A8596</Color>
+
+  <SolidColorBrush x:Key="Brush.Chart.Temperature" Color="{StaticResource Color.Chart.Temperature}" />
+  <SolidColorBrush x:Key="Brush.Chart.Humidity" Color="{StaticResource Color.Chart.Humidity}" />
+  <SolidColorBrush x:Key="Brush.Chart.Ph" Color="{StaticResource Color.Chart.Ph}" />
+  <SolidColorBrush x:Key="Brush.Chart.AirQuality" Color="{StaticResource Color.Chart.AirQuality}" />
+  <SolidColorBrush x:Key="Brush.Chart.Reservoir" Color="{StaticResource Color.Chart.Reservoir}" />
+  <SolidColorBrush x:Key="Brush.Chart.SolutionTemp" Color="{StaticResource Color.Chart.SolutionTemp}" />
+  <Color x:Key="Color.Chart.Ec">#5AD1C4</Color>
+  <Color x:Key="Color.Chart.Vpd">#E39BD0</Color>
+  <Color x:Key="Color.Chart.Dli">#F2D16B</Color>
+  <Color x:Key="Color.Chart.Do">#8FB8FF</Color>
+  <SolidColorBrush x:Key="Brush.Chart.Ec" Color="{StaticResource Color.Chart.Ec}" />
+  <SolidColorBrush x:Key="Brush.Chart.Vpd" Color="{StaticResource Color.Chart.Vpd}" />
+  <SolidColorBrush x:Key="Brush.Chart.Dli" Color="{StaticResource Color.Chart.Dli}" />
+  <SolidColorBrush x:Key="Brush.Chart.Do" Color="{StaticResource Color.Chart.Do}" />
+  <SolidColorBrush x:Key="Brush.Chart.Grid" Color="{StaticResource Color.Chart.Grid}" />
+  <SolidColorBrush x:Key="Brush.Chart.Axis" Color="{StaticResource Color.Chart.Axis}" />
+  <!-- Target band: low-alpha fill of the OK color; drawn once, not animated -->
+  <SolidColorBrush x:Key="Brush.Chart.TargetBand" Color="{StaticResource Color.Chart.TargetBand}" Opacity="0.14" />
+  <SolidColorBrush x:Key="Brush.Chart.AreaFill" Color="{StaticResource Color.Chart.Temperature}" Opacity="0.16" />
+
+  <!-- ===== Device state ===== -->
+  <SolidColorBrush x:Key="Brush.Device.On" Color="{StaticResource Color.Accent}" />
+  <SolidColorBrush x:Key="Brush.Device.Off" Color="{StaticResource Color.Text.Tertiary}" />
+  <SolidColorBrush x:Key="Brush.Device.Manual" Color="{StaticResource Color.Status.Warning}" />
+
+  <!-- v3: target zone of the Home target-band bar (muted green, marker carries position) -->
+  <SolidColorBrush x:Key="Brush.Band.Target" Color="#2E8C66" />
+
+  <!-- v5 specular gradients. Static only: StartPoint top, EndPoint bottom. No shadows. -->
+  <LinearGradientBrush x:Key="Brush.Card.Fill" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#171E28" />
+    <GradientStop Offset="1" Color="#121821" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Brush.Card.Edge" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#323C4A" />
+    <GradientStop Offset="0.35" Color="#232B36" />
+    <GradientStop Offset="1" Color="#1D242E" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Brush.Elevated.Fill" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#2A3442" />
+    <GradientStop Offset="1" Color="#222A36" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Brush.Elevated.Edge" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#4A5668" />
+    <GradientStop Offset="1" Color="#2E3846" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Brush.Well.Edge" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#07090D" />
+    <GradientStop Offset="1" Color="#232B36" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Brush.Primary.Edge" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#4FA6FF" />
+    <GradientStop Offset="1" Color="#0063C7" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Brush.Warning.Glass" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#2A200F" />
+    <GradientStop Offset="1" Color="#1E170C" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Brush.Critical.Glass" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#311819" />
+    <GradientStop Offset="1" Color="#241314" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Brush.Ok.Glass" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#112A1B" />
+    <GradientStop Offset="1" Color="#0C1F14" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Brush.Accent.Glass" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#12294A" />
+    <GradientStop Offset="1" Color="#0D1E36" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Brush.TopBar.Fill" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#10151C" />
+    <GradientStop Offset="1" Color="#0C1016" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Brush.Tab.Active" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#1A2740" />
+    <GradientStop Offset="1" Color="#132034" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Brush.Tab.ActiveEdge" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#2C4468" />
+    <GradientStop Offset="1" Color="#16243A" />
+  </LinearGradientBrush>
+</ResourceDictionary>

@@ -1,0 +1,118 @@
+name: Release linux-arm64
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 11
+        id: setup-dotnet
+        uses: actions/setup-dotnet@v4
+        continue-on-error: true
+        with:
+          global-json-file: global.json
+
+      - name: Install .NET 11 SDK if setup-dotnet did not
+        if: steps.setup-dotnet.outcome != 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+          bash "$RUNNER_TEMP/dotnet-install.sh" --channel 11.0 --install-dir "$HOME/.dotnet"
+          echo "$HOME/.dotnet" >> "$GITHUB_PATH"
+          echo "DOTNET_ROOT=$HOME/.dotnet" >> "$GITHUB_ENV"
+
+      - name: Show SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="${HOME}/.dotnet:${PATH}"
+          dotnet --info
+          dotnet --list-sdks | grep -E '^11\.'
+
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfontconfig1 libice6 libsm6 libx11-6 libxext6 libxrender1
+
+      - name: Test
+        run: dotnet test tests/Hydroponics.Tests/Hydroponics.Tests.csproj --nologo
+
+      - name: Publish linux-arm64
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf linux-arm64
+          mkdir -p linux-arm64
+          dotnet publish src/Hydroponics.App/Hydroponics.App.csproj \
+            -c Release \
+            -r linux-arm64 \
+            --self-contained true \
+            -p:PublishTrimmed=true \
+            -p:TrimMode=partial \
+            -p:PublishSingleFile=false \
+            -p:DebugType=none \
+            -p:DebugSymbols=false \
+            -p:SatelliteResourceLanguages=en \
+            -o linux-arm64
+          test -x linux-arm64/Hydroponics.App
+          file linux-arm64/Hydroponics.App | grep -Eq 'ARM aarch64|aarch64'
+
+      - name: Package release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar -czf hydroponics-ui-linux-arm64.tar.gz linux-arm64
+          tar -tzf hydroponics-ui-linux-arm64.tar.gz | grep -qx 'linux-arm64/Hydroponics.App'
+          sha256sum hydroponics-ui-linux-arm64.tar.gz > hydroponics-ui-linux-arm64.tar.gz.sha256
+          hash="$(awk '{print $1}' hydroponics-ui-linux-arm64.tar.gz.sha256)"
+          built="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          printf '{\n  "commit": "%s",\n  "ref": "%s",\n  "builtAtUtc": "%s",\n  "asset": "hydroponics-ui-linux-arm64.tar.gz",\n  "sha256": "%s"\n}\n' \
+            "$GITHUB_SHA" "$GITHUB_REF" "$built" "$hash" > release-info.json
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          assets=(
+            hydroponics-ui-linux-arm64.tar.gz
+            hydroponics-ui-linux-arm64.tar.gz.sha256
+            release-info.json
+          )
+          notes="linux-arm64 kiosk build for ${GITHUB_SHA} (${GITHUB_REF})."
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            tag="${GITHUB_REF_NAME}"
+          else
+            tag="latest"
+          fi
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --title "$tag" --notes "$notes" --target "$GITHUB_SHA"
+            gh release upload "$tag" "${assets[@]}" --clobber
+          else
+            if [[ "$tag" == "latest" ]]; then
+              gh release create "$tag" "${assets[@]}" \
+                --title "latest" \
+                --notes "$notes" \
+                --target "$GITHUB_SHA" \
+                --latest=false
+            else
+              gh release create "$tag" "${assets[@]}" \
+                --title "$tag" \
+                --notes "$notes" \
+                --target "$GITHUB_SHA"
+            fi
+          fi

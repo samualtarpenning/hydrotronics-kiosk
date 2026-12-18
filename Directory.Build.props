@@ -1,0 +1,17 @@
+<Project>
+  <!--
+    One TFM for the whole solution. .NET 11 SDK is installed in this environment
+    (11.0.101), so the app targets net11.0 — the same generation the backend is
+    expected to use. If a machine only has the .NET 10 SDK, change this single
+    property to net10.0; the code does not use APIs newer than net10.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+</Project>

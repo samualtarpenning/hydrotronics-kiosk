@@ -1,0 +1,186 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:Hydroponics.App.Views"
+             xmlns:vm="using:Hydroponics.App.ViewModels"
+             x:Class="Hydroponics.App.Views.AlarmsView"
+             x:DataType="vm:AlarmsViewModel">
+  <UserControl.Styles>
+    <Style Selector="RadioButton.toolSeg">
+      <Setter Property="MinHeight" Value="46" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Padding" Value="12,0" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="{StaticResource Brush.Text.Secondary}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Seg" Margin="3" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}">
+            <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.toolSeg:checked">
+      <Setter Property="Foreground" Value="{StaticResource Brush.Text.Primary}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="RadioButton.toolSeg:checked /template/ Border#Seg">
+      <Setter Property="Background" Value="{StaticResource Brush.Elevated.Fill}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Elevated.Edge}" />
+    </Style>
+    <Style Selector="Button.alarmRow">
+      <Setter Property="Background" Value="{StaticResource Brush.Card.Fill}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Card.Edge}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="14,7" />
+      <Setter Property="Margin" Value="0,0,0,6" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.alarmRow.selected">
+      <Setter Property="Background" Value="{StaticResource Brush.Accent.Glass}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Accent.Indicator}" />
+      <Setter Property="BorderThickness" Value="1.5" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel Background="{StaticResource Brush.Bg.Canvas}">
+    <views:TopTabBar DockPanel.Dock="Top" DataContext="{Binding Chrome}" />
+    <Grid Margin="16,10" RowDefinitions="48,*" RowSpacing="10" ColumnDefinitions="*,312" ColumnSpacing="12">
+      <Grid ColumnSpan="2" ColumnDefinitions="Auto,Auto,*,Auto">
+        <Border Classes="segmented" Padding="0" Height="48">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton Classes="toolSeg" GroupName="alarmMode" Content="{Binding ActiveLabel}" IsChecked="{Binding ShowingActive, Mode=OneWay}" Command="{Binding ShowActiveCommand}" />
+            <RadioButton Classes="toolSeg" GroupName="alarmMode" Content="History" IsChecked="{Binding ShowHistory, Mode=OneWay}" Command="{Binding ShowHistoryListCommand}" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="1" Classes="segmented" Padding="0" Height="48" Margin="10,0,0,0">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton Classes="toolSeg" GroupName="alarmFilter" Content="All" IsChecked="{Binding FilterAll, Mode=OneWay}" Command="{Binding SetFilterCommand}" CommandParameter="all" />
+            <RadioButton Classes="toolSeg" GroupName="alarmFilter" Content="Crop" IsChecked="{Binding FilterCrop, Mode=OneWay}" Command="{Binding SetFilterCommand}" CommandParameter="crop" />
+            <RadioButton Classes="toolSeg" GroupName="alarmFilter" Content="Faults" IsChecked="{Binding FilterFault, Mode=OneWay}" Command="{Binding SetFilterCommand}" CommandParameter="fault" />
+            <RadioButton Classes="toolSeg" GroupName="alarmFilter" Content="Service" IsChecked="{Binding FilterMaintenance, Mode=OneWay}" Command="{Binding SetFilterCommand}" CommandParameter="maintenance" />
+          </StackPanel>
+        </Border>
+        <Button Grid.Column="3" Classes="secondary" Content="Acknowledge all" MinHeight="48" MinWidth="0" Padding="16,0" FontSize="17" Command="{Binding AcknowledgeAllCommand}" />
+      </Grid>
+
+      <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" IsVisible="{Binding ShowHistory}">
+        <StackPanel>
+          <TextBlock Text="{Binding ErrorText}" FontSize="15" Foreground="{StaticResource Brush.Status.Critical}" Margin="8,0,8,8" TextWrapping="Wrap" IsVisible="{Binding HasError}" />
+          <TextBlock Text="No history" FontSize="16" Foreground="{StaticResource Brush.Text.Tertiary}" Margin="8" IsVisible="{Binding !HasHistory}" />
+          <ItemsControl ItemsSource="{Binding VisibleHistory}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:AlarmRowViewModel">
+                <Button Classes="alarmRow" Classes.selected="{Binding IsSelected}"
+                        Command="{Binding $parent[ItemsControl].((vm:AlarmsViewModel)DataContext).SelectCommand}" CommandParameter="{Binding}">
+                  <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="Auto,*">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Path Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.Status.Critical}" Fill="{StaticResource Brush.Status.Critical}" IsVisible="{Binding IsCritical}" />
+                      <Path Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.Status.Warning}" Fill="{StaticResource Brush.Status.Warning}" IsVisible="{Binding IsWarning}" />
+                      <Path Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.Status.Offline}" Fill="{StaticResource Brush.Status.Offline}" IsVisible="{Binding IsFault}" />
+                      <Path Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.Maintenance}" Fill="{StaticResource Brush.Accent}" IsVisible="{Binding IsMaintenance}" />
+                      <TextBlock Text="{Binding SeverityText}" FontSize="13" FontWeight="SemiBold" LetterSpacing="0.4"
+                                 Foreground="{StaticResource Brush.Status.Critical}" IsVisible="{Binding IsCritical}" />
+                      <TextBlock Text="{Binding SeverityText}" FontSize="13" FontWeight="SemiBold" LetterSpacing="0.4"
+                                 Foreground="{StaticResource Brush.Status.Warning}" IsVisible="{Binding IsWarning}" />
+                      <TextBlock Text="{Binding SeverityText}" FontSize="13" FontWeight="SemiBold" LetterSpacing="0.4"
+                                 Foreground="{StaticResource Brush.Text.Secondary}" IsVisible="{Binding IsFault}" />
+                      <TextBlock Text="{Binding SeverityText}" FontSize="13" FontWeight="SemiBold" LetterSpacing="0.4"
+                                 Foreground="{StaticResource Brush.Accent}" IsVisible="{Binding IsMaintenance}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Classes="num" Text="{Binding TimeText}" FontSize="14" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Secondary}" />
+                    <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" Margin="0,2,0,0" />
+                    <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Detail}" FontSize="15" Foreground="{StaticResource Brush.Text.Tertiary}" />
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+      <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" IsVisible="{Binding !ShowHistory}">
+        <StackPanel>
+          <TextBlock Text="{Binding ErrorText}" FontSize="15" Foreground="{StaticResource Brush.Status.Critical}" Margin="8,0,8,8" TextWrapping="Wrap" IsVisible="{Binding HasError}" />
+        <ItemsControl ItemsSource="{Binding Visible}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:AlarmRowViewModel">
+              <Button Classes="alarmRow" Classes.selected="{Binding IsSelected}"
+                      Command="{Binding $parent[ItemsControl].((vm:AlarmsViewModel)DataContext).SelectCommand}" CommandParameter="{Binding}">
+                <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="Auto,*">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Path Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.Status.Critical}" Fill="{StaticResource Brush.Status.Critical}" IsVisible="{Binding IsCritical}" />
+                    <Path Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.Status.Warning}" Fill="{StaticResource Brush.Status.Warning}" IsVisible="{Binding IsWarning}" />
+                    <Path Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.Status.Offline}" Fill="{StaticResource Brush.Status.Offline}" IsVisible="{Binding IsFault}" />
+                    <Path Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.Maintenance}" Fill="{StaticResource Brush.Accent}" IsVisible="{Binding IsMaintenance}" />
+                    <TextBlock Text="{Binding SeverityText}" FontSize="13" FontWeight="SemiBold" LetterSpacing="0.4"
+                               Foreground="{StaticResource Brush.Status.Critical}" IsVisible="{Binding IsCritical}" />
+                    <TextBlock Text="{Binding SeverityText}" FontSize="13" FontWeight="SemiBold" LetterSpacing="0.4"
+                               Foreground="{StaticResource Brush.Status.Warning}" IsVisible="{Binding IsWarning}" />
+                    <TextBlock Text="{Binding SeverityText}" FontSize="13" FontWeight="SemiBold" LetterSpacing="0.4"
+                               Foreground="{StaticResource Brush.Text.Secondary}" IsVisible="{Binding IsFault}" />
+                    <TextBlock Text="{Binding SeverityText}" FontSize="13" FontWeight="SemiBold" LetterSpacing="0.4"
+                               Foreground="{StaticResource Brush.Accent}" IsVisible="{Binding IsMaintenance}" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" Classes="num" Text="{Binding TimeText}" FontSize="14" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Secondary}" />
+                  <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" Margin="0,2,0,0" />
+                  <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Detail}" FontSize="15" Foreground="{StaticResource Brush.Text.Tertiary}" />
+                </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+
+      <Border Grid.Row="1" Grid.Column="1" Classes="card" Padding="16,14">
+        <DockPanel>
+          <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,*" ColumnSpacing="8" Margin="0,10,0,0">
+            <Button Classes="secondary" Content="Add note" MinHeight="56" MinWidth="0" Padding="8,0" FontSize="16" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding AddNoteCommand}" />
+            <Button Grid.Column="1" Classes="primary" Content="Acknowledge" MinHeight="56" MinWidth="0" Padding="8,0" FontSize="16" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding AcknowledgeSelectedCommand}" />
+          </Grid>
+          <StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,8">
+              <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource Icon.Status.Warning}" Fill="{StaticResource Brush.Status.Warning}" IsVisible="{Binding Selected.IsWarning}" />
+              <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource Icon.Status.Critical}" Fill="{StaticResource Brush.Status.Critical}" IsVisible="{Binding Selected.IsCritical}" />
+              <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource Icon.Status.Offline}" Fill="{StaticResource Brush.Status.Offline}" IsVisible="{Binding Selected.IsFault}" />
+              <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource Icon.Maintenance}" Fill="{StaticResource Brush.Accent}" IsVisible="{Binding Selected.IsMaintenance}" />
+              <TextBlock Text="{Binding Selected.SeverityText}" FontSize="13" FontWeight="SemiBold" LetterSpacing="0.4" Foreground="{StaticResource Brush.Status.Warning}" IsVisible="{Binding Selected.IsWarning}" />
+              <TextBlock Text="{Binding Selected.SeverityText}" FontSize="13" FontWeight="SemiBold" LetterSpacing="0.4" Foreground="{StaticResource Brush.Status.Critical}" IsVisible="{Binding Selected.IsCritical}" />
+              <TextBlock Text="{Binding Selected.SeverityText}" FontSize="13" FontWeight="SemiBold" LetterSpacing="0.4" Foreground="{StaticResource Brush.Text.Secondary}" IsVisible="{Binding Selected.IsFault}" />
+              <TextBlock Text="{Binding Selected.SeverityText}" FontSize="13" FontWeight="SemiBold" LetterSpacing="0.4" Foreground="{StaticResource Brush.Accent}" IsVisible="{Binding Selected.IsMaintenance}" />
+            </StackPanel>
+            <TextBlock Text="{Binding Selected.Title}" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,8" />
+            <StackPanel Spacing="0">
+              <Grid Height="34" ColumnDefinitions="*,Auto">
+                <TextBlock Text="Value" FontSize="15" Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="num" Text="{Binding Selected.ValueText}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </Grid>
+              <Border Height="1" Background="{StaticResource Brush.Divider}" />
+              <Grid Height="34" ColumnDefinitions="*,Auto">
+                <TextBlock Text="{Binding Selected.BoundLabel}" FontSize="15" Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="num" Text="{Binding Selected.BoundText}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </Grid>
+              <Border Height="1" Background="{StaticResource Brush.Divider}" />
+              <Grid Height="34" ColumnDefinitions="*,Auto">
+                <TextBlock Text="Started" FontSize="15" Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="num" Text="{Binding Selected.StartedText}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </Grid>
+              <Border Height="1" Background="{StaticResource Brush.Divider}" />
+              <Grid Height="34" ColumnDefinitions="*,Auto">
+                <TextBlock Text="Target" FontSize="15" Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="num" Text="{Binding Selected.TargetText}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </Grid>
+              <Border Height="1" Background="{StaticResource Brush.Divider}" />
+              <Grid Height="34" ColumnDefinitions="*,Auto">
+                <TextBlock Text="Acknowledged" FontSize="15" Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="num" Text="{Binding Selected.AckText}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </Grid>
+            </StackPanel>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
+</UserControl>

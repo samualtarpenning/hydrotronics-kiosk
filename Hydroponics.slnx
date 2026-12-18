@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/Hydroponics.Core/Hydroponics.Core.csproj" />
+  <Project Path="src/Hydroponics.ApiClient/Hydroponics.ApiClient.csproj" />
+  <Project Path="src/Hydroponics.App/Hydroponics.App.csproj" />
+  <Project Path="tests/Hydroponics.Tests/Hydroponics.Tests.csproj" />
+</Solution>

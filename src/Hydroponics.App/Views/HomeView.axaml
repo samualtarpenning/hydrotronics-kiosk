@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Hydroponics.App.Controls"
+             xmlns:vm="using:Hydroponics.App.ViewModels"
+             x:Class="Hydroponics.App.Views.HomeView"
+             x:DataType="vm:HomeViewModel"
+             x:CompileBindings="True">
+  <DockPanel Background="{StaticResource Brush.Bg.Canvas}">
+    <Border DockPanel.Dock="Top" Classes="topTabBar">
+      <DockPanel Margin="0,0,8,0">
+        <Border DockPanel.Dock="Right" Padding="12,0,4,0" BorderBrush="{StaticResource Brush.Border.Subtle}" BorderThickness="1,0,0,0" Margin="8,16,0,16">
+          <TextBlock Classes="num" Text="{Binding ClockText}" FontSize="16" FontWeight="SemiBold"
+                     Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
+        </Border>
+        <UniformGrid Columns="5">
+          <RadioButton Classes="topTab" GroupName="mainNav" IsChecked="True" AutomationProperties.Name="Home">
+            <StackPanel Spacing="2" HorizontalAlignment="Center">
+              <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Home}" />
+              <TextBlock Text="Home" FontSize="14" HorizontalAlignment="Center" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Classes="topTab" GroupName="mainNav" Command="{Binding NavigateTrendsCommand}" AutomationProperties.Name="Trends">
+            <StackPanel Spacing="2" HorizontalAlignment="Center">
+              <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Trends}" />
+              <TextBlock Text="Trends" FontSize="14" HorizontalAlignment="Center" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Classes="topTab" GroupName="mainNav" Command="{Binding NavigateControlsCommand}" AutomationProperties.Name="Controls">
+            <StackPanel Spacing="2" HorizontalAlignment="Center">
+              <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Controls}" />
+              <TextBlock Text="Controls" FontSize="14" HorizontalAlignment="Center" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Classes="topTab" GroupName="mainNav" Command="{Binding NavigateAlarmsCommand}" AutomationProperties.Name="Alarms">
+            <StackPanel Spacing="2" HorizontalAlignment="Center">
+              <Panel HorizontalAlignment="Center">
+                <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Alarms}" />
+                <Border IsVisible="{Binding HasActiveAlarms}" Background="{StaticResource Brush.Badge.Critical}"
+                        CornerRadius="8" MinWidth="18" Height="18" Padding="3,0"
+                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-10,0">
+                  <TextBlock Classes="num" Text="{Binding ActiveAlarmCount}" FontSize="12" FontWeight="Bold"
+                             Foreground="#FFFFFF" HorizontalAlignment="Center" />
+                </Border>
+              </Panel>
+              <TextBlock Text="Alarms" FontSize="14" HorizontalAlignment="Center" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Classes="topTab" GroupName="mainNav" Command="{Binding NavigateSystemCommand}" AutomationProperties.Name="System">
+            <StackPanel Spacing="2" HorizontalAlignment="Center">
+              <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.System}" />
+              <TextBlock Text="System" FontSize="14" HorizontalAlignment="Center" />
+            </StackPanel>
+          </RadioButton>
+        </UniformGrid>
+      </DockPanel>
+    </Border>
+
+    <DockPanel Margin="16,12">
+      <Button DockPanel.Dock="Top" Classes="alarmBanner startup" IsVisible="{Binding ShowStartupBanner}" Margin="0,0,0,12" Command="{Binding NavigateControlsCommand}">
+        <Grid ColumnDefinitions="Auto,Auto,*">
+          <Path Data="{StaticResource Icon.Status.Starting}" Width="18" Height="18" Stretch="Uniform" Fill="{StaticResource Brush.Accent}" Margin="0,0,10,0" />
+          <TextBlock Grid.Column="1" Classes="bannerTitle" Text="{Binding StartupTitle}" />
+          <TextBlock Grid.Column="2" Classes="bannerDetail" Text="{Binding StartupDetail}" Margin="16,0,0,0" />
+        </Grid>
+      </Button>
+      <Button DockPanel.Dock="Top" Classes="alarmBanner held" IsVisible="{Binding PumpHeldOff}" Margin="0,0,0,12" Command="{Binding NavigateControlsCommand}">
+        <Grid ColumnDefinitions="Auto,Auto,*">
+          <Path Data="{StaticResource Icon.Status.Warning}" Width="18" Height="18" Stretch="Uniform" Fill="{StaticResource Brush.Status.Warning}" Margin="0,0,10,0" />
+          <TextBlock Grid.Column="1" Classes="bannerTitle" Text="{Binding PumpHeldReason}" />
+          <TextBlock Grid.Column="2" Classes="bannerDetail" Text="{Binding StartupDetail}" Margin="16,0,0,0" />
+        </Grid>
+      </Button>
+      <Button DockPanel.Dock="Top" Classes="alarmBanner" Classes.warning="{Binding BannerIsWarning}" Classes.critical="{Binding BannerIsCritical}"
+              Classes.offline="{Binding BannerIsFault}" Classes.maintenance="{Binding BannerIsMaintenance}"
+              IsVisible="{Binding ShowAlarmBanner}" Margin="0,0,0,12" Command="{Binding NavigateAlarmsCommand}"
+              AutomationProperties.Name="Active alarms, open alarm list">
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+          <Path Grid.Column="0" Classes="statusIcon warning" Data="{StaticResource Icon.Status.Warning}" Width="18" Height="18" Margin="0,0,10,0" IsVisible="{Binding BannerIsWarning}" />
+          <Path Grid.Column="0" Classes="statusIcon critical" Data="{StaticResource Icon.Status.Critical}" Width="18" Height="18" Margin="0,0,10,0" IsVisible="{Binding BannerIsCritical}" />
+          <Path Grid.Column="0" Classes="statusIcon offline" Data="{StaticResource Icon.Status.Offline}" Width="18" Height="18" Margin="0,0,10,0" IsVisible="{Binding BannerIsFault}" />
+          <Path Grid.Column="0" Data="{StaticResource Icon.Maintenance}" Width="18" Height="18" Stretch="Uniform" Fill="{StaticResource Brush.Accent}" Margin="0,0,10,0" IsVisible="{Binding BannerIsMaintenance}" />
+          <TextBlock Grid.Column="1" Classes="bannerTitle" Text="{Binding BannerTitle}" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="2" Classes="bannerDetail" Text="{Binding BannerDetail}" Margin="16,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          <Border Grid.Column="3" Classes="moreBadge" IsVisible="{Binding HasMoreAlarms}" Margin="0,0,12,0" VerticalAlignment="Center">
+            <TextBlock Text="{Binding MoreAlarmsText}" FontSize="14" FontWeight="SemiBold" />
+          </Border>
+          <Path Grid.Column="4" Data="{StaticResource Icon.ChevronRight}" Width="18" Height="18" Stretch="Uniform" Fill="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
+        </Grid>
+      </Button>
+
+      <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,*,*,*" ColumnSpacing="12" Height="60" Margin="0,12,0,0">
+        <Button Classes="deviceChip" Command="{Binding NavigateControlsCommand}" AutomationProperties.Name="Lights, open controls">
+          <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,Auto">
+            <TextBlock Grid.ColumnSpan="2" Text="Lights" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" />
+            <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Accent}" IsVisible="{Binding Lights.IsOn}" />
+              <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Text.Tertiary}" IsVisible="{Binding !Lights.IsOn}" />
+              <TextBlock Classes="num" Text="{Binding Lights.StateText}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+            <Border Grid.Row="1" Grid.Column="1" BorderThickness="1" CornerRadius="8" Padding="8,2" VerticalAlignment="Center"
+                    BorderBrush="{StaticResource Brush.Border.Strong}" IsVisible="{Binding !Lights.IsManual}">
+              <TextBlock Classes="num" Text="{Binding Lights.ModeText}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" />
+            </Border>
+            <Border Grid.Row="1" Grid.Column="1" BorderThickness="1" CornerRadius="8" Padding="8,2" VerticalAlignment="Center"
+                    BorderBrush="{StaticResource Brush.Status.Warning}" Background="{StaticResource Brush.Status.Warning.Subtle}" IsVisible="{Binding Lights.IsManual}">
+              <TextBlock Classes="num" Text="{Binding Lights.ModeText}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Brush.Status.Warning}" />
+            </Border>
+          </Grid>
+        </Button>
+        <Button Grid.Column="1" Classes="deviceChip" Command="{Binding NavigateControlsCommand}" AutomationProperties.Name="Pumps, open controls">
+          <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,Auto">
+            <TextBlock Grid.ColumnSpan="2" Text="Pumps" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" />
+            <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Accent}" IsVisible="{Binding Pumps.IsOn}" />
+              <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Text.Tertiary}" IsVisible="{Binding !Pumps.IsOn}" />
+              <TextBlock Classes="num" Text="{Binding Pumps.StateText}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+            <Border Grid.Row="1" Grid.Column="1" BorderThickness="1" CornerRadius="8" Padding="8,2" VerticalAlignment="Center" BorderBrush="{StaticResource Brush.Border.Strong}">
+              <TextBlock Classes="num" Text="{Binding Pumps.ModeText}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" />
+            </Border>
+          </Grid>
+        </Button>
+        <Button Grid.Column="2" Classes="deviceChip" Command="{Binding NavigateControlsCommand}" AutomationProperties.Name="Fans, open controls">
+          <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,Auto">
+            <TextBlock Grid.ColumnSpan="2" Text="Fans" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" />
+            <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Accent}" IsVisible="{Binding Fans.IsOn}" />
+              <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Text.Tertiary}" IsVisible="{Binding !Fans.IsOn}" />
+              <TextBlock Classes="num" Text="{Binding Fans.StateText}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+            <Border Grid.Row="1" Grid.Column="1" BorderThickness="1" CornerRadius="8" Padding="8,2" VerticalAlignment="Center"
+                    BorderBrush="{StaticResource Brush.Status.Warning}" Background="{StaticResource Brush.Status.Warning.Subtle}" IsVisible="{Binding Fans.IsManual}">
+              <TextBlock Classes="num" Text="{Binding Fans.ModeText}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Brush.Status.Warning}" />
+            </Border>
+          </Grid>
+        </Button>
+        <Button Grid.Column="3" Classes="deviceChip" Command="{Binding NavigateControlsCommand}" AutomationProperties.Name="Exhaust, open controls">
+          <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,Auto">
+            <TextBlock Grid.ColumnSpan="2" Text="Exhaust" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" />
+            <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Accent}" IsVisible="{Binding Exhaust.IsOn}" />
+              <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Text.Tertiary}" IsVisible="{Binding !Exhaust.IsOn}" />
+              <TextBlock Classes="num" Text="{Binding Exhaust.StateText}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+            <Border Grid.Row="1" Grid.Column="1" BorderThickness="1" CornerRadius="8" Padding="8,2" VerticalAlignment="Center"
+                    BorderBrush="{StaticResource Brush.Status.Warning}" Background="{StaticResource Brush.Status.Warning.Subtle}" IsVisible="{Binding Exhaust.IsManual}">
+              <TextBlock Classes="num" Text="{Binding Exhaust.ModeText}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Brush.Status.Warning}" />
+            </Border>
+          </Grid>
+        </Button>
+      </Grid>
+
+      <Grid DockPanel.Dock="Bottom" ColumnDefinitions="164,*,*,*,*,*,*" ColumnSpacing="6" Height="56" Margin="0,12,0,0">
+        <Button Classes="deviceChip" Padding="10,3" Command="{Binding OpenTrendsCommand}" CommandParameter="airQuality" AutomationProperties.Name="Air quality, open trends">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel VerticalAlignment="Center" Spacing="1">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Chart.AirQuality}" VerticalAlignment="Center" />
+                <TextBlock Text="Air quality" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Primary}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Classes="airState" Classes.above="{Binding Air.IsAbove}" Classes.muted="{Binding Air.IsMuted}" Classes.offline="{Binding Air.IsOffline}" Classes.learning="{Binding Air.IsLearning}"
+                         Text="{Binding Air.Caption}" />
+            </StackPanel>
+            <Panel Grid.Column="1" Width="34" Margin="4,0,0,0" IsVisible="{Binding Air.ShowTrend}">
+              <ctl:AirQualitySpark Samples="{Binding Air.Spark}" Usual="{Binding Air.Usual}"
+                                   ShowSeries="{Binding Air.ShowSeries}" ShowUsual="{Binding Air.ShowUsualLine}"
+                                   ShowPlaceholder="{Binding Air.ShowPlaceholder}" />
+            </Panel>
+          </Grid>
+        </Button>
+        <Button Grid.Column="1" Classes="secondaryCell" Background="Transparent" BorderBrush="{StaticResource Brush.Divider}" BorderThickness="1" CornerRadius="12">
+          <StackPanel Spacing="1" HorizontalAlignment="Center">
+            <TextBlock Text="EC" FontSize="15" FontWeight="Medium" HorizontalAlignment="Center" Foreground="{StaticResource Brush.Text.Secondary}" />
+            <TextBlock Text="{Binding Ec.SecondaryCaption}" FontSize="14" HorizontalAlignment="Center" Foreground="{StaticResource Brush.Text.Tertiary}" />
+          </StackPanel>
+        </Button>
+        <Button Grid.Column="2" Classes="secondaryCell" Background="Transparent" BorderBrush="{StaticResource Brush.Divider}" BorderThickness="1" CornerRadius="12">
+          <StackPanel Spacing="1" HorizontalAlignment="Center">
+            <TextBlock Text="CO₂" FontSize="15" FontWeight="Medium" HorizontalAlignment="Center" Foreground="{StaticResource Brush.Text.Secondary}" />
+            <TextBlock Text="{Binding Co2.SecondaryCaption}" FontSize="14" HorizontalAlignment="Center" Foreground="{StaticResource Brush.Text.Tertiary}" />
+          </StackPanel>
+        </Button>
+        <Button Grid.Column="3" Classes="secondaryCell" Background="Transparent" BorderBrush="{StaticResource Brush.Divider}" BorderThickness="1" CornerRadius="12">
+          <StackPanel Spacing="1" HorizontalAlignment="Center">
+            <TextBlock Text="Water temp" FontSize="15" FontWeight="Medium" HorizontalAlignment="Center" Foreground="{StaticResource Brush.Text.Secondary}" />
+            <TextBlock Text="{Binding SolutionTemp.SecondaryCaption}" FontSize="14" HorizontalAlignment="Center" Foreground="{StaticResource Brush.Text.Tertiary}" />
+          </StackPanel>
+        </Button>
+        <Button Grid.Column="4" Classes="secondaryCell" Background="Transparent" BorderBrush="{StaticResource Brush.Divider}" BorderThickness="1" CornerRadius="12">
+          <StackPanel Spacing="1" HorizontalAlignment="Center">
+            <TextBlock Text="Reservoir" FontSize="15" FontWeight="Medium" HorizontalAlignment="Center" Foreground="{StaticResource Brush.Text.Secondary}" />
+            <TextBlock Text="{Binding Reservoir.SecondaryCaption}" FontSize="14" HorizontalAlignment="Center" Foreground="{StaticResource Brush.Text.Tertiary}" />
+          </StackPanel>
+        </Button>
+        <Button Grid.Column="5" Classes="secondaryCell" Background="Transparent" BorderBrush="{StaticResource Brush.Divider}" BorderThickness="1" CornerRadius="12">
+          <StackPanel Spacing="1" HorizontalAlignment="Center">
+            <TextBlock Text="DLI" FontSize="15" FontWeight="Medium" HorizontalAlignment="Center" Foreground="{StaticResource Brush.Text.Secondary}" />
+            <TextBlock Text="{Binding Dli.SecondaryCaption}" FontSize="14" HorizontalAlignment="Center" Foreground="{StaticResource Brush.Text.Tertiary}" />
+          </StackPanel>
+        </Button>
+        <Button Grid.Column="6" Classes="secondaryCell" Background="Transparent" BorderBrush="{StaticResource Brush.Divider}" BorderThickness="1" CornerRadius="12">
+          <StackPanel Spacing="1" HorizontalAlignment="Center">
+            <TextBlock Text="DO" FontSize="15" FontWeight="Medium" HorizontalAlignment="Center" Foreground="{StaticResource Brush.Text.Secondary}" />
+            <TextBlock Text="{Binding Do.SecondaryCaption}" FontSize="14" HorizontalAlignment="Center" Foreground="{StaticResource Brush.Text.Tertiary}" />
+          </StackPanel>
+        </Button>
+      </Grid>
+
+      <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="12">
+        <Button Classes="metricTile" Classes.ok="{Binding Temperature.ShowOk}" Classes.warning="{Binding Temperature.ShowWarning}"
+                Classes.critical="{Binding Temperature.ShowCritical}" Command="{Binding OpenTrendsCommand}" CommandParameter="Temperature"
+                AutomationProperties.Name="Air temp, open trends">
+          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="Air temp" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding Temperature.ShowOk}" />
+                <Path Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.Status.Warning}" Fill="{StaticResource Brush.Status.Warning}" IsVisible="{Binding Temperature.ShowWarning}" />
+                <TextBlock Classes="statusText" Classes.ok="{Binding Temperature.ShowOk}" Classes.warning="{Binding Temperature.ShowWarning}" Classes.critical="{Binding Temperature.ShowCritical}"
+                           Text="{Binding Temperature.StatusText}" FontSize="14" FontWeight="SemiBold" />
+              </StackPanel>
+            </Grid>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="5" Margin="0,6,0,0">
+              <TextBlock Classes="hero" Text="{Binding Temperature.ValueText}" FontSize="44" FontWeight="Bold" />
+              <TextBlock Text="{Binding Temperature.UnitText}" FontSize="18" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Bottom" Margin="0,0,0,7" />
+            </StackPanel>
+            <TextBlock Grid.Row="2" Classes="num" Text="{Binding Temperature.TargetText, StringFormat='Target {0}'}" FontSize="15" Foreground="{StaticResource Brush.Text.Tertiary}" Margin="0,2,0,0" />
+            <ctl:CellBandBar Grid.Row="3" Height="14" Margin="0,8,0,0" Days="{Binding Temperature.DayHistory}"
+                             OkBrush="{StaticResource Brush.Status.Ok}" NoDataBrush="{StaticResource Brush.Cell.Empty}"
+                             WarningBrush="{StaticResource Brush.Status.Warning}" CriticalBrush="{StaticResource Brush.Status.Critical}"
+                             TodayOutlineBrush="{StaticResource Brush.Text.Primary}" />
+            <Grid Grid.Row="4" Margin="0,2,0,0">
+              <TextBlock Text="14 days" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" />
+              <TextBlock Text="Today" FontSize="13" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
+            </Grid>
+          </Grid>
+        </Button>
+        <Button Grid.Column="1" Classes="metricTile" Classes.warning="{Binding Humidity.ShowWarning}" Classes.critical="{Binding Humidity.ShowCritical}" Classes.ok="{Binding Humidity.ShowOk}"
+                Command="{Binding OpenTrendsCommand}" CommandParameter="Humidity" AutomationProperties.Name="Humidity, open trends">
+          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="Humidity" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding Humidity.ShowOk}" />
+                <Path Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.Status.Warning}" Fill="{StaticResource Brush.Status.Warning}" IsVisible="{Binding Humidity.ShowWarning}" />
+                <TextBlock Classes="statusText" Classes.ok="{Binding Humidity.ShowOk}" Classes.warning="{Binding Humidity.ShowWarning}" Classes.critical="{Binding Humidity.ShowCritical}"
+                           Text="{Binding Humidity.StatusText}" FontSize="14" FontWeight="SemiBold" />
+              </StackPanel>
+            </Grid>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="5" Margin="0,6,0,0">
+              <TextBlock Classes="hero" Text="{Binding Humidity.ValueText}" FontSize="44" FontWeight="Bold" />
+              <TextBlock Text="{Binding Humidity.UnitText}" FontSize="18" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Bottom" Margin="0,0,0,7" />
+            </StackPanel>
+            <TextBlock Grid.Row="2" Classes="num" Text="{Binding Humidity.TargetText, StringFormat='Target {0}'}" FontSize="15" Foreground="{StaticResource Brush.Text.Tertiary}" Margin="0,2,0,0" />
+            <ctl:CellBandBar Grid.Row="3" Height="14" Margin="0,8,0,0" Days="{Binding Humidity.DayHistory}"
+                             OkBrush="{StaticResource Brush.Status.Ok}" NoDataBrush="{StaticResource Brush.Cell.Empty}"
+                             WarningBrush="{StaticResource Brush.Status.Warning}" CriticalBrush="{StaticResource Brush.Status.Critical}"
+                             TodayOutlineBrush="{StaticResource Brush.Text.Primary}" />
+            <Grid Grid.Row="4" Margin="0,2,0,0">
+              <TextBlock Text="14 days" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" />
+              <TextBlock Text="Today" FontSize="13" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
+            </Grid>
+          </Grid>
+        </Button>
+        <Button Grid.Column="2" Classes="metricTile" Classes.ok="{Binding Vpd.ShowOk}" Classes.warning="{Binding Vpd.ShowWarning}" Classes.critical="{Binding Vpd.ShowCritical}"
+                Command="{Binding OpenTrendsCommand}" CommandParameter="Vpd" AutomationProperties.Name="VPD, open trends">
+          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="VPD" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding Vpd.ShowOk}" />
+                <TextBlock Classes="statusText" Classes.ok="{Binding Vpd.ShowOk}" Classes.warning="{Binding Vpd.ShowWarning}" Text="{Binding Vpd.StatusText}" FontSize="14" FontWeight="SemiBold" />
+              </StackPanel>
+            </Grid>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="5" Margin="0,6,0,0">
+              <TextBlock Classes="hero" Text="{Binding Vpd.ValueText}" FontSize="44" FontWeight="Bold" />
+              <TextBlock Text="{Binding Vpd.UnitText}" FontSize="18" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Bottom" Margin="0,0,0,7" />
+            </StackPanel>
+            <TextBlock Grid.Row="2" Classes="num" Text="{Binding Vpd.TargetText, StringFormat='Target {0}'}" FontSize="15" Foreground="{StaticResource Brush.Text.Tertiary}" Margin="0,2,0,0" />
+            <ctl:CellBandBar Grid.Row="3" Height="14" Margin="0,8,0,0" Days="{Binding Vpd.DayHistory}"
+                             OkBrush="{StaticResource Brush.Status.Ok}" NoDataBrush="{StaticResource Brush.Cell.Empty}"
+                             WarningBrush="{StaticResource Brush.Status.Warning}" CriticalBrush="{StaticResource Brush.Status.Critical}"
+                             TodayOutlineBrush="{StaticResource Brush.Text.Primary}" />
+            <Grid Grid.Row="4" Margin="0,2,0,0">
+              <TextBlock Text="14 days" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" />
+              <TextBlock Text="Today" FontSize="13" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
+            </Grid>
+          </Grid>
+        </Button>
+        <Button Grid.Column="3" Classes="metricTile" Classes.ok="{Binding Ph.ShowOk}" Classes.warning="{Binding Ph.ShowWarning}" Classes.critical="{Binding Ph.ShowCritical}"
+                Command="{Binding OpenTrendsCommand}" CommandParameter="Ph" AutomationProperties.Name="pH, open trends">
+          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="pH" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding Ph.ShowOk}" />
+                <TextBlock Classes="statusText" Classes.ok="{Binding Ph.ShowOk}" Classes.warning="{Binding Ph.ShowWarning}" Text="{Binding Ph.StatusText}" FontSize="14" FontWeight="SemiBold" />
+              </StackPanel>
+            </Grid>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="5" Margin="0,6,0,0">
+              <TextBlock Classes="hero" Text="{Binding Ph.ValueText}" FontSize="44" FontWeight="Bold" />
+              <TextBlock Text="pH" FontSize="18" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Bottom" Margin="0,0,0,7" />
+            </StackPanel>
+            <TextBlock Grid.Row="2" Classes="num" Text="{Binding Ph.TargetText, StringFormat='Target {0}'}" FontSize="15" Foreground="{StaticResource Brush.Text.Tertiary}" Margin="0,2,0,0" />
+            <ctl:CellBandBar Grid.Row="3" Height="14" Margin="0,8,0,0" Days="{Binding Ph.DayHistory}"
+                             OkBrush="{StaticResource Brush.Status.Ok}" NoDataBrush="{StaticResource Brush.Cell.Empty}"
+                             WarningBrush="{StaticResource Brush.Status.Warning}" CriticalBrush="{StaticResource Brush.Status.Critical}"
+                             TodayOutlineBrush="{StaticResource Brush.Text.Primary}" />
+            <Grid Grid.Row="4" Margin="0,2,0,0">
+              <TextBlock Text="14 days" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" />
+              <TextBlock Text="Today" FontSize="13" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
+            </Grid>
+          </Grid>
+        </Button>
+      </Grid>
+    </DockPanel>
+  </DockPanel>
+</UserControl>

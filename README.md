@@ -1,50 +1,106 @@
-# Hydrotronics kiosk
+# Strawberry hydroponics touch UI
 
-Touchscreen console for the strawberry tower. It runs on the garden Raspberry Pi with the official 7-inch display and only shows the garden. It does not keep a database and it does not talk to the ESP8266 boards. A later version will call the server Pi over HTTP.
+Foundation for a fullscreen Avalonia UI that will run on a Raspberry Pi with the official 7" 800×480 touchscreen. The visual design is not final, so this repository is infrastructure and placeholder pages only. It does not implement the dashboard, trends, controls, or alarm screens.
 
-This version ships `IGardenClient` and `MockGardenClient`. Moisture drifts, the clock moves, and the pump can be turned on and off. `Garden:BaseUrl` in `appsettings.json` is the address reserved for the server Pi. Nothing calls it yet. The System screen shows that address as sample data.
+The target framework is **net11.0** (SDK 11.0.101 was available). It is set once in `Directory.Build.props`. Avalonia is **11.3.23**, the latest stable 11.x release.
 
-The window is **800×480**, borderless, and fullscreen, with no window chrome.
+## Layout
 
-## Run on the Raspberry Pi
+| Project | Role |
+|---|---|
+| `src/Hydroponics.App` | Avalonia shell, theme tokens, navigation, generic host |
+| `src/Hydroponics.Core` | Models, client interfaces, °F/°C conversion, VPD, grow-stage seed |
+| `src/Hydroponics.ApiClient` | Typed REST client, SignalR client, config-selected mock |
+| `tests/Hydroponics.Tests` | xUnit plus an Avalonia.Headless render of the shell |
 
-Build on a machine with the .NET 11 SDK and publish for 64-bit Raspberry Pi OS:
+The shell is an 800×480 letterbox. Each screen paints one 64 px top tab bar (Home, Trends, Controls, Alarms, System) plus status and clock. There is no bottom dock and no side rail. Theme tokens live in `src/Hydroponics.App/Themes` and control styles in `src/Hydroponics.App/Styles`. `App.axaml` merges them in that order.
 
-```bash
-dotnet publish src/HydrotronicsKiosk/HydrotronicsKiosk.csproj \
-  -c Release \
-  -r linux-arm64 \
-  --self-contained true \
-  -o ./artifacts/linux-arm64
-```
+Bindings are compiled (`AvaloniaUseCompiledBindingsByDefault`). The view locator is a direct table of page types, not reflection.
 
-Copy `artifacts/linux-arm64` to the Pi. Avalonia still needs the usual native libraries:
+## Run on the desktop with the mock
 
-```bash
-sudo apt install libfontconfig1 libfreetype6 libx11-6 libice6 libsm6 libxcursor1 libxi6 libxrandr2 libxrender1
-```
-
-Start it from that folder so `appsettings.json` sits beside the executable:
+The mock is the default. It does not open a socket. Only temperature and humidity are simulated (the DHT11). pH and air quality come back as **No data**. VPD is derived from temperature and humidity.
 
 ```bash
-chmod +x ./HydrotronicsKiosk
-./HydrotronicsKiosk
+dotnet run --project src/Hydroponics.App
 ```
 
-The window is 800×480 and opens fullscreen on the official 7-inch panel.
-
-## Desktop
+That uses the `Desktop 800x480` launch profile: a fixed 800×480 window and the mock. Equivalent arguments:
 
 ```bash
-dotnet run --project src/HydrotronicsKiosk -- --windowed
+dotnet run --project src/Hydroponics.App -- --windowed
 ```
 
-`--windowed` keeps the same 800×480 window without covering the monitor. `--view home`, `--view level`, or `--view system` chooses the first screen.
+The window is 800×480 and cannot be resized, so layout matches the panel. Temperature on the status bar is **°F** unless `Hydroponics:TemperatureUnit` is `Celsius`. Readings inside the client stay in Celsius.
 
-## Screens
+Other launch modes:
 
-- **Home** — tower health, each pocket's moisture, and when it was last watered.
-- **Level** — one pocket, a large gauge, Water now, and that pocket's light.
-- **System** — the three ESP8266 nodes (tower sensors, reservoir and pump, lights), the server address as sample data, and the reservoir.
+| Arguments | What you get |
+|---|---|
+| *(none, and `DISPLAY` or `WAYLAND_DISPLAY` is set)* | 800×480 window |
+| `--windowed` | 800×480 window |
+| `--x11` | Borderless fullscreen X11 window, cursor hidden. The UI stays 800×480 and is letterboxed if the monitor is larger |
+| `--drm` | Avalonia DRM kiosk (`StartLinuxDrm`), no desktop. This is what the Pi service runs |
+| `--software` | Ask the X11 backend for software Skia. Combine with `--x11` |
+| `--drm-card /dev/dri/card1` | DRM device node, if the panel is not the default card |
 
-Outfit and Fraunces are included under the SIL Open Font License. See `src/HydrotronicsKiosk/Assets/Fonts/`.
+If `DOTNET_ENVIRONMENT` is unset, the host uses **Development**, which keeps the mock on. The Pi service sets `Production`.
+
+## Configuration
+
+`src/Hydroponics.App/appsettings.json` (Development):
+
+```json
+{
+  "Hydroponics": {
+    "UseMock": true,
+    "BaseUrl": "http://192.168.1.112:8080",
+    "ApiKey": "",
+    "TemperatureUnit": "Fahrenheit",
+    "HubPath": "/hubs/live"
+  }
+}
+```
+
+Environment variables override the file. Both forms work; the short names win when both are set.
+
+| Short variable | Standard variable | Setting |
+|---|---|---|
+| `HYDROPONICS_USE_MOCK` | `Hydroponics__UseMock` | `true` / `false` (also `1`/`0`, `yes`/`no`) |
+| `HYDROPONICS_BASE_URL` | `Hydroponics__BaseUrl` | Backend origin, no path |
+| `HYDROPONICS_API_KEY` | `Hydroponics__ApiKey` | Sent as `X-Api-Key`. An empty value clears the key |
+| `HYDROPONICS_TEMPERATURE_UNIT` | `Hydroponics__TemperatureUnit` | `Fahrenheit` (default) or `Celsius` |
+| `HYDROPONICS_HUB_PATH` | `Hydroponics__HubPath` | SignalR path, default `/hubs/live` |
+
+`appsettings.Production.json` turns the mock off and points at `http://192.168.1.112:8080`. The systemd unit sets the same values explicitly.
+
+## Tests
+
+```bash
+dotnet test
+```
+
+Covers tab navigation, live-connection state, °F conversion, installed versus not installed, the 14-day strip, actuator timers, and headless renders of the screens at 800×480 under `artifacts/`.
+
+## Raspberry Pi
+
+See [docs/pi-setup.md](docs/pi-setup.md) for the image, KMS/DRM, touchscreen, and install. Performance notes are in [docs/pi-performance.md](docs/pi-performance.md). From a machine with the .NET 11 SDK:
+
+```bash
+./scripts/publish-pi.sh
+sudo ./scripts/install-pi.sh ./artifacts/linux-arm64   # on the Pi
+```
+
+`publish-pi.sh` produces a self-contained, single-folder, trimmed `linux-arm64` build. It checks that the apphost is an aarch64 ELF. It does not run that binary.
+
+## API contract
+
+The backend is being built in parallel and the contract is a draft (`X-Api-Contract: 0.1-draft`). [docs/api-client.md](docs/api-client.md) is the shape this client implements, written so the backend can reconcile against it.
+
+## Not in this repository yet
+
+- Final screens (home tiles, trends, manual controls, alarm list, stage editor, calibration).
+- A locked backend contract. Paths, payloads, and hub method names will move.
+- Dimming or speed. Lights, pump, fan, and exhaust are on/off only, on purpose.
+- Any resolution other than 800×480.
+- Running against a real ESP8266. The mock pretends the sensor node reports temperature and humidity and the relay node owns the four outputs.

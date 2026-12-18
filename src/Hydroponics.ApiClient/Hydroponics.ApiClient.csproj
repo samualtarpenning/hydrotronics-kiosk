@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Hydroponics.ApiClient</RootNamespace>
+    <AssemblyName>Hydroponics.ApiClient</AssemblyName>
+    <Description>Typed REST and SignalR client, plus a config-selected mock.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Hydroponics.Core\Hydroponics.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Hydroponics.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
+  </ItemGroup>
+</Project>

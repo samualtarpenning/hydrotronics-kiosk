@@ -1,0 +1,19 @@
+{
+  "profiles": {
+    "Desktop 800x480": {
+      "commandName": "Project",
+      "commandLineArgs": "--windowed",
+      "environmentVariables": {
+        "DOTNET_ENVIRONMENT": "Development",
+        "HYDROPONICS_USE_MOCK": "true"
+      }
+    },
+    "X11 fullscreen": {
+      "commandName": "Project",
+      "commandLineArgs": "--x11",
+      "environmentVariables": {
+        "HYDROPONICS_USE_MOCK": "true"
+      }
+    }
+  }
+}

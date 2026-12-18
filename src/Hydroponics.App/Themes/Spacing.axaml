@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Hydro UI - Spacing, radius and sizing tokens (v2, 7" 800x480)
+  4 px base grid. Touch targets: 48 px absolute minimum, 64 px preferred.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Spacing scale -->
+  <x:Double x:Key="Space.Xxs">2</x:Double>
+  <x:Double x:Key="Space.Xs">4</x:Double>
+  <x:Double x:Key="Space.Sm">8</x:Double>
+  <x:Double x:Key="Space.Md">12</x:Double>
+  <x:Double x:Key="Space.Lg">16</x:Double>
+  <x:Double x:Key="Space.Xl">24</x:Double>
+  <x:Double x:Key="Space.Xxl">32</x:Double>
+
+  <!-- Thickness tokens -->
+  <Thickness x:Key="Inset.Screen">12</Thickness>
+  <Thickness x:Key="Inset.Card">16,12</Thickness>
+  <Thickness x:Key="Inset.CardLarge">24,16</Thickness>
+  <Thickness x:Key="Inset.Button">24,0</Thickness>
+  <Thickness x:Key="Inset.Banner">16,8</Thickness>
+  <Thickness x:Key="Gap.Tile">0,0,12,12</Thickness>
+  <Thickness x:Key="Gap.StackSm">0,0,0,8</Thickness>
+  <Thickness x:Key="Gap.StackMd">0,0,0,12</Thickness>
+  <Thickness x:Key="Stroke.Hairline">1</Thickness>
+  <Thickness x:Key="Stroke.Control">2</Thickness>
+  <Thickness x:Key="Stroke.Focus">3</Thickness>
+  <Thickness x:Key="Stroke.StatusBar">6,0,0,0</Thickness>
+
+  <!-- Corner radii -->
+  <CornerRadius x:Key="Radius.Sm">6</CornerRadius>
+  <CornerRadius x:Key="Radius.Md">10</CornerRadius>
+  <CornerRadius x:Key="Radius.Card">12</CornerRadius>
+  <CornerRadius x:Key="Radius.Lg">20</CornerRadius>
+  <CornerRadius x:Key="Radius.Pill">999</CornerRadius>
+
+  <!-- Touch targets and control sizes -->
+  <x:Double x:Key="Size.Touch.Min">48</x:Double>
+  <x:Double x:Key="Size.Touch.Preferred">64</x:Double>
+  <x:Double x:Key="Size.Button.Height">56</x:Double>
+  <x:Double x:Key="Size.Button.HeightLarge">72</x:Double>
+  <x:Double x:Key="Size.Toggle.Width">112</x:Double>
+  <x:Double x:Key="Size.Toggle.Height">56</x:Double>
+  <x:Double x:Key="Size.Segment.Height">48</x:Double>
+  <x:Double x:Key="Size.Dock.Height">64</x:Double>
+  <x:Double x:Key="Size.TopBar.Height">48</x:Double>
+  <x:Double x:Key="Size.Banner.MinHeight">52</x:Double>
+  <x:Double x:Key="Size.StatusStrip.Width">6</x:Double>
+  <x:Double x:Key="Size.Icon.Sm">20</x:Double>
+  <x:Double x:Key="Size.Icon.Md">28</x:Double>
+  <x:Double x:Key="Size.Icon.Lg">36</x:Double>
+
+</ResourceDictionary>

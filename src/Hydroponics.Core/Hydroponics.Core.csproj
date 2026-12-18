@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Hydroponics.Core</RootNamespace>
+    <AssemblyName>Hydroponics.Core</AssemblyName>
+    <Description>Domain models, client interfaces, unit conversion, and grow-stage seed loading.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Data\stage-profiles.json" />
+  </ItemGroup>
+</Project>
