@@ -58,8 +58,8 @@ public class AirQualityHeadlessTests
         Show(window, home, above, Wave(392, 24, lift: 90), "Above usual");
         Save(window, "home-air-above-800x480.png");
 
-        var below = new DashboardMetricDto { Metric = "airquality", Installed = true, Value = 330, Unit = "counts", Status = "ok", Usual = 400, Comparison = "below" };
-        Show(window, home, below, Wave(400, 24, lift: -70), "Below usual");
+        var below = new DashboardMetricDto { Metric = "airquality", Installed = true, Value = 300, Unit = "counts", Status = "ok", Usual = 400, Comparison = "below" };
+        Show(window, home, below, Wave(400, 24, lift: -100), "Below usual");
         Save(window, "home-air-below-800x480.png");
 
         Show(window, home, new DashboardMetricDto { Metric = "airquality", Installed = true, Value = null, Unit = "counts", Status = "offline" }, [], "No signal");
