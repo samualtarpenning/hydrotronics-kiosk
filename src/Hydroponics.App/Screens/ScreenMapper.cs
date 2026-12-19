@@ -466,7 +466,7 @@ public static class ScreenMapper
     /// Copies each day's backend status. It does not derive a status from alarms.
     /// within, warning, critical, and noData become G, W, C, and N.
     /// </summary>
-    public static string Letters(IReadOnlyList<DayStatusDto> days)
+    public static string Letters(IReadOnlyList<DayStatusDto> days, int length = 14)
     {
         var text = new string(days.Select(day => day.Status switch
         {
@@ -475,10 +475,10 @@ public static class ScreenMapper
             "critical" => 'C',
             _ => 'N'
         }).ToArray());
-        if (text.Length < 14)
-            text = text.PadLeft(14, 'N');
-        if (text.Length > 14)
-            text = text[^14..];
+        if (text.Length < length)
+            text = text.PadLeft(length, 'N');
+        if (text.Length > length)
+            text = text[^length..];
         return text;
     }
 
@@ -493,6 +493,7 @@ public static class ScreenMapper
             {
                 tile.IsInstalled = false;
                 tile.DayHistory = Letters(metric.Days);
+                tile.DayHistory30 = Letters(metric.Days30.Count > 0 ? metric.Days30 : metric.Days, 30);
                 continue;
             }
 
@@ -501,6 +502,7 @@ public static class ScreenMapper
             var low = temperature ? metric.LightsOnRangeLow ?? metric.RangeLow : metric.RangeLow;
             var high = temperature ? metric.LightsOnRangeHigh ?? metric.RangeHigh : metric.RangeHigh;
             tile.DayHistory = Letters(metric.Days);
+            tile.DayHistory30 = Letters(metric.Days30.Count > 0 ? metric.Days30 : metric.Days, 30);
             tile.TargetText = RangeText(low, high, metric.Metric, temperature);
             tile.UnitText = UnitLabel(metric.Metric, temperature);
             tile.IsOk = metric.Status == "ok";

@@ -109,6 +109,7 @@ public sealed class DashboardMetricDto
     public double? LightsOnRangeLow { get; set; }
     public double? LightsOnRangeHigh { get; set; }
     public List<DayStatusDto> Days { get; set; } = [];
+    public List<DayStatusDto> Days30 { get; set; } = [];
 }
 
 public sealed class DayStatusDto

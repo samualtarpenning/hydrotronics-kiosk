@@ -229,6 +229,30 @@ public class AirQualityTests
     }
 
     [Fact]
+    public void Normal_band_is_wide_enough_to_ignore_small_backend_flip_flops()
+    {
+        var metric = new DashboardMetricDto
+        {
+            Metric = "airquality",
+            Installed = true,
+            Value = 410,
+            Unit = "counts",
+            Status = "ok",
+            Usual = 400,
+            UsualLow = 90,
+            UsualHigh = 110,
+            Comparison = "above"
+        };
+
+        var assessed = AirQualityReading.Assess(metric, [], Now);
+
+        Assert.Equal(AirQualityKind.Near, assessed.Kind);
+        Assert.Equal("Near usual", assessed.Caption);
+        Assert.Equal(80, assessed.BandLowPercent);
+        Assert.Equal(120, assessed.BandHighPercent);
+    }
+
+    [Fact]
     public void Usual_level_threshold_and_learning_period_are_configurable()
     {
         var previous = AirQualityReading.Rules;

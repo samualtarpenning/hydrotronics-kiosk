@@ -234,8 +234,23 @@ public static class DesignDashboard
         LightsOnTarget = lightsOnTarget,
         LightsOnRangeLow = lightsOnLow,
         LightsOnRangeHigh = lightsOnHigh,
-        Days = days
+        Days = days,
+        Days30 = ExtendDays30(days)
     };
+
+    private static List<DayStatusDto> ExtendDays30(IReadOnlyList<DayStatusDto> days)
+    {
+        var today = DateOnly.Parse(days[^1].Date);
+        var history = days.ToDictionary(day => day.Date, day => day.Status, StringComparer.Ordinal);
+        return Enumerable.Range(0, 30)
+            .Select(index =>
+            {
+                var date = today.AddDays(index - 29);
+                var key = date.ToString("yyyy-MM-dd");
+                return new DayStatusDto { Date = key, Status = history.GetValueOrDefault(key, "noData") };
+            })
+            .ToList();
+    }
 
     private static DateTimeOffset Wall(DateTimeOffset now, int hour, int minute)
     {

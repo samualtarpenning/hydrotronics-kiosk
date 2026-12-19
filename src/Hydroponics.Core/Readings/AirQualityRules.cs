@@ -2,16 +2,16 @@ namespace Hydroponics.Core.Readings;
 
 /// <summary>
 /// UI assumptions for the MQ135 usual-level comparison. The backend does not send these.
-/// Defaults match the design renders: near usual is within 10% of the median, and a usual
-/// level needs 6 valid samples spanning 30 minutes. Override them in configuration.
+/// Normal readings stay near the median within 20%, and a usual level needs 6 valid samples
+/// spanning 30 minutes. Override them in configuration.
 /// </summary>
 public sealed class AirQualityRules
 {
-    public const double DefaultNearFraction = 0.10;
+    public const double DefaultNearFraction = 0.20;
     public const int DefaultMinimumBaselinePoints = 6;
     public const int DefaultMinimumBaselineMinutes = 30;
 
-    /// <summary>Fraction of the usual count that still counts as Near usual. 0.10 means ±10%.</summary>
+    /// <summary>Fraction of the usual count that still counts as Near usual. 0.20 means ±20%.</summary>
     public double NearFraction { get; set; } = DefaultNearFraction;
 
     /// <summary>Valid history samples required before the UI stops showing Learning usual level.</summary>
