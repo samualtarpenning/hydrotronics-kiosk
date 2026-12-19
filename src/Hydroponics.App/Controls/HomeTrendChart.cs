@@ -86,7 +86,7 @@ public sealed class HomeTrendChart : Control
 
         var topLabel = Label(FormatValue(max));
         var bottomLabel = Label(FormatValue(min));
-        var startLabel = Label("30d ago");
+        var startLabel = Label("24h ago");
         var endLabel = Label("Today");
         context.DrawText(topLabel, new Point(0, top - 1));
         context.DrawText(bottomLabel, new Point(0, top + height - bottomLabel.Height + 1));

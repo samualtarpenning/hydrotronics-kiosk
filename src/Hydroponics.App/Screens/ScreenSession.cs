@@ -194,10 +194,10 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
         try
         {
             var histories = await Task.WhenAll(
-                _api.GetHistoryRangeAsync("temperature", "30d", _lifetime.Token),
-                _api.GetHistoryRangeAsync("humidity", "30d", _lifetime.Token),
-                _api.GetHistoryRangeAsync("vpd", "30d", _lifetime.Token),
-                _api.GetHistoryRangeAsync("ph", "30d", _lifetime.Token)).ConfigureAwait(false);
+                _api.GetHistoryRangeAsync("temperature", "24h", _lifetime.Token),
+                _api.GetHistoryRangeAsync("humidity", "24h", _lifetime.Token),
+                _api.GetHistoryRangeAsync("vpd", "24h", _lifetime.Token),
+                _api.GetHistoryRangeAsync("ph", "24h", _lifetime.Token)).ConfigureAwait(false);
             _ui.Post(() =>
             {
                 ScreenMapper.ApplyHomeHistory(histories[0], _home.Temperature);
