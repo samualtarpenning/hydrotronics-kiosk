@@ -216,7 +216,7 @@
               <TextBlock Text="14 days" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" />
               <TextBlock Text="Today" FontSize="13" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
             </Grid>
-            <ctl:HomeTrendChart Grid.Row="5" Height="44" Margin="0,5,0,0" Values="{Binding Temperature.HistoryValues}"
+            <ctl:HomeTrendChart Grid.Row="5" Height="58" Margin="0,5,0,0" Values="{Binding Temperature.HistoryValues}"
                                 AxisMin="{Binding Temperature.HistoryAxisMin}" AxisMax="{Binding Temperature.HistoryAxisMax}"
                                 LineBrush="{StaticResource Brush.Chart.Temperature}" />
           </Grid>
@@ -246,7 +246,7 @@
               <TextBlock Text="14 days" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" />
               <TextBlock Text="Today" FontSize="13" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
             </Grid>
-            <ctl:HomeTrendChart Grid.Row="5" Height="44" Margin="0,5,0,0" Values="{Binding Humidity.HistoryValues}"
+            <ctl:HomeTrendChart Grid.Row="5" Height="58" Margin="0,5,0,0" Values="{Binding Humidity.HistoryValues}"
                                 AxisMin="{Binding Humidity.HistoryAxisMin}" AxisMax="{Binding Humidity.HistoryAxisMax}"
                                 LineBrush="{StaticResource Brush.Chart.Humidity}" />
           </Grid>
@@ -274,7 +274,7 @@
               <TextBlock Text="14 days" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" />
               <TextBlock Text="Today" FontSize="13" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
             </Grid>
-            <ctl:HomeTrendChart Grid.Row="5" Height="44" Margin="0,5,0,0" Values="{Binding Vpd.HistoryValues}"
+            <ctl:HomeTrendChart Grid.Row="5" Height="58" Margin="0,5,0,0" Values="{Binding Vpd.HistoryValues}"
                                 AxisMin="{Binding Vpd.HistoryAxisMin}" AxisMax="{Binding Vpd.HistoryAxisMax}"
                                 LineBrush="{StaticResource Brush.Chart.Vpd}" />
           </Grid>
@@ -302,7 +302,7 @@
               <TextBlock Text="14 days" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" />
               <TextBlock Text="Today" FontSize="13" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
             </Grid>
-            <ctl:HomeTrendChart Grid.Row="5" Height="44" Margin="0,5,0,0" Values="{Binding Ph.HistoryValues}"
+            <ctl:HomeTrendChart Grid.Row="5" Height="58" Margin="0,5,0,0" Values="{Binding Ph.HistoryValues}"
                                 AxisMin="{Binding Ph.HistoryAxisMin}" AxisMax="{Binding Ph.HistoryAxisMax}"
                                 LineBrush="{StaticResource Brush.Chart.Ph}" />
           </Grid>
