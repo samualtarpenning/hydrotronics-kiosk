@@ -58,6 +58,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
     private DashboardMetricDto? _airMetric;
     private List<AirSample> _airSamples = [];
     private DateTimeOffset _airHistoryAt;
+    private DateTimeOffset _homeHistoryAt;
     private DateTimeOffset _trendsHistoryAt;
     private Task? _reloadTask;
     private Task? _historyTask;
@@ -174,7 +175,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
                 ApplyLivePh();
                 OnNavigated();
             });
-            await LoadHomeHistoryAsync().ConfigureAwait(false);
+            await RefreshHomeHistoryAsync(force: true).ConfigureAwait(false);
             await LoadHistoryAsync().ConfigureAwait(false);
             await RefreshAirHistoryAsync(force: true).ConfigureAwait(false);
             await LoadAlertHistoryAsync().ConfigureAwait(false);
@@ -185,8 +186,11 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
         }
     }
 
-    private async Task LoadHomeHistoryAsync()
+    private async Task RefreshHomeHistoryAsync(bool force)
     {
+        if (!force && DateTimeOffset.UtcNow - _homeHistoryAt < TimeSpan.FromSeconds(30))
+            return;
+
         try
         {
             var histories = await Task.WhenAll(
@@ -201,6 +205,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
                 ScreenMapper.ApplyHomeHistory(histories[2], _home.Vpd);
                 ScreenMapper.ApplyHomeHistory(histories[3], _home.Ph);
             });
+            _homeHistoryAt = DateTimeOffset.UtcNow;
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
         {
@@ -264,6 +269,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
             if (combined is not null)
                 _airMetric = combined;
             _ui.Post(() => ApplyDashboard(dash, inventory));
+            await RefreshHomeHistoryAsync(force: false).ConfigureAwait(false);
             await RefreshAirHistoryAsync(force: false).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)

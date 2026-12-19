@@ -225,18 +225,18 @@ public static class ScreenMapper
         var temperature = history.Metric is "temperature" or "solutionTemperature";
         double Show(double value) => temperature ? TemperatureConverter.ToFahrenheit(value) : value;
         var points = history.Points
-            .Select(point => (Point: point, Reading: point.Value ?? point.Average))
+            .Select(point => (Point: point, DisplayTime: Display(point.Time, clock), Reading: point.Value ?? point.Average))
             .Where(item => item.Reading is double reading && double.IsFinite(reading))
-            .OrderBy(item => item.Point.Time)
+            .OrderBy(item => item.DisplayTime)
             .ToList();
         var series = points.Select(item => Show(item.Reading!.Value)).ToArray();
-        var from = history.From ?? points.FirstOrDefault().Point?.Time ?? DateTimeOffset.UtcNow;
-        var to = history.To ?? points.LastOrDefault().Point?.Time ?? from;
+        var from = Display(history.From ?? points.FirstOrDefault().Point?.Time ?? DateTimeOffset.UtcNow, clock);
+        var to = Display(history.To ?? points.LastOrDefault().Point?.Time ?? from, clock);
         if (to <= from)
             to = from.AddHours(history.Range is "7d" ? 24 * 7 : history.Range is "30d" ? 24 * 30 : 24);
         var span = Math.Max(1, (to - from).TotalSeconds);
-        double Fraction(DateTimeOffset time) => Math.Clamp((time - from).TotalSeconds / span, 0, 1);
-        var fractions = points.Select(item => Fraction(item.Point.Time)).ToArray();
+        double Fraction(DateTimeOffset time) => Math.Clamp((Display(time, clock) - from).TotalSeconds / span, 0, 1);
+        var fractions = points.Select(item => Fraction(item.DisplayTime)).ToArray();
 
         var day = history.Bands.LastOrDefault(item => item.Phase is "day" or "always") ?? history.Bands.FirstOrDefault(item => item.Phase != "night");
         var night = history.Bands.FirstOrDefault(item => item.Phase == "night");
@@ -295,10 +295,12 @@ public static class ScreenMapper
                 HasDayBand = day?.RangeLow is not null && day.RangeHigh is not null,
                 DayLow = day?.RangeLow is double low ? Show(low) : 0,
                 DayHigh = day?.RangeHigh is double high ? Show(high) : 0,
-                HasNightBand = night?.RangeLow is not null && night.RangeHigh is not null,
+                 HasNightBand = history.Range != "30d" && night?.RangeLow is not null && night.RangeHigh is not null,
                 NightLow = night?.RangeLow is double nightLow ? Show(nightLow) : 0,
                 NightHigh = night?.RangeHigh is double nightHigh ? Show(nightHigh) : 0,
-                Nights = Spans(history.Bands.Where(item => item.Phase == "night").Select(item => (item.FromUtc, item.ToUtc)), Fraction),
+                 Nights = history.Range == "30d"
+                     ? []
+                     : Spans(history.Bands.Where(item => item.Phase == "night").Select(item => (item.FromUtc, item.ToUtc)), Fraction),
                 Pumps = Spans(history.ActuatorRuns.Select(item => (item.OnFromUtc, item.ToUtc)), Fraction),
                 Marker = marker,
                 SeriesColor = history.Metric switch
@@ -311,13 +313,25 @@ public static class ScreenMapper
                 },
                 DayBandText = BandText(day?.RangeLow, day?.RangeHigh, "Day target"),
                 NightBandText = BandText(night?.RangeLow, night?.RangeHigh, "Night"),
-                XLabels = history.Range switch
-                {
-                    "7d" => ["6d", "4d", "2d", "1d", "Now"],
-                    "30d" => ["4w", "3w", "2w", "1w", "Now"],
-                    _ => ["12 AM", "6 AM", "12 PM", "6 PM", "Now"]
-                }
+                 XLabels = HistoryLabels(history.Range ?? "24h", from, to)
             });
+    }
+
+    private static string[] HistoryLabels(string range, DateTimeOffset from, DateTimeOffset to)
+    {
+        var labels = new string[5];
+        for (var i = 0; i < labels.Length; i++)
+        {
+            var time = from + (to - from) * (i / 4d);
+            labels[i] = range switch
+            {
+                "30d" or "7d" => time.ToString(i == 4 ? "MMM d" : "MMM d", CultureInfo.InvariantCulture),
+                _ => time.ToString(i == 4 ? "h:mm tt" : "h tt", CultureInfo.InvariantCulture)
+            };
+        }
+
+        labels[^1] = "Now";
+        return labels;
     }
 
     public static DashboardMetricDto? AirMetric(DashboardResponse dash) =>
