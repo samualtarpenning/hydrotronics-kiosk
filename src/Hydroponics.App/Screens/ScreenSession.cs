@@ -124,6 +124,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
         live.ActuatorChanged += (_, _) => _ = ReloadAsync();
         live.AlarmChanged += (_, _) => _ = ReloadAsync();
         live.TimersUpdated += (_, _) => _ = ReloadAsync();
+        // The hub pushes SystemStatusUpdated to the caller on connect and again after a restart reconnect.
         live.SystemStatusReceived += (_, status) => _ui.Post(() => ApplyStatus(status, SystemLinkState.Live));
         live.TimeUpdated += (_, time) => _ui.Post(() => _clock.Sync(time));
         live.LatchesUpdated += (_, _) => _ = ReloadAsync();

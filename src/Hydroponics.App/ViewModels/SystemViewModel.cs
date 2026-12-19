@@ -44,6 +44,26 @@ public static class SystemFormat
 
     public static string Dbm(int? dbm) => dbm is null ? None : dbm.Value.ToString(CultureInfo.InvariantCulture).Replace("-", "−") + " dBm";
     public static double? ToF(double? c) => c is null ? null : c.Value * 9 / 5 + 32;
+
+    /// <summary>
+    /// Backend semantic version for the UI. Strips <c>+sha</c> build metadata, trims whitespace,
+    /// and keeps a single leading <c>v</c>. Null or blank becomes <see cref="None"/>.
+    /// </summary>
+    public static string ServerVersion(string? version)
+    {
+        if (string.IsNullOrWhiteSpace(version))
+            return None;
+
+        var text = version.Trim();
+        var plus = text.IndexOf('+', StringComparison.Ordinal);
+        if (plus >= 0)
+            text = text[..plus].Trim();
+        if (text.Length == 0)
+            return None;
+
+        text = text.TrimStart('v', 'V');
+        return text.Length == 0 ? None : "v" + text;
+    }
 }
 
 public partial class SystemNodeViewModel : ObservableObject
@@ -86,6 +106,8 @@ public partial class SystemViewModel : ObservableObject
     public static readonly TimeSpan StaleAfter = TimeSpan.FromSeconds(30);
 
     [ObservableProperty] private string _hostLine = "";
+    /// <summary>Formatted backend version. <see cref="SystemFormat.None"/> until a version arrives.</summary>
+    [ObservableProperty] private string _serverVersionText = SystemFormat.None;
     [ObservableProperty] private string _updatedText = "No data yet";
     [ObservableProperty] private bool _isLive;
     [ObservableProperty] private bool _isStale;
@@ -195,7 +217,7 @@ public partial class SystemViewModel : ObservableObject
             if (dto is null) return;
         }
 
-        HostLine = string.IsNullOrEmpty(dto.ServerVersion) ? "" : "v" + dto.ServerVersion.TrimStart('v', 'V');
+        ApplyServerVersion(dto.ServerVersion);
         if (link == SystemLinkState.Live)
             UpdatedText = "Updated " + SystemFormat.Age(lastUpdateUtc, nowUtc);
         else if (link == SystemLinkState.Stale)
@@ -369,7 +391,7 @@ public partial class SystemViewModel : ObservableObject
         Row("Server started", FormatServerStarted(dto.ServerStartedUtc));
         Row("Network", (dto.WifiSsid is null ? SystemFormat.None : $"Wi-Fi “{dto.WifiSsid}”") + " · " + SystemFormat.Dbm(dto.WifiSignalDbm));
         Row("Clock (NTP)", FormatClockNtp(dto));
-        Row("Versions", $"Server {dto.ServerVersion ?? SystemFormat.None}");
+        Row("Versions", "Server " + ServerVersionText);
         Row("Active alerts", dto.ActiveAlertCount?.ToString(CultureInfo.InvariantCulture) ?? SystemFormat.None);
         // Optional fields: shown only when present.
         var opt = new List<string>();
@@ -395,6 +417,26 @@ public partial class SystemViewModel : ObservableObject
                 DetailText = s.LastError is not null ? "Error: " + s.LastError : "Last run " + SystemFormat.Age(s.LastRunUtc, nowUtc),
             });
         }
+    }
+
+    /// <summary>
+    /// Shows <paramref name="version"/> in the header and System details.
+    /// Blank values are ignored so a dashboard seed stays up until a payload carries a version.
+    /// </summary>
+    public void ApplyServerVersion(string? version)
+    {
+        if (string.IsNullOrWhiteSpace(version))
+            return;
+
+        var formatted = SystemFormat.ServerVersion(version);
+        if (formatted == SystemFormat.None)
+            return;
+
+        ServerVersionText = formatted;
+        HostLine = formatted;
+        var versions = DetailRows.FirstOrDefault(row => row.Label == "Versions");
+        if (versions is not null)
+            versions.Value = "Server " + formatted;
     }
 
     private void ApplyNoData(DateTime? lastUpdateUtc, DateTime nowUtc)
