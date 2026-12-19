@@ -174,6 +174,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
                 ApplyLivePh();
                 OnNavigated();
             });
+            await LoadHomeHistoryAsync().ConfigureAwait(false);
             await LoadHistoryAsync().ConfigureAwait(false);
             await RefreshAirHistoryAsync(force: true).ConfigureAwait(false);
             await LoadAlertHistoryAsync().ConfigureAwait(false);
@@ -184,6 +185,31 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
         }
     }
 
+    private async Task LoadHomeHistoryAsync()
+    {
+        try
+        {
+            var histories = await Task.WhenAll(
+                _api.GetHistoryRangeAsync("temperature", "30d", _lifetime.Token),
+                _api.GetHistoryRangeAsync("humidity", "30d", _lifetime.Token),
+                _api.GetHistoryRangeAsync("vpd", "30d", _lifetime.Token),
+                _api.GetHistoryRangeAsync("ph", "30d", _lifetime.Token)).ConfigureAwait(false);
+            _ui.Post(() =>
+            {
+                ScreenMapper.ApplyHomeHistory(histories[0], _home.Temperature);
+                ScreenMapper.ApplyHomeHistory(histories[1], _home.Humidity);
+                ScreenMapper.ApplyHomeHistory(histories[2], _home.Vpd);
+                ScreenMapper.ApplyHomeHistory(histories[3], _home.Ph);
+            });
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Home history refresh failed");
+        }
+    }
     public async Task UseScenarioAsync(string mode, CancellationToken cancellationToken = default)
     {
         if (_api is MockHydroponicsApi mock)

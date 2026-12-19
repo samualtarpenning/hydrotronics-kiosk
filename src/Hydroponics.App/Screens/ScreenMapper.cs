@@ -188,6 +188,32 @@ public static class ScreenMapper
         };
     }
 
+    public static void ApplyHomeHistory(HistoryResponse history, MetricViewModel metric)
+    {
+        var temperature = history.Metric is "temperature" or "solutionTemperature";
+        double Show(double value) => temperature ? TemperatureConverter.ToFahrenheit(value) : value;
+        var values = history.Points
+            .OrderBy(point => point.Time)
+            .Select(point => point.Value ?? point.Average)
+            .Where(value => value is double reading && double.IsFinite(reading))
+            .Select(value => Show(value!.Value))
+            .ToArray();
+        if (values.Length < 2)
+        {
+            metric.HistoryValues = [];
+            metric.HistoryAxisMin = null;
+            metric.HistoryAxisMax = null;
+            return;
+        }
+
+        var low = values.Min();
+        var high = values.Max();
+        var padding = Math.Max((high - low) * 0.12, Math.Abs(high) * 0.02);
+        metric.HistoryValues = values;
+        metric.HistoryAxisMin = low - padding;
+        metric.HistoryAxisMax = high + padding;
+    }
+
     public static void ApplyHistory(HistoryResponse history, TrendsViewModel trends, IServerClock? clock = null)
     {
         if (AirQualityReading.IsName(history.Metric))
@@ -493,7 +519,6 @@ public static class ScreenMapper
             {
                 tile.IsInstalled = false;
                 tile.DayHistory = Letters(metric.Days);
-                tile.DayHistory30 = Letters(metric.Days30.Count > 0 ? metric.Days30 : metric.Days, 30);
                 continue;
             }
 
@@ -502,7 +527,6 @@ public static class ScreenMapper
             var low = temperature ? metric.LightsOnRangeLow ?? metric.RangeLow : metric.RangeLow;
             var high = temperature ? metric.LightsOnRangeHigh ?? metric.RangeHigh : metric.RangeHigh;
             tile.DayHistory = Letters(metric.Days);
-            tile.DayHistory30 = Letters(metric.Days30.Count > 0 ? metric.Days30 : metric.Days, 30);
             tile.TargetText = RangeText(low, high, metric.Metric, temperature);
             tile.UnitText = UnitLabel(metric.Metric, temperature);
             tile.IsOk = metric.Status == "ok";

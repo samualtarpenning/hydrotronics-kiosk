@@ -55,9 +55,6 @@ public class ContractScreenTests
         Assert.Equal(14, home.Humidity.DayHistory.Length);
         Assert.Equal('G', home.Humidity.DayHistory[0]);
         Assert.Equal('W', home.Humidity.DayHistory[^1]);
-        Assert.Equal(30, home.Humidity.DayHistory30.Length);
-        Assert.Equal('N', home.Humidity.DayHistory30[0]);
-        Assert.Equal('W', home.Humidity.DayHistory30[^1]);
         Assert.Contains('C', home.Ph.DayHistory);
         Assert.Equal(2, home.ActiveAlarmCount);
 

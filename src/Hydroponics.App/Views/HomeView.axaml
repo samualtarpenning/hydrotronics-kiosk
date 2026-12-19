@@ -193,7 +193,7 @@
         <Button Classes="metricTile" Classes.ok="{Binding Temperature.ShowOk}" Classes.warning="{Binding Temperature.ShowWarning}"
                 Classes.critical="{Binding Temperature.ShowCritical}" Command="{Binding OpenTrendsCommand}" CommandParameter="Temperature"
                 AutomationProperties.Name="Air temp, open trends">
-          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
             <Grid ColumnDefinitions="*,Auto">
               <TextBlock Text="Air temp" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -216,19 +216,14 @@
               <TextBlock Text="14 days" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" />
               <TextBlock Text="Today" FontSize="13" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
             </Grid>
-            <ctl:CellBandBar Grid.Row="5" Height="10" Margin="0,3,0,0" CellCount="30" Days="{Binding Temperature.DayHistory30}"
-                             OkBrush="{StaticResource Brush.Status.Ok}" NoDataBrush="{StaticResource Brush.Cell.Empty}"
-                             WarningBrush="{StaticResource Brush.Status.Warning}" CriticalBrush="{StaticResource Brush.Status.Critical}"
-                             TodayOutlineBrush="{StaticResource Brush.Text.Primary}" />
-            <Grid Grid.Row="6" Margin="0,2,0,0">
-              <TextBlock Text="Rolling 30 days" FontSize="12" Foreground="{StaticResource Brush.Text.Tertiary}" />
-              <TextBlock Text="Today" FontSize="12" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
-            </Grid>
+            <ctl:HomeTrendChart Grid.Row="5" Height="44" Margin="0,5,0,0" Values="{Binding Temperature.HistoryValues}"
+                                AxisMin="{Binding Temperature.HistoryAxisMin}" AxisMax="{Binding Temperature.HistoryAxisMax}"
+                                LineBrush="{StaticResource Brush.Chart.Temperature}" />
           </Grid>
         </Button>
         <Button Grid.Column="1" Classes="metricTile" Classes.warning="{Binding Humidity.ShowWarning}" Classes.critical="{Binding Humidity.ShowCritical}" Classes.ok="{Binding Humidity.ShowOk}"
                 Command="{Binding OpenTrendsCommand}" CommandParameter="Humidity" AutomationProperties.Name="Humidity, open trends">
-          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
             <Grid ColumnDefinitions="*,Auto">
               <TextBlock Text="Humidity" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -251,19 +246,14 @@
               <TextBlock Text="14 days" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" />
               <TextBlock Text="Today" FontSize="13" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
             </Grid>
-            <ctl:CellBandBar Grid.Row="5" Height="10" Margin="0,3,0,0" CellCount="30" Days="{Binding Humidity.DayHistory30}"
-                             OkBrush="{StaticResource Brush.Status.Ok}" NoDataBrush="{StaticResource Brush.Cell.Empty}"
-                             WarningBrush="{StaticResource Brush.Status.Warning}" CriticalBrush="{StaticResource Brush.Status.Critical}"
-                             TodayOutlineBrush="{StaticResource Brush.Text.Primary}" />
-            <Grid Grid.Row="6" Margin="0,2,0,0">
-              <TextBlock Text="Rolling 30 days" FontSize="12" Foreground="{StaticResource Brush.Text.Tertiary}" />
-              <TextBlock Text="Today" FontSize="12" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
-            </Grid>
+            <ctl:HomeTrendChart Grid.Row="5" Height="44" Margin="0,5,0,0" Values="{Binding Humidity.HistoryValues}"
+                                AxisMin="{Binding Humidity.HistoryAxisMin}" AxisMax="{Binding Humidity.HistoryAxisMax}"
+                                LineBrush="{StaticResource Brush.Chart.Humidity}" />
           </Grid>
         </Button>
         <Button Grid.Column="2" Classes="metricTile" Classes.ok="{Binding Vpd.ShowOk}" Classes.warning="{Binding Vpd.ShowWarning}" Classes.critical="{Binding Vpd.ShowCritical}"
                 Command="{Binding OpenTrendsCommand}" CommandParameter="Vpd" AutomationProperties.Name="VPD, open trends">
-          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
             <Grid ColumnDefinitions="*,Auto">
               <TextBlock Text="VPD" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -284,19 +274,14 @@
               <TextBlock Text="14 days" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" />
               <TextBlock Text="Today" FontSize="13" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
             </Grid>
-            <ctl:CellBandBar Grid.Row="5" Height="10" Margin="0,3,0,0" CellCount="30" Days="{Binding Vpd.DayHistory30}"
-                             OkBrush="{StaticResource Brush.Status.Ok}" NoDataBrush="{StaticResource Brush.Cell.Empty}"
-                             WarningBrush="{StaticResource Brush.Status.Warning}" CriticalBrush="{StaticResource Brush.Status.Critical}"
-                             TodayOutlineBrush="{StaticResource Brush.Text.Primary}" />
-            <Grid Grid.Row="6" Margin="0,2,0,0">
-              <TextBlock Text="Rolling 30 days" FontSize="12" Foreground="{StaticResource Brush.Text.Tertiary}" />
-              <TextBlock Text="Today" FontSize="12" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
-            </Grid>
+            <ctl:HomeTrendChart Grid.Row="5" Height="44" Margin="0,5,0,0" Values="{Binding Vpd.HistoryValues}"
+                                AxisMin="{Binding Vpd.HistoryAxisMin}" AxisMax="{Binding Vpd.HistoryAxisMax}"
+                                LineBrush="{StaticResource Brush.Chart.Vpd}" />
           </Grid>
         </Button>
         <Button Grid.Column="3" Classes="metricTile" Classes.ok="{Binding Ph.ShowOk}" Classes.warning="{Binding Ph.ShowWarning}" Classes.critical="{Binding Ph.ShowCritical}"
                 Command="{Binding OpenTrendsCommand}" CommandParameter="Ph" AutomationProperties.Name="pH, open trends">
-          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
             <Grid ColumnDefinitions="*,Auto">
               <TextBlock Text="pH" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -317,14 +302,9 @@
               <TextBlock Text="14 days" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" />
               <TextBlock Text="Today" FontSize="13" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
             </Grid>
-            <ctl:CellBandBar Grid.Row="5" Height="10" Margin="0,3,0,0" CellCount="30" Days="{Binding Ph.DayHistory30}"
-                             OkBrush="{StaticResource Brush.Status.Ok}" NoDataBrush="{StaticResource Brush.Cell.Empty}"
-                             WarningBrush="{StaticResource Brush.Status.Warning}" CriticalBrush="{StaticResource Brush.Status.Critical}"
-                             TodayOutlineBrush="{StaticResource Brush.Text.Primary}" />
-            <Grid Grid.Row="6" Margin="0,2,0,0">
-              <TextBlock Text="Rolling 30 days" FontSize="12" Foreground="{StaticResource Brush.Text.Tertiary}" />
-              <TextBlock Text="Today" FontSize="12" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
-            </Grid>
+            <ctl:HomeTrendChart Grid.Row="5" Height="44" Margin="0,5,0,0" Values="{Binding Ph.HistoryValues}"
+                                AxisMin="{Binding Ph.HistoryAxisMin}" AxisMax="{Binding Ph.HistoryAxisMax}"
+                                LineBrush="{StaticResource Brush.Chart.Ph}" />
           </Grid>
         </Button>
       </Grid>
