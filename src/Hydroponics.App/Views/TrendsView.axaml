@@ -165,7 +165,7 @@
               <TextBlock Text="Pump on" FontSize="14" FontWeight="Medium" VerticalAlignment="Center" />
             </StackPanel>
           </StackPanel>
-          <TextBlock DockPanel.Dock="Top" Text="{Binding EmptyText}" IsVisible="{Binding ShowAirMessage}"
+          <TextBlock DockPanel.Dock="Top" Text="{Binding EmptyText}" IsVisible="{Binding ShowHistoryMessage}"
                      Foreground="{StaticResource Brush.Text.Secondary}" FontSize="22" FontWeight="SemiBold"
                      HorizontalAlignment="Center" Margin="0,48,0,0" />
           <TextBlock DockPanel.Dock="Top" Text="Not installed" IsVisible="{Binding !ChartInstalled}"

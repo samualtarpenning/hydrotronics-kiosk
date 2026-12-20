@@ -395,7 +395,6 @@ public class ServerTimeTests
         var clock = new ServerClock();
         clock.Sync(await api.GetSystemTimeAsync(CancellationToken.None));
         var vm = new SystemViewModel(clock, api);
-        vm.IsDetailsOpen = true;
         var status = await api.GetSystemStatusAsync(CancellationToken.None);
         vm.Apply(status, SystemLinkState.Live, clock.UtcNow.UtcDateTime, clock.UtcNow.UtcDateTime);
 

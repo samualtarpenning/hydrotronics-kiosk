@@ -55,14 +55,14 @@ public partial class TrendsViewModel : ObservableObject
     [ObservableProperty] private bool _airNowMuted;
     [ObservableProperty] private bool _airNowOffline = true;
     [ObservableProperty] private bool _airHasUsual;
-    public bool ShowAirMessage => IsAirQuality && Plot.Values.Length < 2;
+    public bool ShowHistoryMessage => ChartInstalled && Plot.Values.Length < 2;
 
     public void Show(string metricKey, string title, bool installed, string now, string unit, string minMax, string inTarget, TrendPlot plot)
     {
         MetricKey = metricKey;
         Title = title;
         ChartInstalled = installed;
-        EmptyText = installed ? "" : "Not installed";
+        EmptyText = installed && plot.Values.Length < 2 ? "Not enough history yet" : installed ? "" : "Not installed";
         Plot = plot;
         Series = plot.Values;
         AxisMin = plot.AxisMin;
@@ -84,7 +84,7 @@ public partial class TrendsViewModel : ObservableObject
         OnPropertyChanged(nameof(IsEc));
         OnPropertyChanged(nameof(IsCo2));
         OnPropertyChanged(nameof(IsAirQuality));
-        OnPropertyChanged(nameof(ShowAirMessage));
+        OnPropertyChanged(nameof(ShowHistoryMessage));
         if (!IsAirQuality)
             AirHasUsual = false;
     }

@@ -366,7 +366,7 @@ public class ContractScreenTests
     }
 
     [Fact]
-    public void Uptime_uses_the_pi_and_does_not_label_the_server_as_the_pi()
+    public void Uptime_prefers_host_uptime_and_uses_neutral_labels()
     {
         var now = new DateTimeOffset(2026, 12, 16, 21, 27, 0, TimeSpan.Zero);
         var status = DesignDashboard.SystemOk(now);
@@ -375,14 +375,36 @@ public class ContractScreenTests
         Assert.Equal(SystemFormat.Uptime(status.HostUptimeSeconds), system.ServerUptimeText);
         Assert.NotEqual(SystemFormat.Uptime(status.ServerUptimeSeconds), system.ServerUptimeText);
         Assert.Contains("up 4 h", system.UptimeSub, StringComparison.Ordinal);
-        Assert.Contains(system.DetailRows, row => row.Label == "Pi uptime");
+        Assert.Contains(system.DetailRows, row => row.Label == "Uptime");
+        Assert.Equal("6 %", system.SumCpuLoad);
+        Assert.Equal("29 %", system.SumMemory);
+        Assert.Equal("2 MB", system.SumDatabase);
+        Assert.Equal("192.168.1.50", system.NetworkIpText.Replace("IP ", "", StringComparison.Ordinal));
+        Assert.Equal("1.0.0", system.VersionText);
+        Assert.Equal("2 active", system.AlertCountText);
 
         status.HostUptimeSeconds = null;
         system.Apply(status, SystemLinkState.Live, now.UtcDateTime, now.UtcDateTime);
         Assert.Equal(SystemFormat.Uptime(status.ServerUptimeSeconds), system.ServerUptimeText);
-        Assert.Equal("Server uptime", system.UptimeSub);
-        Assert.Contains(system.DetailRows, row => row.Label == "Server uptime");
+        Assert.Equal("Uptime", system.UptimeSub);
+        Assert.Contains(system.DetailRows, row => row.Label == "Uptime");
         Assert.DoesNotContain(system.DetailRows, row => row.Label == "Pi uptime");
+    }
+
+    [Fact]
+    public void System_health_warning_is_shown_in_the_alerts_panel()
+    {
+        var now = new DateTimeOffset(2026, 12, 16, 21, 27, 0, TimeSpan.Zero);
+        var status = DesignDashboard.SystemOk(now);
+        status.OverallHealth = "warning";
+        status.HealthReasons = [];
+        status.ActiveAlertCount = 0;
+        var system = new SystemViewModel();
+
+        system.Apply(status, SystemLinkState.Live, now.UtcDateTime, now.UtcDateTime);
+
+        Assert.Equal("1 condition", system.AlertCountText);
+        Assert.Equal("System reports warning health.", system.AlertDetails);
     }
 
     [Fact]

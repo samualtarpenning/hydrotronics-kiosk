@@ -85,7 +85,6 @@ public partial class SystemViewModel : ObservableObject
     // Stale when no update for 3 missed pushes (30 s).
     public static readonly TimeSpan StaleAfter = TimeSpan.FromSeconds(30);
 
-    [ObservableProperty] private string _hostLine = "";
     [ObservableProperty] private string _updatedText = "No data yet";
     [ObservableProperty] private bool _isLive;
     [ObservableProperty] private bool _isStale;
@@ -139,8 +138,6 @@ public partial class SystemViewModel : ObservableObject
     [ObservableProperty] private string _serverUptimeText = SystemFormat.None;
     [ObservableProperty] private string _uptimeSub = "";
 
-    // Details expander
-    [ObservableProperty] private bool _isDetailsOpen;
     public ObservableCollection<SystemDetailRowViewModel> DetailRows { get; } = new();
     public ObservableCollection<SystemDetailRowViewModel> DetailRowsRight { get; } = new();
     public ObservableCollection<SystemNodeViewModel> DetailDevices { get; } = new();
@@ -153,6 +150,13 @@ public partial class SystemViewModel : ObservableObject
     [ObservableProperty] private string _sumCpuLoad = SystemFormat.None;
     [ObservableProperty] private string _sumMemory = SystemFormat.None;
     [ObservableProperty] private string _sumDatabase = SystemFormat.None;
+    [ObservableProperty] private string _cpuLoadSub = "";
+    [ObservableProperty] private string _memorySub = "";
+    [ObservableProperty] private string _networkText = SystemFormat.None;
+    [ObservableProperty] private string _networkIpText = "IP unavailable";
+    [ObservableProperty] private string _versionText = SystemFormat.None;
+    [ObservableProperty] private string _alertCountText = "No data";
+    [ObservableProperty] private string _alertDetails = "No data";
 
     [ObservableProperty] private string _clockText = "9:27 PM";
     [ObservableProperty] private int _activeAlarmCount = 2;
@@ -160,7 +164,6 @@ public partial class SystemViewModel : ObservableObject
 
     public INavigationService? Navigation { get; set; }
 
-    [RelayCommand] private void ToggleDetails() => IsDetailsOpen = !IsDetailsOpen;
     [RelayCommand] private void NavigateHome() => Navigation?.Navigate(NavigationKeys.Home);
     [RelayCommand] private void NavigateTrends() => Navigation?.Navigate(NavigationKeys.Trends);
     [RelayCommand] private void NavigateControls() => Navigation?.Navigate(NavigationKeys.Controls);
@@ -195,7 +198,7 @@ public partial class SystemViewModel : ObservableObject
             if (dto is null) return;
         }
 
-        HostLine = string.IsNullOrEmpty(dto.ServerVersion) ? "" : "v" + dto.ServerVersion.TrimStart('v', 'V');
+        VersionText = string.IsNullOrWhiteSpace(dto.ServerVersion) ? SystemFormat.None : dto.ServerVersion.TrimStart('v', 'V');
         if (link == SystemLinkState.Live)
             UpdatedText = "Updated " + SystemFormat.Age(lastUpdateUtc, nowUtc);
         else if (link == SystemLinkState.Stale)
@@ -239,7 +242,7 @@ public partial class SystemViewModel : ObservableObject
 
         if (link == SystemLinkState.Disconnected) return;
 
-        // ---------- Health banner ----------
+        // ---------- Health status and alert details ----------
         HealthOk = HealthWarning = HealthCritical = HealthUnknown = false;
         var reasons = (dto.HealthReasons ?? new List<string>()).ToList();
         if (dto.ClockSynced == false && !reasons.Any(r => r.Contains("clock", StringComparison.OrdinalIgnoreCase) || r.Contains("NTP", StringComparison.OrdinalIgnoreCase)))
@@ -248,6 +251,8 @@ public partial class SystemViewModel : ObservableObject
             reasons.Add("Power dipped since boot");
         if (hostStale && !reasons.Any(r => r.Contains("host metrics", StringComparison.OrdinalIgnoreCase)))
             reasons.Insert(0, "Host metrics unavailable");
+        if (reasons.Count == 0 && dto.OverallHealth is "warning" or "critical")
+            reasons.Add(dto.OverallHealth == "critical" ? "System reports critical health." : "System reports warning health.");
 
         if (link == SystemLinkState.Stale)
         {
@@ -278,9 +283,18 @@ public partial class SystemViewModel : ObservableObject
             else
             {
                 ReasonLine1 = "• " + reasons[0];
-                ReasonLine2 = "• " + reasons[1] + (reasons.Count > 2 ? $"   (+{reasons.Count - 2} more in Details)" : "");
+                ReasonLine2 = "• " + reasons[1] + (reasons.Count > 2 ? $"   (+{reasons.Count - 2} more)" : "");
             }
         }
+
+        var conditionCountText = reasons.Count == 1 ? "1 condition" : $"{reasons.Count} conditions";
+        AlertCountText = dto.ActiveAlertCount is int alertCount
+            ? alertCount > 0 ? $"{alertCount} active" : reasons.Count > 0 ? conditionCountText : "None"
+            : reasons.Count > 0 ? conditionCountText : "None";
+        AlertDetails = reasons.Count > 0 ? string.Join(" · ", reasons)
+            : dto.ActiveAlertCount is > 0 ? "Alert details unavailable."
+            : HealthWord is "WARNING" or "CRITICAL" ? ReasonLine1
+            : "No active alerts.";
 
         // ---------- Last reading ----------
         double? readingAge = dto.LastSensorReadingUtc is null ? null : (nowUtc - dto.LastSensorReadingUtc.Value).TotalSeconds;
@@ -335,22 +349,29 @@ public partial class SystemViewModel : ObservableObject
             : dto.DiskUsedPercent is null ? "Free space" : $"{dto.DiskUsedPercent.Value:0} % used";
         if (hostDim) { CpuCritical = CpuWarning = DiskCritical = DiskWarning = false; DiskHasFlag = false; DiskPillVisible = false; CpuHasFlag = false; }
 
-        // ---------- Uptime + IP ----------
-        // The tile is the Pi. serverUptimeSeconds is used only when hostUptimeSeconds is null, and is not labeled as the Pi.
+        // ---------- Uptime ----------
         var hostUp = dto.HostUptimeSeconds;
         var serverUp = dto.ServerUptimeSeconds;
         ServerUptimeText = SystemFormat.Uptime(hostUp ?? serverUp);
-        var ip = dto.IpAddresses?.FirstOrDefault() ?? SystemFormat.None;
         UptimeSub = hostStale ? hostAgeText
             : dim ? "At last update"
-            : hostUp is not null ? $"{ip} · up {SystemFormat.UptimeShort(hostUp)}"
+            : hostUp is not null ? $"up {SystemFormat.UptimeShort(hostUp)}"
             : serverUp is null ? "No data"
-            : "Server uptime";
+            : "Uptime";
 
-        // ---------- Details ----------
+        // ---------- Visible system metrics ----------
         SumCpuLoad = dto.CpuLoadPercent is null ? SystemFormat.None : $"{dto.CpuLoadPercent.Value:0} %";
+        CpuLoadSub = dto.Load1m is double load ? $"1-min load {load:0.00}" : "CPU utilization";
         SumMemory = dto.MemoryUsedPercent is null ? SystemFormat.None : $"{dto.MemoryUsedPercent.Value:0} %";
+        MemorySub = dto.MemoryUsedPercent is double usedPercent && dto.MemoryTotalMb is double totalMb
+            ? $"{totalMb * usedPercent / 100:0} MB of {totalMb / 1024:0.0} GB"
+            : "Memory used";
         SumDatabase = dto.DatabaseSizeMb is null ? SystemFormat.None : $"{dto.DatabaseSizeMb.Value:0} MB";
+        var networkParts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(dto.WifiSsid)) networkParts.Add($"Wi-Fi {dto.WifiSsid}");
+        if (dto.WifiSignalDbm is not null) networkParts.Add(SystemFormat.Dbm(dto.WifiSignalDbm));
+        NetworkText = networkParts.Count == 0 ? SystemFormat.None : string.Join(" · ", networkParts);
+        NetworkIpText = dto.IpAddresses is { Count: > 0 } ? "IP " + string.Join(", ", dto.IpAddresses) : "IP unavailable";
         var svcs = dto.Services ?? new List<SystemServiceDto>();
         int running = svcs.Count(s => s.Status == "running");
         ServicesSummary = svcs.Count == 0 ? SystemFormat.None : running == svcs.Count ? $"{running} running" : $"{running} of {svcs.Count} running";
@@ -362,15 +383,12 @@ public partial class SystemViewModel : ObservableObject
         Row("Database size", SumDatabase);
         Row("Disk", dto.DiskFreeGb is null ? SystemFormat.None : $"{dto.DiskFreeGb.Value:0.0} GB free" + (dto.DiskUsedPercent is null ? "" : $" · {dto.DiskUsedPercent.Value:0} % used") + (DiskReadOnly ? " · READ-ONLY" : ""));
         Row("Power", dto.UnderVoltage == true ? "Undervoltage now" : dto.UnderVoltageSinceBoot == true ? "Power dipped since boot" : dto.UnderVoltage is null && dto.UnderVoltageSinceBoot is null ? SystemFormat.None : "OK");
-        if (hostUp is not null)
-            Row("Pi uptime", SystemFormat.Uptime(hostUp));
-        else
-            Row("Server uptime", SystemFormat.Uptime(serverUp));
+        Row("Uptime", SystemFormat.Uptime(hostUp ?? serverUp));
         Row("Server started", FormatServerStarted(dto.ServerStartedUtc));
-        Row("Network", (dto.WifiSsid is null ? SystemFormat.None : $"Wi-Fi “{dto.WifiSsid}”") + " · " + SystemFormat.Dbm(dto.WifiSignalDbm));
+        Row("Network", NetworkText + " · " + NetworkIpText);
         Row("Clock (NTP)", FormatClockNtp(dto));
-        Row("Versions", $"Server {dto.ServerVersion ?? SystemFormat.None}");
-        Row("Active alerts", dto.ActiveAlertCount?.ToString(CultureInfo.InvariantCulture) ?? SystemFormat.None);
+        Row("Version", VersionText);
+        Row("Active alerts", AlertCountText);
         // Optional fields: shown only when present.
         var opt = new List<string>();
         if (dto.PiModel is not null) opt.Add(dto.PiModel);
@@ -410,5 +428,7 @@ public partial class SystemViewModel : ObservableObject
         LastReadingSub = CpuSub = DiskSub = UptimeSub = "No data";
         LastReadingOk = LastReadingCritical = CpuWarning = CpuCritical = CpuHasFlag = DiskWarning = DiskCritical = DiskHasFlag = DiskPillVisible = DiskReadOnly = false;
         SumCpuLoad = SumMemory = SumDatabase = ServicesSummary = SystemFormat.None;
+        CpuLoadSub = MemorySub = NetworkText = VersionText = AlertCountText = AlertDetails = "No data";
+        NetworkIpText = "IP unavailable";
     }
 }
