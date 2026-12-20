@@ -428,11 +428,29 @@ public class ContractScreenTests
         var systemTile = Assert.Single(system.SystemTiles, tile => tile.Title == "SYSTEM:");
         Assert.Contains(systemTile.Rows, row => row.Label == "Version" && row.Value == "1.0.0");
         Assert.DoesNotContain(systemTile.Rows, row => row.Label == "Devices");
-        var recentAlerts = Enumerable.Range(1, 12).Select(index => new AlarmRowViewModel { Title = $"Alert {index}", TimeText = "2:00 PM" }).ToArray();
-        system.SetRecentAlertHistory(recentAlerts);
+        var databaseHistory = Enumerable.Range(1, 12).Select(index => new AlertDto
+        {
+            Id = index,
+            Severity = "warning",
+            Category = "crop",
+            Message = $"Alert {index}",
+            CreatedAt = now.AddMinutes(-index),
+            AcknowledgedAt = now.AddMinutes(-index + 1),
+            Active = false
+        }).Append(new AlertDto
+        {
+            Id = 13,
+            Severity = "warning",
+            Category = "crop",
+            Message = "Unacknowledged cleared alert",
+            CreatedAt = now,
+            Active = false
+        });
+        system.SetRecentAlertHistory(ScreenMapper.MapAcknowledgedAlertHistory(databaseHistory));
         Assert.Equal(10, system.RecentAlertHistory.Count);
         Assert.Equal("Alert 1", alertHistoryTile.AlertHistory[0].Title);
         Assert.Equal("Alert 10", alertHistoryTile.AlertHistory[9].Title);
+        Assert.DoesNotContain(system.RecentAlertHistory, row => row.Title == "Unacknowledged cleared alert");
         Assert.True(alertHistoryTile.HasAlertHistory);
         Assert.Equal("NETWORK / SERVER:", system.SystemTiles[^1].Title);
 

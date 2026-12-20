@@ -786,6 +786,15 @@ public static class ScreenMapper
             .OrderByDescending(HistoryTime)
             .Select(alert => ToAlarmRow(alert, clock)));
 
+    public static IReadOnlyList<AlarmRowViewModel> MapAcknowledgedAlertHistory(IEnumerable<AlertDto> alerts, IServerClock? clock = null) =>
+        alerts
+            .Where(alert => alert.AcknowledgedAt is not null)
+            .GroupBy(alert => alert.Id)
+            .Select(group => group.OrderByDescending(HistoryTime).First())
+            .OrderByDescending(HistoryTime)
+            .Select(alert => ToAlarmRow(alert, clock))
+            .ToList();
+
     private static AlarmRowViewModel ToAlarmRow(AlertDto alert, IServerClock? clock)
     {
         var kind = alert.Category switch
