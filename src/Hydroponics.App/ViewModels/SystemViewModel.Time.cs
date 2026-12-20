@@ -55,19 +55,14 @@ public partial class SystemViewModel
         if (_clock is null)
             return;
 
-        var display = _clock.DisplayNow;
-        var time = display.ToString("h:mm tt", CultureInfo.InvariantCulture);
-        if (!_clock.IsSynced)
-            SystemTimeSummary = time + " · Waiting for server";
-        else
-        {
-            var source = IsManual(_clock) ? "Manual" : "NTP";
-            SystemTimeSummary = $"{time} · {DisplayTime.FriendlyName(_clock.TimeZoneId)} · {source}";
-        }
+        SystemTimeSummary = _clock.DisplayNow.ToString("h:mm tt", CultureInfo.InvariantCulture);
 
         var row = DetailRows.FirstOrDefault(item => item.Label == "Clock (NTP)");
         if (row is not null && _clock.IsSynced)
             row.Value = FormatClockNtp(new SystemStatusDto());
+        var systemTimeRow = SystemTiles.FirstOrDefault(tile => tile.Title == "NETWORK / SERVER:")?.Rows.FirstOrDefault(item => item.IsSystemTime);
+        if (systemTimeRow is not null)
+            systemTimeRow.Value = SystemTimeSummary;
 
         if (IsTimeEditorOpen)
             UpdateEditorHeader();

@@ -2,9 +2,9 @@
 <!--
   Hydro UI - System view (7" 800x480, bare fingers)
   Data: GET /api/system/status (SystemStatusDto), pushed by SignalR "SystemStatusUpdated" every 10 s.
-  The always-visible screen prioritizes system health, ESP nodes, CPU load, memory, database size,
-  uptime, network/version, and active alerts. The time editor remains accessible from the status row.
-  Any null field shows "—". Status is always text + icon, never color alone.
+  System details are grouped into six titled tiles with side-by-side label/value lists. The latest
+  ten alerts appear beside the Network / Server tile, which also shows live connection status.
+  Any null field shows "—".
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -34,27 +34,12 @@
     <Style Selector="TextBlock.sysHealthWord.warning"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Warning}" /></Style>
     <Style Selector="TextBlock.sysHealthWord.critical"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Critical}" /></Style>
 
-    <Style Selector="Border.sysNode">
-      <Setter Property="Background" Value="{StaticResource Brush.Card.Fill}" />
-      <Setter Property="BorderBrush" Value="{StaticResource Brush.Card.Edge}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="14" />
-    </Style>
-    <Style Selector="Border.sysNode.offline"><Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Critical}" /><Setter Property="BorderThickness" Value="1.5" /></Style>
-    <Style Selector="Border.sysNodeBar"><Setter Property="Width" Value="3" /><Setter Property="CornerRadius" Value="2" /><Setter Property="Background" Value="{StaticResource Brush.Status.Offline}" /></Style>
-    <Style Selector="Border.sysNodeBar.online"><Setter Property="Background" Value="{StaticResource Brush.Status.Ok}" /></Style>
-    <Style Selector="Border.sysNodeBar.offline"><Setter Property="Background" Value="{StaticResource Brush.Status.Critical}" /></Style>
-    <Style Selector="TextBlock.sysNodeState"><Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="LetterSpacing" Value="0.8" /><Setter Property="Foreground" Value="{StaticResource Brush.Status.Offline}" /></Style>
-    <Style Selector="TextBlock.sysNodeState.online"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Ok}" /></Style>
-    <Style Selector="TextBlock.sysNodeState.offline"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Critical}" /></Style>
-    <Style Selector="TextBlock.sysNodeState.lastKnown"><Setter Property="Foreground" Value="{StaticResource Brush.Text.Secondary}" /></Style>
-
     <Style Selector="Border.sysStat">
-      <Setter Property="Background" Value="{StaticResource Brush.Card.Fill}" />
-      <Setter Property="BorderBrush" Value="{StaticResource Brush.Card.Edge}" />
+      <Setter Property="Background" Value="{StaticResource Brush.Bg.Raised}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Border.Subtle}" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="14" />
-      <Setter Property="Padding" Value="14,8" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="12,8" />
     </Style>
     <Style Selector="TextBlock.sysValue"><Setter Property="FontSize" Value="28" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="{StaticResource Brush.Text.Hero}" /><Setter Property="LetterSpacing" Value="-0.6" /><Setter Property="FontFeatures" Value="{StaticResource Font.Features.Tabular}" /></Style>
     <Style Selector="TextBlock.sysValue.ok"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Ok}" /></Style>
@@ -141,7 +126,6 @@
                      Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
         </Border>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="12,0,4,0">
-          <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding IsSignalConnected}" />
           <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Warning}" IsVisible="{Binding IsSignalBusy}" />
           <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Critical}" IsVisible="{Binding IsSignalOffline}" />
         </StackPanel>
@@ -193,134 +177,60 @@
     </Border>
 
     <Panel>
-    <!-- ===================== Single-screen system summary ===================== -->
-    <Grid Margin="16,8" RowDefinitions="44,8,86,8,96,8,*">
-
-      <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,8,Auto">
-        <TextBlock Grid.Column="0" Classes="sysHealthWord" FontSize="18" Text="{Binding HealthWord}" VerticalAlignment="Center"
-                   Classes.ok="{Binding HealthOk}" Classes.warning="{Binding HealthWarning}" Classes.critical="{Binding HealthCritical}" />
-        <TextBlock Grid.Column="1" Text="{Binding UpdatedText}" FontSize="14" Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" Margin="12,0" />
-        <Button x:Name="SystemTimeButton" Grid.Column="2" Classes="sysDetails" Height="44" MinHeight="44" MinWidth="150"
-                Command="{Binding OpenTimeEditorCommand}" AutomationProperties.Name="System time"
-                HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
-          <StackPanel VerticalAlignment="Center" Spacing="0">
-            <TextBlock Text="System time" FontSize="11" Foreground="{StaticResource Brush.Text.Tertiary}" />
-            <TextBlock Text="{Binding SystemTimeSummary}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-          </StackPanel>
-        </Button>
-        <Button x:Name="EditTimeButton" Grid.Column="4" Content="Edit" Command="{Binding OpenTimeEditorCommand}"
-                AutomationProperties.Name="Edit" MinWidth="76" MinHeight="44" Height="44" Padding="12,0"
-                FontSize="15" FontWeight="SemiBold"
-                Background="{StaticResource Brush.Bg.SurfaceElevated}"
-                Foreground="{StaticResource Brush.Accent}"
-                BorderBrush="{StaticResource Brush.Accent}"
-                BorderThickness="1" CornerRadius="12"
-                HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+      <Grid Margin="10,6" RowDefinitions="*,*,*">
+        <ItemsControl Grid.Row="0" Grid.RowSpan="3" ItemsSource="{Binding SystemTiles}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><UniformGrid Columns="3" Rows="2" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:SystemTileViewModel">
+              <Border Classes="sysStat" Margin="0,0,8,8" Padding="10,8" ClipToBounds="True">
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Top" Text="{Binding Title}" FontSize="17" FontWeight="Bold"
+                             Foreground="{StaticResource Brush.Accent}" Margin="0,0,0,6" TextTrimming="CharacterEllipsis" />
+                  <ItemsControl ItemsSource="{Binding Rows}" IsVisible="{Binding !IsAlertHistory}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:SystemDetailRowViewModel">
+                        <Grid ColumnDefinitions="Auto,*,Auto" MinHeight="24" ColumnSpacing="6">
+                          <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="15" FontWeight="Medium"
+                                     Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Top" />
+                          <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="15" FontWeight="SemiBold"
+                                     Foreground="{StaticResource Brush.Text.Primary}" TextWrapping="Wrap"
+                                     VerticalAlignment="Top" />
+                          <Button Grid.Column="2" Command="{Binding ActionCommand}" IsVisible="{Binding IsSystemTime}"
+                                  Width="28" Height="28" MinWidth="28" MinHeight="28" Padding="4"
+                                  Background="{StaticResource Brush.Bg.SurfaceElevated}" Foreground="{StaticResource Brush.Accent}"
+                                  BorderBrush="{StaticResource Brush.Accent}" BorderThickness="1" CornerRadius="6"
+                                  AutomationProperties.Name="Edit system time">
+                            <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource Icon.Basis.Ej}" Fill="{StaticResource Brush.Accent}" />
+                          </Button>
+                          <Ellipse Grid.Column="2" Width="9" Height="9" Margin="0,4,0,0"
+                                   Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding IsServerOnline}" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <ItemsControl ItemsSource="{Binding AlertHistory}" IsVisible="{Binding IsAlertHistory}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:AlarmRowViewModel">
+                        <Grid ColumnDefinitions="*,Auto" MinHeight="16" ColumnSpacing="5">
+                          <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Medium"
+                                     Foreground="{StaticResource Brush.Text.Primary}" TextTrimming="CharacterEllipsis"
+                                     VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" Text="{Binding TimeText}" FontSize="12"
+                                     Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Text="No alert history" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}"
+                             IsVisible="{Binding ShowNoAlertHistory}" />
+                </DockPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
       </Grid>
-
-      <!-- Connected ESP nodes -->
-      <ItemsControl Grid.Row="2" ItemsSource="{Binding Nodes}">
-        <ItemsControl.ItemsPanel>
-          <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
-        </ItemsControl.ItemsPanel>
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:SystemNodeViewModel">
-            <Border Classes="sysNode" Classes.offline="{Binding IsOffline}" Margin="0,0,8,0">
-              <Grid ColumnDefinitions="6,*,Auto" RowDefinitions="*,Auto" Margin="0,10">
-                <Border Grid.Column="0" Grid.RowSpan="2" Classes="sysNodeBar" Margin="0,4"
-                        Classes.online="{Binding IsOnline}" Classes.offline="{Binding IsOffline}" />
-                <StackPanel Grid.Column="1" Grid.Row="0" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="1">
-                  <StackPanel Orientation="Horizontal" Spacing="6">
-                    <Path Width="18" Height="18" Stretch="Uniform" Data="{StaticResource Icon.Nav.System}" Fill="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
-                  </StackPanel>
-                  <TextBlock Text="{Binding RoleText}" FontSize="14" Foreground="{StaticResource Brush.Text.Tertiary}" />
-                </StackPanel>
-                <StackPanel Grid.Column="2" Grid.Row="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,16,0">
-                  <Panel Width="18" Height="18">
-                    <Path Stretch="Uniform" Data="{StaticResource Icon.Status.Ok}" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding IsOnline}" />
-                    <Path Stretch="Uniform" Data="{StaticResource Icon.Status.Critical}" Fill="{StaticResource Brush.Status.Critical}" IsVisible="{Binding IsOffline}" />
-                    <Path Stretch="Uniform" Data="{StaticResource Icon.Status.Offline}" Fill="{StaticResource Brush.Status.Offline}" IsVisible="{Binding IsUnknown}" />
-                    <Path Stretch="Uniform" Data="{StaticResource Icon.Status.Ok}" Fill="{StaticResource Brush.Text.Secondary}" IsVisible="{Binding IsLastKnown}" />
-                  </Panel>
-                  <TextBlock Classes="sysNodeState" Text="{Binding StateText}" VerticalAlignment="Center"
-                             Classes.online="{Binding IsOnline}" Classes.offline="{Binding IsOffline}" Classes.lastKnown="{Binding IsLastKnown}" />
-                </StackPanel>
-                <Border Grid.Column="1" Grid.ColumnSpan="2" Grid.Row="0" BorderBrush="{StaticResource Brush.Border.Subtle}" BorderThickness="0,0,0,1"
-                        VerticalAlignment="Bottom" Margin="12,0,16,-6" />
-                <Grid Grid.Column="1" Grid.ColumnSpan="2" Grid.Row="1" Margin="12,10,16,0" ColumnDefinitions="Auto,Auto,*,Auto,Auto">
-                  <TextBlock Grid.Column="0" Text="Last seen" FontSize="14" Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
-                  <TextBlock Grid.Column="1" Classes="num" Text="{Binding LastSeenText}" FontSize="16" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" />
-                  <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <TextBlock Text="Wi-Fi" FontSize="14" Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
-                    <TextBlock Classes="num" Text="{Binding WifiText}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
-                               Foreground="{Binding WifiWeak, Converter={x:Static vm:WeakWifiBrush.Instance}}" />
-                  </StackPanel>
-                </Grid>
-              </Grid>
-            </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-
-      <!-- CPU load, memory, database size and uptime -->
-      <UniformGrid Grid.Row="4" Rows="1" Columns="4">
-        <Border Classes="sysStat" Margin="0,0,8,0">
-          <Grid RowDefinitions="Auto,*,Auto">
-            <TextBlock Grid.Row="0" Text="CPU load" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" />
-            <TextBlock Grid.Row="1" Classes="sysValue" Text="{Binding SumCpuLoad}" VerticalAlignment="Center" Classes.dim="{Binding HostDim}" />
-            <TextBlock Grid.Row="2" Text="{Binding CpuLoadSub}" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" TextTrimming="CharacterEllipsis" />
-          </Grid>
-        </Border>
-        <Border Classes="sysStat" Margin="0,0,8,0">
-          <Grid RowDefinitions="Auto,*,Auto">
-            <TextBlock Grid.Row="0" Text="Memory" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" />
-            <TextBlock Grid.Row="1" Classes="sysValue" Text="{Binding SumMemory}" VerticalAlignment="Center" Classes.dim="{Binding HostDim}" />
-            <TextBlock Grid.Row="2" Text="{Binding MemorySub}" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" TextTrimming="CharacterEllipsis" />
-          </Grid>
-        </Border>
-        <Border Classes="sysStat" Margin="0,0,8,0">
-          <Grid RowDefinitions="Auto,*,Auto">
-            <TextBlock Grid.Row="0" Text="Database size" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" />
-            <TextBlock Grid.Row="1" Classes="sysValue" Text="{Binding SumDatabase}" VerticalAlignment="Center" Classes.dim="{Binding HostDim}" />
-            <TextBlock Grid.Row="2" Text="SQLite database" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" />
-          </Grid>
-        </Border>
-        <Border Classes="sysStat">
-          <Grid RowDefinitions="Auto,*,Auto">
-            <TextBlock Grid.Row="0" Text="Uptime" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" />
-            <TextBlock Grid.Row="1" Classes="sysValue" Text="{Binding ServerUptimeText}" VerticalAlignment="Center" Classes.dim="{Binding HostDim}" />
-            <TextBlock Grid.Row="2" Text="{Binding UptimeSub}" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" TextTrimming="CharacterEllipsis" />
-          </Grid>
-        </Border>
-      </UniformGrid>
-
-      <Grid Grid.Row="6" ColumnDefinitions="*,8,*">
-        <Border Grid.Column="0" Classes="sysStat" Padding="14,8">
-          <Grid RowDefinitions="Auto,*,Auto">
-            <TextBlock Grid.Row="0" Text="NETWORK" FontSize="13" FontWeight="Bold" Foreground="{StaticResource Brush.Text.Tertiary}" />
-            <TextBlock Grid.Row="1" Text="{Binding NetworkText}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-            <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
-              <TextBlock Grid.Column="0" Text="{Binding NetworkIpText}" FontSize="13" Foreground="{StaticResource Brush.Text.Secondary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                <TextBlock Text="Version" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" />
-                <TextBlock Classes="num" Text="{Binding VersionText}" FontSize="14" FontWeight="Bold" />
-              </StackPanel>
-            </Grid>
-          </Grid>
-        </Border>
-        <Border Grid.Column="2" Classes="sysStat" Padding="14,8">
-          <Grid RowDefinitions="Auto,*">
-            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
-              <TextBlock Grid.Column="0" Text="ACTIVE ALERTS" FontSize="13" FontWeight="Bold" Foreground="{StaticResource Brush.Text.Tertiary}" />
-              <TextBlock Grid.Column="1" Text="{Binding AlertCountText}" FontSize="14" FontWeight="Bold" />
-            </Grid>
-            <TextBlock Grid.Row="1" Text="{Binding AlertDetails}" FontSize="14" Foreground="{StaticResource Brush.Text.Secondary}"
-                       TextWrapping="Wrap" MaxLines="3" VerticalAlignment="Center" />
-          </Grid>
-        </Border>
-      </Grid>
-    </Grid>
 
     <!-- Editor covers the area under the 64 px bar (768×400). Time comes from the server clock. -->
     <Border x:Name="TimeEditor" IsVisible="{Binding IsTimeEditorOpen}" Margin="16,8"

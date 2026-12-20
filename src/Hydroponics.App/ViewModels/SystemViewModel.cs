@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Hydroponics.App.Navigation;
@@ -78,6 +79,38 @@ public partial class SystemDetailRowViewModel : ObservableObject
 {
     [ObservableProperty] private string _label = "";
     [ObservableProperty] private string _value = SystemFormat.None;
+    [ObservableProperty] private bool _isServerStatus;
+    [ObservableProperty] private bool _isServerOnline;
+    public bool IsSystemTime { get; init; }
+    public ICommand? ActionCommand { get; init; }
+}
+
+public partial class SystemTileViewModel : ObservableObject
+{
+    [ObservableProperty] private string _title = "";
+    private bool _isAlertHistory;
+    private bool _hasAlertHistory;
+    public bool IsAlertHistory
+    {
+        get => _isAlertHistory;
+        set
+        {
+            if (SetProperty(ref _isAlertHistory, value))
+                OnPropertyChanged(nameof(ShowNoAlertHistory));
+        }
+    }
+    public bool HasAlertHistory
+    {
+        get => _hasAlertHistory;
+        set
+        {
+            if (SetProperty(ref _hasAlertHistory, value))
+                OnPropertyChanged(nameof(ShowNoAlertHistory));
+        }
+    }
+    public ObservableCollection<SystemDetailRowViewModel> Rows { get; } = new();
+    public ObservableCollection<AlarmRowViewModel> AlertHistory { get; } = new();
+    public bool ShowNoAlertHistory => IsAlertHistory && !HasAlertHistory;
 }
 
 public partial class SystemViewModel : ObservableObject
@@ -139,6 +172,8 @@ public partial class SystemViewModel : ObservableObject
     [ObservableProperty] private string _uptimeSub = "";
 
     public ObservableCollection<SystemDetailRowViewModel> DetailRows { get; } = new();
+    public ObservableCollection<SystemTileViewModel> SystemTiles { get; } = new();
+    public ObservableCollection<AlarmRowViewModel> RecentAlertHistory { get; } = new();
     public ObservableCollection<SystemDetailRowViewModel> DetailRowsRight { get; } = new();
     public ObservableCollection<SystemNodeViewModel> DetailDevices { get; } = new();
     public ObservableCollection<SystemServiceViewModel> Services { get; } = new();
@@ -378,27 +413,121 @@ public partial class SystemViewModel : ObservableObject
 
         DetailRows.Clear();
         void Row(string label, string value) => DetailRows.Add(new SystemDetailRowViewModel { Label = label, Value = value });
-        Row("CPU load", dto.CpuLoadPercent is null && dto.Load1m is null ? SystemFormat.None : $"{SumCpuLoad} · 1-min load {(dto.Load1m is null ? SystemFormat.None : dto.Load1m.Value.ToString("0.00", CultureInfo.InvariantCulture))}");
-        Row("Memory", dto.MemoryUsedPercent is null ? SystemFormat.None : $"{dto.MemoryUsedPercent.Value:0} % of {(dto.MemoryTotalMb is null ? SystemFormat.None : (dto.MemoryTotalMb.Value / 1024).ToString("0.0", CultureInfo.InvariantCulture) + " GB")}");
-        Row("Database size", SumDatabase);
-        Row("Disk", dto.DiskFreeGb is null ? SystemFormat.None : $"{dto.DiskFreeGb.Value:0.0} GB free" + (dto.DiskUsedPercent is null ? "" : $" · {dto.DiskUsedPercent.Value:0} % used") + (DiskReadOnly ? " · READ-ONLY" : ""));
-        Row("Power", dto.UnderVoltage == true ? "Undervoltage now" : dto.UnderVoltageSinceBoot == true ? "Power dipped since boot" : dto.UnderVoltage is null && dto.UnderVoltageSinceBoot is null ? SystemFormat.None : "OK");
-        Row("Uptime", SystemFormat.Uptime(hostUp ?? serverUp));
+        string Flag(bool? value) => value is bool flag ? flag ? "Yes" : "No" : SystemFormat.None;
+        string Utc(DateTime? value) => value?.ToString("yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture) ?? SystemFormat.None;
+        Row("System health", HealthWord);
+        Row("Health reasons", reasons.Count == 0 ? "None" : string.Join(" · ", reasons));
+        Row("Status update", UpdatedText);
+        Row("Network version", VersionText);
         Row("Server started", FormatServerStarted(dto.ServerStartedUtc));
-        Row("Network", NetworkText + " · " + NetworkIpText);
+        Row("Server uptime", SystemFormat.Uptime(serverUp));
+        Row("Hostname", dto.Hostname ?? SystemFormat.None);
+        Row("Host uptime", SystemFormat.Uptime(hostUp));
+        Row("IP addresses", dto.IpAddresses is { Count: > 0 } ? string.Join(", ", dto.IpAddresses) : SystemFormat.None);
+        Row("Wi-Fi network", dto.WifiSsid ?? SystemFormat.None);
+        Row("Wi-Fi signal", SystemFormat.Dbm(dto.WifiSignalDbm));
+        Row("CPU temperature", SystemFormat.ToF(dto.CpuTempC) is double cpuF ? $"{cpuF:0.0} °F" : SystemFormat.None);
+        Row("CPU throttled", Flag(dto.CpuThrottled));
+        Row("Undervoltage now", Flag(dto.UnderVoltage));
+        Row("Undervoltage since boot", Flag(dto.UnderVoltageSinceBoot));
+        Row("CPU load", dto.CpuLoadPercent is double cpuLoad ? $"{cpuLoad:0.0} %" : SystemFormat.None);
+        Row("1-minute load", dto.Load1m is double load1m ? load1m.ToString("0.00", CultureInfo.InvariantCulture) : SystemFormat.None);
+        Row("Memory used", dto.MemoryUsedPercent is double memoryPercent ? $"{memoryPercent:0.0} %" : SystemFormat.None);
+        Row("Memory total", dto.MemoryTotalMb is double memoryTotal ? $"{memoryTotal:0} MB ({memoryTotal / 1024:0.0} GB)" : SystemFormat.None);
+        Row("Disk free", dto.DiskFreeGb is double diskFree ? $"{diskFree:0.0} GB" : SystemFormat.None);
+        Row("Disk used", dto.DiskUsedPercent is double diskUsed ? $"{diskUsed:0.0} %" : SystemFormat.None);
+        Row("Filesystem read-only", Flag(dto.FilesystemReadOnly));
+        Row("Host metrics collected", dto.HostMetricsCollectedUtc is null ? SystemFormat.None : $"{Utc(dto.HostMetricsCollectedUtc)} · {SystemFormat.Age(dto.HostMetricsCollectedUtc, nowUtc)}");
+        Row("Host metrics stale", Flag(dto.HostMetricsStale));
+        Row("Device model", dto.PiModel ?? SystemFormat.None);
+        Row("Operating system", dto.OsVersion ?? SystemFormat.None);
+        Row("Fan speed", dto.FanRpm is int fanRpm ? $"{fanRpm} rpm" : SystemFormat.None);
+        Row("Supply voltage", dto.SupplyVolts is double supply ? $"{supply:0.00} V" : SystemFormat.None);
+        Row("Throttle flags", dto.ThrottledFlags ?? SystemFormat.None);
+        Row("Database size", SumDatabase);
+        Row("Clock synchronized", Flag(dto.ClockSynced));
         Row("Clock (NTP)", FormatClockNtp(dto));
-        Row("Version", VersionText);
-        Row("Active alerts", AlertCountText);
-        // Optional fields: shown only when present.
-        var opt = new List<string>();
-        if (dto.PiModel is not null) opt.Add(dto.PiModel);
-        if (dto.OsVersion is not null) opt.Add(dto.OsVersion);
-        if (dto.FanRpm is not null) opt.Add($"Fan {dto.FanRpm} rpm");
-        if (dto.SupplyVolts is not null) opt.Add("Supply " + dto.SupplyVolts.Value.ToString("0.00", CultureInfo.InvariantCulture) + " V");
-        if (dto.ThrottledFlags is not null) opt.Add("Throttle flags " + dto.ThrottledFlags);
-        if (dto.HostMetricsCollectedUtc is not null || dto.HostMetricsStale is not null)
-            opt.Insert(0, (dto.HostMetricsStale == true ? "Host metrics unavailable · last good " : "Host metrics collected ") + SystemFormat.Age(dto.HostMetricsCollectedUtc, nowUtc));
-        DetailFooter = string.Join(" · ", opt);
+        Row("Time settings", dto.Time is null
+            ? SystemFormat.None
+            : $"UTC {dto.Time.ServerUtc.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)} · {dto.Time.TimeZoneId} · offset {TimeSpan.FromSeconds(dto.Time.UtcOffsetSeconds):hh\\:mm} · NTP {Flag(dto.Time.NtpEnabled)} · synced {Flag(dto.Time.NtpSynced)} · {dto.Time.TimeSource}");
+        Row("Last sensor reading", dto.LastSensorReadingUtc is null ? SystemFormat.None : $"{SystemFormat.Age(dto.LastSensorReadingUtc, nowUtc)} · {Utc(dto.LastSensorReadingUtc)}");
+        Row("Active alerts", dto.ActiveAlertCount?.ToString(CultureInfo.InvariantCulture) ?? SystemFormat.None);
+        foreach (var device in dto.Devices ?? [])
+        {
+            var name = device.Name ?? device.Id ?? "Device";
+            Row($"Device · {name}", $"ID {device.Id ?? SystemFormat.None} · role {device.Role ?? SystemFormat.None} · online {Flag(device.Online)} · last seen {Utc(device.LastSeenUtc)} · Wi-Fi {SystemFormat.Dbm(device.WifiSignalDbm)} · uptime {SystemFormat.Uptime(device.UptimeSeconds)} · firmware {device.FirmwareVersion ?? SystemFormat.None} · IP {device.IpAddress ?? SystemFormat.None}");
+        }
+        foreach (var service in svcs)
+        {
+            var serviceStatus = service.Status switch { "running" => "Running", "degraded" => "Degraded", "stopped" => "Stopped", null => SystemFormat.None, _ => service.Status };
+            Row($"Service · {service.Name ?? SystemFormat.None}", $"Status {serviceStatus} · last run {SystemFormat.Age(service.LastRunUtc, nowUtc)} · error {service.LastError ?? "None"}");
+        }
+
+        var sensorAge = dto.LastSensorReadingUtc is null ? SystemFormat.None : SystemFormat.Age(dto.LastSensorReadingUtc, nowUtc);
+        var cpuTempDisplay = SystemFormat.ToF(dto.CpuTempC) is double tempF ? $"{tempF:0.0} °F" : SystemFormat.None;
+        var load1mDisplay = dto.Load1m?.ToString("0.00", CultureInfo.InvariantCulture) ?? SystemFormat.None;
+        var memoryTotalDisplay = dto.MemoryTotalMb?.ToString("0", CultureInfo.InvariantCulture) ?? SystemFormat.None;
+        var diskFreeDisplay = dto.DiskFreeGb?.ToString("0.0", CultureInfo.InvariantCulture) ?? SystemFormat.None;
+        var diskUsedDisplay = dto.DiskUsedPercent?.ToString("0.0", CultureInfo.InvariantCulture) ?? SystemFormat.None;
+        var fanDisplay = dto.FanRpm?.ToString(CultureInfo.InvariantCulture) ?? SystemFormat.None;
+        var supplyDisplay = dto.SupplyVolts?.ToString("0.00", CultureInfo.InvariantCulture) ?? SystemFormat.None;
+        SystemTiles.Clear();
+        SystemTileViewModel Tile(string title, params (string Label, string Value)[] rows)
+        {
+            var tile = new SystemTileViewModel { Title = title };
+            foreach (var (label, value) in rows)
+                tile.Rows.Add(new SystemDetailRowViewModel { Label = label, Value = value });
+            SystemTiles.Add(tile);
+            return tile;
+        }
+
+        Tile("SYSTEM:",
+            ("Status", HealthWord),
+            ("Updated", UpdatedText),
+            ("Details", reasons.Count == 0 ? "No health warnings" : string.Join(" · ", reasons)),
+            ("Last reading", sensorAge),
+            ("Alerts", AlertCountText),
+            ("Version", VersionText));
+        Tile("CPU:",
+            ("Temperature", cpuTempDisplay),
+            ("Load", SumCpuLoad),
+            ("1-minute", load1mDisplay),
+            ("Undervoltage", $"Now {Flag(dto.UnderVoltage)} · since boot {Flag(dto.UnderVoltageSinceBoot)}"));
+        Tile("MEMORY:",
+            ("Used", SumMemory),
+            ("Capacity", memoryTotalDisplay + " MB"),
+            ("In use", MemorySub));
+        Tile("DISK:",
+            ("Free", diskFreeDisplay + " GB"),
+            ("Used", diskUsedDisplay + "%"),
+            ("Read-only", Flag(dto.FilesystemReadOnly)),
+            ("Database", SumDatabase));
+        var alertHistoryTile = Tile("ALERT HISTORY:");
+        alertHistoryTile.IsAlertHistory = true;
+        foreach (var alert in RecentAlertHistory)
+            alertHistoryTile.AlertHistory.Add(alert);
+        alertHistoryTile.HasAlertHistory = alertHistoryTile.AlertHistory.Count > 0;
+        var networkTile = Tile("NETWORK / SERVER:",
+            ("Addresses", dto.IpAddresses is { Count: > 0 } ? string.Join(", ", dto.IpAddresses) : SystemFormat.None),
+            ("Wi-Fi", dto.WifiSsid ?? SystemFormat.None),
+            ("Signal", SystemFormat.Dbm(dto.WifiSignalDbm)));
+        networkTile.Rows.Add(new SystemDetailRowViewModel
+        {
+            Label = "System time",
+            Value = SystemTimeSummary,
+            IsSystemTime = true,
+            ActionCommand = OpenTimeEditorCommand
+        });
+        networkTile.Rows.Add(new SystemDetailRowViewModel
+        {
+            Label = "Online",
+            Value = link == SystemLinkState.Live ? "Online" : link == SystemLinkState.Stale ? "Stale" : "Offline",
+            IsServerStatus = true,
+            IsServerOnline = link == SystemLinkState.Live
+        });
+        networkTile.Rows.Add(new SystemDetailRowViewModel { Label = "Server uptime", Value = SystemFormat.Uptime(serverUp) });
+        networkTile.Rows.Add(new SystemDetailRowViewModel { Label = "Started", Value = FormatServerStarted(dto.ServerStartedUtc) });
+        DetailFooter = "";
 
         Services.Clear();
         foreach (var s in svcs)
@@ -413,6 +542,22 @@ public partial class SystemViewModel : ObservableObject
                 DetailText = s.LastError is not null ? "Error: " + s.LastError : "Last run " + SystemFormat.Age(s.LastRunUtc, nowUtc),
             });
         }
+    }
+
+    public void SetRecentAlertHistory(IEnumerable<AlarmRowViewModel> alerts)
+    {
+        RecentAlertHistory.Clear();
+        foreach (var alert in alerts.Take(10))
+            RecentAlertHistory.Add(alert);
+
+        var historyTile = SystemTiles.FirstOrDefault(tile => tile.IsAlertHistory);
+        if (historyTile is null)
+            return;
+
+        historyTile.AlertHistory.Clear();
+        foreach (var alert in RecentAlertHistory)
+            historyTile.AlertHistory.Add(alert);
+        historyTile.HasAlertHistory = historyTile.AlertHistory.Count > 0;
     }
 
     private void ApplyNoData(DateTime? lastUpdateUtc, DateTime nowUtc)
@@ -430,5 +575,6 @@ public partial class SystemViewModel : ObservableObject
         SumCpuLoad = SumMemory = SumDatabase = ServicesSummary = SystemFormat.None;
         CpuLoadSub = MemorySub = NetworkText = VersionText = AlertCountText = AlertDetails = "No data";
         NetworkIpText = "IP unavailable";
+        SystemTiles.Clear();
     }
 }

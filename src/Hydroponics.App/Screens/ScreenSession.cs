@@ -615,6 +615,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
         if (_lastDashboard is not null)
             merged.AddRange(_lastDashboard.ActiveAlerts.Where(alert => alert.AcknowledgedAt is not null || alert.ClearedAt is not null || !alert.Active));
         ScreenMapper.ApplyAlarmHistory(_alarms, merged, _clock);
+        _system.SetRecentAlertHistory(_alarms.History);
     }
 
     private void OnClockChanged(object? sender, EventArgs e) => _ui.Post(RefreshFromClock);
