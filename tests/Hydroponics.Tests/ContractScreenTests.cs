@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Hydroponics.ApiClient.Http;
 using Hydroponics.ApiClient.Mock;
@@ -450,7 +451,7 @@ public class ContractScreenTests
         Assert.Equal(10, system.RecentAlertHistory.Count);
         Assert.Equal("Alert 1", alertHistoryTile.AlertHistory[0].Title);
         Assert.Equal("Alert 10", alertHistoryTile.AlertHistory[9].Title);
-        Assert.Equal("Dec 15, 2:27 PM", alertHistoryTile.AlertHistory[0].DateTimeText);
+        Assert.Equal(now.AddMinutes(-1).ToLocalTime().ToString("MMM d, h:mm tt", CultureInfo.InvariantCulture), alertHistoryTile.AlertHistory[0].DateTimeText);
         Assert.DoesNotContain(system.RecentAlertHistory, row => row.Title == "Unacknowledged cleared alert");
         Assert.True(alertHistoryTile.HasAlertHistory);
         Assert.Equal("NETWORK / SERVER:", system.SystemTiles[^1].Title);
