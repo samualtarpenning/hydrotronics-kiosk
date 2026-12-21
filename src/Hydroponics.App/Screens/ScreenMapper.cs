@@ -820,6 +820,7 @@ public static class ScreenMapper
             Title = alert.Title ?? alert.Message,
             Detail = alert.Detail ?? alert.Message,
             TimeText = Display(alert.CreatedAt, clock).ToString("h:mm tt", CultureInfo.InvariantCulture),
+            DateTimeText = Display(alert.CreatedAt, clock).ToString("MMM d, h:mm tt", CultureInfo.InvariantCulture),
             ValueText = WithUnit(alert.Value, alert.Unit),
             BoundText = WithUnit(alert.Threshold, alert.Unit),
             BoundLabel = alert.Severity == "critical" ? "Critical bound" : alert.Severity == "warning" ? "Warning bound" : "Bound",

@@ -191,10 +191,10 @@
                   <ItemsControl ItemsSource="{Binding Rows}" IsVisible="{Binding !IsAlertHistory}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="vm:SystemDetailRowViewModel">
-                        <Grid ColumnDefinitions="Auto,*,Auto" MinHeight="24" ColumnSpacing="6">
-                          <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="15" FontWeight="Medium"
+                        <Grid ColumnDefinitions="Auto,*,Auto" MinHeight="20" ColumnSpacing="6">
+                          <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12" FontWeight="Medium"
                                      Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Top" />
-                          <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="15" FontWeight="SemiBold"
+                          <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" FontWeight="SemiBold"
                                      Foreground="{StaticResource Brush.Text.Primary}" TextWrapping="Wrap"
                                      VerticalAlignment="Top" />
                           <Button Grid.Column="2" Command="{Binding ActionCommand}" IsVisible="{Binding IsSystemTime}"
@@ -217,7 +217,7 @@
                           <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Medium"
                                      Foreground="{StaticResource Brush.Text.Primary}" TextTrimming="CharacterEllipsis"
                                      VerticalAlignment="Center" />
-                          <TextBlock Grid.Column="1" Text="{Binding TimeText}" FontSize="12"
+                          <TextBlock Grid.Column="1" Text="{Binding DateTimeText}" FontSize="12"
                                      Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
                         </Grid>
                       </DataTemplate>
