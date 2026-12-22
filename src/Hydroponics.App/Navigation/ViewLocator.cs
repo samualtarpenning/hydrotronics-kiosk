@@ -16,6 +16,7 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(HomeViewModel)] = () => new HomeView(),
         [typeof(TrendsViewModel)] = () => new TrendsView(),
         [typeof(ControlsViewModel)] = () => new ControlsView(),
+        [typeof(VideoViewModel)] = () => new VideoView(),
         [typeof(AlarmsViewModel)] = () => new AlarmsView(),
         [typeof(SystemViewModel)] = () => new SystemView(),
         [typeof(ProfileEditorViewModel)] = () => new ProfileEditorView(),

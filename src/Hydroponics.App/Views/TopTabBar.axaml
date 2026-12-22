@@ -19,7 +19,7 @@
         <TextBlock Text="{Binding TrailingText}" IsVisible="{Binding TrailingIsAccent}" Foreground="{StaticResource Brush.Accent}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
         <TextBlock Text="{Binding TrailingText}" IsVisible="{Binding TrailingIsWarning}" Foreground="{StaticResource Brush.Status.Warning}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
       </StackPanel>
-      <UniformGrid Columns="5">
+      <UniformGrid Columns="6">
         <RadioButton Classes="topTab" GroupName="sharedNav" IsChecked="{Binding IsHomeSelected, Mode=OneWay}" Command="{Binding GoCommand}" CommandParameter="home">
           <StackPanel Spacing="2" HorizontalAlignment="Center">
             <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Home}" />
@@ -36,6 +36,12 @@
           <StackPanel Spacing="2" HorizontalAlignment="Center">
             <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Controls}" />
             <TextBlock Text="Controls" FontSize="14" HorizontalAlignment="Center" />
+          </StackPanel>
+        </RadioButton>
+        <RadioButton Classes="topTab" GroupName="sharedNav" IsChecked="{Binding IsVideoSelected, Mode=OneWay}" Command="{Binding GoCommand}" CommandParameter="video">
+          <StackPanel Spacing="2" HorizontalAlignment="Center">
+            <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Video}" />
+            <TextBlock Text="Video" FontSize="14" HorizontalAlignment="Center" />
           </StackPanel>
         </RadioButton>
         <RadioButton Classes="topTab" GroupName="sharedNav" IsChecked="{Binding IsAlarmsSelected, Mode=OneWay}" Command="{Binding GoCommand}" CommandParameter="alarms">

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Hydroponics.App.Controls;
 using Hydroponics.App.ViewModels;
+using Hydroponics.Core.Actuation;
 using Hydroponics.Core.Contract;
 using Hydroponics.Core.Readings;
 using Hydroponics.Core.Time;
@@ -398,6 +399,35 @@ public static class ScreenMapper
         };
     }
 
+    /// <summary>Updates Home metric tiles from a SignalR <c>ReadingsReceived</c> payload. Temperatures arrive in Celsius.</summary>
+    public static void ApplyLiveReadings(CurrentReadings readings, HomeViewModel home)
+    {
+        foreach (var reading in readings.Metrics)
+        {
+            var tile = reading.Metric switch
+            {
+                MetricId.Temperature => home.Temperature,
+                MetricId.Humidity => home.Humidity,
+                MetricId.Vpd => home.Vpd,
+                MetricId.Ph => home.Ph,
+                _ => null
+            };
+            if (tile is null || reading.Value is not double value)
+                continue;
+            var temperature = reading.Metric == MetricId.Temperature;
+            tile.ValueText = FormatNumber(temperature ? TemperatureConverter.ToFahrenheit(value) : value, MetricKey(reading.Metric));
+        }
+    }
+
+    private static string MetricKey(MetricId metric) => metric switch
+    {
+        MetricId.Temperature => "temperature",
+        MetricId.Humidity => "humidity",
+        MetricId.Vpd => "vpd",
+        MetricId.Ph => "ph",
+        _ => metric.ToString().ToLowerInvariant()
+    };
+
     public static void ApplyAirQuality(HomeViewModel home, DashboardMetricDto? metric, IReadOnlyList<AirSample> samples, DateTimeOffset now, HistoryResponse? history = null)
     {
         if (metric is not null && metric.Usual is null && AirQualityReading.HistoryUsual(history) is double baseline)
@@ -573,12 +603,12 @@ public static class ScreenMapper
 
     public static void ApplyActuatorPayload(ActuatorDto actuator, HomeViewModel home, ControlsViewModel controls, IServerClock? clock = null)
     {
-        var pair = actuator.Kind switch
+        var pair = ActuatorKinds.Canonical(actuator.Kind) switch
         {
-            "light" => (home.Lights, controls.Lights),
-            "pump" => (home.Pumps, controls.Pumps),
-            "fan" => (home.Fans, controls.Fans),
-            "exhaust" => (home.Exhaust, controls.Exhaust),
+            ActuatorKinds.Light => (home.Lights, controls.Lights),
+            ActuatorKinds.Pump => (home.Pumps, controls.Pumps),
+            ActuatorKinds.Fan => (home.Fans, controls.Fans),
+            ActuatorKinds.Exhaust => (home.Exhaust, controls.Exhaust),
             _ => default
         };
         if (pair.Item1 is null)
@@ -594,10 +624,10 @@ public static class ScreenMapper
         IReadOnlyDictionary<Guid, ActuatorCycleDto>? liveCycles,
         IServerClock? clock)
     {
-        ApplyDevice(home.Lights, controls.Lights, Find(dash, "light"), liveCycles, clock);
-        ApplyDevice(home.Pumps, controls.Pumps, Find(dash, "pump"), liveCycles, clock);
-        ApplyDevice(home.Fans, controls.Fans, Find(dash, "fan"), liveCycles, clock);
-        ApplyDevice(home.Exhaust, controls.Exhaust, Find(dash, "exhaust"), liveCycles, clock);
+        ApplyDevice(home.Lights, controls.Lights, Find(dash, ActuatorKinds.Light), liveCycles, clock);
+        ApplyDevice(home.Pumps, controls.Pumps, Find(dash, ActuatorKinds.Pump), liveCycles, clock);
+        ApplyDevice(home.Fans, controls.Fans, Find(dash, ActuatorKinds.Fan), liveCycles, clock);
+        ApplyDevice(home.Exhaust, controls.Exhaust, Find(dash, ActuatorKinds.Exhaust), liveCycles, clock);
         controls.RefreshSelectionText();
     }
 
@@ -681,11 +711,11 @@ public static class ScreenMapper
         if (state is not ("starting" or "held"))
             return;
 
-        foreach (var actuator in new[] { Find(dash, "pump"), Find(dash, "light"), Find(dash, "fan"), Find(dash, "exhaust") })
+        foreach (var actuator in new[] { Find(dash, ActuatorKinds.Pump), Find(dash, ActuatorKinds.Light), Find(dash, ActuatorKinds.Fan), Find(dash, ActuatorKinds.Exhaust) })
         {
             if (actuator is null)
                 continue;
-            var heldRow = actuator.Held || (state == "held" && actuator.Kind == "pump");
+            var heldRow = actuator.Held || (state == "held" && ActuatorKinds.Matches(actuator.Kind, ActuatorKinds.Pump));
             var detail = heldRow
                 ? HoldText(dash, actuator.HeldReason ?? dash.Startup?.HeldReason ?? dash.Startup?.Detail, "Pump held off")
                 : string.IsNullOrWhiteSpace(actuator.Reason)
@@ -982,7 +1012,7 @@ public static class ScreenMapper
     }
 
     private static ActuatorDto? Find(DashboardResponse dash, string kind) =>
-        dash.Actuators.FirstOrDefault(item => item.Kind == kind);
+        dash.Actuators.FirstOrDefault(item => ActuatorKinds.Matches(item.Kind, kind));
 
     private static MetricViewModel? Tile(HomeViewModel home, string metric) => metric switch
     {

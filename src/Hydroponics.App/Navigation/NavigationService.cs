@@ -8,6 +8,7 @@ public sealed class NavigationService : INavigationService
         ViewModels.HomeViewModel home,
         ViewModels.TrendsViewModel trends,
         ViewModels.ControlsViewModel controls,
+        ViewModels.VideoViewModel video,
         ViewModels.AlarmsViewModel alarms,
         ViewModels.SystemViewModel system,
         ViewModels.ProfileEditorViewModel profiles,
@@ -18,6 +19,7 @@ public sealed class NavigationService : INavigationService
         home.Navigation = this;
         trends.Navigation = this;
         controls.Navigation = this;
+        video.Navigation = this;
         system.Navigation = this;
         profiles.Navigation = this;
         calibration.Navigation = this;
@@ -28,6 +30,7 @@ public sealed class NavigationService : INavigationService
             [NavigationKeys.Home] = home,
             [NavigationKeys.Trends] = trends,
             [NavigationKeys.Controls] = controls,
+            [NavigationKeys.Video] = video,
             [NavigationKeys.Alarms] = alarms,
             [NavigationKeys.System] = system,
             [NavigationKeys.Profiles] = profiles,

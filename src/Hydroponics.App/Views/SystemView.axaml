@@ -131,7 +131,7 @@
           <Ellipse Width="9" Height="9" Fill="{StaticResource Brush.Status.Critical}" IsVisible="{Binding IsSignalOffline}" />
         </StackPanel>
 
-        <UniformGrid Columns="5">
+        <UniformGrid Columns="6">
           <RadioButton Classes="topTab" GroupName="mainNav" Command="{Binding NavigateHomeCommand}" AutomationProperties.Name="Home">
             <StackPanel Spacing="2" HorizontalAlignment="Center">
                 <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Home}" />
@@ -148,6 +148,12 @@
             <StackPanel Spacing="2" HorizontalAlignment="Center">
                 <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Controls}" />
               <TextBlock Text="Controls" FontSize="14" HorizontalAlignment="Center" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Classes="topTab" GroupName="mainNav" Command="{Binding NavigateVideoCommand}" AutomationProperties.Name="Video">
+            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Video}" />
+              <TextBlock Text="Video" FontSize="14" HorizontalAlignment="Center" />
             </StackPanel>
           </RadioButton>
           <RadioButton Classes="topTab" GroupName="mainNav" Command="{Binding NavigateAlarmsCommand}" AutomationProperties.Name="Alarms">
@@ -202,7 +208,7 @@
                               <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13" FontWeight="SemiBold"
                                          Foreground="{StaticResource Brush.Text.Primary}" TextWrapping="Wrap"
                                          VerticalAlignment="Center" />
-                              <Button Grid.Column="2" Command="{Binding ActionCommand}" IsVisible="{Binding IsSystemTime}"
+                              <Button Grid.Column="2" Command="{Binding ActionCommand}" IsVisible="False"
                                       Width="26" Height="26" MinWidth="26" MinHeight="26" Padding="3"
                                       Background="{StaticResource Brush.Bg.SurfaceElevated}" Foreground="{StaticResource Brush.Accent}"
                                       BorderBrush="{StaticResource Brush.Accent}" BorderThickness="1" CornerRadius="6"

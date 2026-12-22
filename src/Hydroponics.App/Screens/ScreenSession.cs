@@ -45,6 +45,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
     private readonly TopBarViewModel _chrome;
     private readonly CalibrationViewModel _calibration;
     private readonly CalibrationWizardViewModel _wizard;
+    private readonly VideoViewModel? _video;
     private readonly Dictionary<string, SetpointDto> _setpoints = new(StringComparer.Ordinal);
     private readonly Dictionary<Guid, ActuatorCycleDto> _liveCycles = [];
     private readonly Dictionary<ActuatorId, Guid> _actuatorIds = new()
@@ -84,7 +85,8 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
         CalibrationWizardViewModel wizard,
         ScreenRefreshOptions refresh,
         ILogger<ScreenSession>? logger = null,
-        IServerClock? clock = null)
+        IServerClock? clock = null,
+        VideoViewModel? video = null)
     {
         _api = api;
         _live = live;
@@ -101,6 +103,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
         _chrome = chrome;
         _calibration = calibration;
         _wizard = wizard;
+        _video = video;
         _clock = clock ?? new ServerClock();
         _clock.Changed += OnClockChanged;
 
@@ -109,7 +112,12 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
             var combined = ScreenMapper.CombineAir(_airMetric, readings);
             if (combined is not null)
                 _airMetric = combined;
-            _ui.Post(() => ScreenMapper.ApplyAirQuality(_home, _airMetric, _airSamples, _clock.DisplayNow));
+            _ui.Post(() =>
+            {
+                ScreenMapper.ApplyAirQuality(_home, _airMetric, _airSamples, _clock.DisplayNow);
+                ScreenMapper.ApplyLiveReadings(readings, _home);
+                _video?.ApplyTelemetryFromHome(_home);
+            });
             _ = ReloadAsync();
             if (IsTrendsActive())
                 _ = RefreshTrendsHistoryThrottledAsync();
@@ -120,6 +128,8 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
             if (actuator.Cycle is not null)
                 _liveCycles[actuator.Id] = actuator.Cycle;
             ScreenMapper.ApplyActuatorPayload(actuator, _home, _controls, _clock);
+            _video?.ApplyActuator(actuator);
+            _video?.ApplyTelemetryFromHome(_home);
         });
         live.ActuatorChanged += (_, _) => _ = ReloadAsync();
         live.AlarmChanged += (_, _) => _ = ReloadAsync();
@@ -306,6 +316,10 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
 
         if (key == NavigationKeys.CalibrationWizard && !_wizard.SessionBound)
             _ = EnsureWizardSessionAsync();
+
+        _video?.SetVisible(key == NavigationKeys.Video);
+        if (key == NavigationKeys.Video)
+            _video?.ApplyTelemetryFromHome(_home);
     }
 
     private async Task<CalibrationSessionDto?> CalibrationSessionAsync(CancellationToken cancellationToken)
@@ -568,6 +582,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
         _disposed = true;
         _clock.Changed -= OnClockChanged;
         _live.StateChanged -= OnLiveStateChanged;
+        _video?.SetVisible(false);
         _lifetime.Cancel();
         _lifetime.Dispose();
     }
@@ -676,6 +691,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
     {
         RememberActuators(dash);
         ScreenMapper.ApplyDashboard(dash, _home, _controls, _alarms, _chrome, _system, _profiles, _liveCycles, _clock);
+        _video?.ApplyTelemetryFromHome(_home);
         ApplyAlarmHistory();
         if (inventory is not null)
             ScreenMapper.ApplyDliInventory(inventory, _home, _trends);
@@ -688,14 +704,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
     {
         foreach (var actuator in dash.Actuators)
         {
-            var id = actuator.Kind switch
-            {
-                "light" => ActuatorId.Lights,
-                "pump" => ActuatorId.Pump,
-                "fan" => ActuatorId.Fan,
-                "exhaust" => ActuatorId.Exhaust,
-                _ => (ActuatorId?)null
-            };
+            var id = Hydroponics.Core.Actuation.ActuatorKinds.ToId(actuator.Kind);
             if (id is ActuatorId known)
                 _actuatorIds[known] = actuator.Id;
         }

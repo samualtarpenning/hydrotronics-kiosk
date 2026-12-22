@@ -62,6 +62,7 @@ public class SystemConnectionDotTests
             new HomeViewModel(),
             new TrendsViewModel(chrome),
             new ControlsViewModel(chrome),
+            TestVideo.Create(chrome),
             new AlarmsViewModel(chrome),
             system,
             new ProfileEditorViewModel(),

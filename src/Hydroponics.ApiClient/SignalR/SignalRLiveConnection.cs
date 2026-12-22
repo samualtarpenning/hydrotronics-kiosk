@@ -313,14 +313,7 @@ public sealed class SignalRLiveConnection : ILiveConnection, IAsyncDisposable
 
     private static ActuatorState? MapActuator(ActuatorDto actuator)
     {
-        var id = actuator.Kind switch
-        {
-            "light" => ActuatorId.Lights,
-            "pump" => ActuatorId.Pump,
-            "fan" => ActuatorId.Fan,
-            "exhaust" => ActuatorId.Exhaust,
-            _ => (ActuatorId?)null
-        };
+        var id = ActuatorKinds.ToId(actuator.Kind);
         if (id is null)
             return null;
         return new ActuatorState

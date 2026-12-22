@@ -133,4 +133,12 @@ public interface IHydroponicsApi
 
     /// <summary><c>PUT /api/system/time</c>. Returns the updated clock. Invalid zone or utcTime is HTTP 400.</summary>
     Task<SystemTimeDto> UpdateSystemTimeAsync(UpdateSystemTimeRequest request, CancellationToken cancellationToken);
+
+    /// <summary><c>GET /api/camera/config</c>.</summary>
+    Task<CameraConfigDto> GetCameraConfigAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(new CameraConfigDto { Enabled = false, ProxyStreamUrl = "/api/camera/stream" });
+
+    /// <summary><c>POST /api/camera/snapshot</c>. Captures one still now.</summary>
+    Task<CameraStillDto> CaptureCameraSnapshotAsync(CancellationToken cancellationToken) =>
+        Task.FromException<CameraStillDto>(new NotSupportedException("Camera snapshot is not available."));
 }

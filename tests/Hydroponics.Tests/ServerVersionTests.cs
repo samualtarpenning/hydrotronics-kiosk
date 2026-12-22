@@ -96,6 +96,7 @@ public class ServerVersionTests
             home,
             trends,
             new ControlsViewModel(chrome),
+            TestVideo.Create(chrome),
             new AlarmsViewModel(chrome),
             system,
             new ProfileEditorViewModel(),

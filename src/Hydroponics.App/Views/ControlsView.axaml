@@ -173,23 +173,20 @@
               <Button Grid.Column="2" Classes="duration" Classes.on="{Binding OverrideUntil}" Content="Until Auto" Command="{Binding DurationUntilCommand}" />
             </Grid>
             <TextBlock Classes="sectionHead" Text="Auto schedule" />
-            <Grid ColumnDefinitions="*,Auto">
-              <StackPanel>
-                <Border Height="32" CornerRadius="10" Padding="2" Background="{StaticResource Brush.Bg.Well}" BorderBrush="{StaticResource Brush.Well.Edge}" BorderThickness="1" ClipToBounds="True">
-                  <Grid ColumnDefinitions="6*,16*,2*">
-                    <Border Grid.Column="1" Background="{StaticResource Brush.Accent.Fill}" BorderBrush="{StaticResource Brush.Primary.Edge}" BorderThickness="1" CornerRadius="8">
-                      <TextBlock Classes="num" Text="{Binding ScheduleWindow}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Foreground="#FFFFFF" />
-                    </Border>
-                  </Grid>
-                </Border>
-                <Grid ColumnDefinitions="*,*,*" Margin="0,4,0,0">
-                  <TextBlock Text="12 AM" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" />
-                  <TextBlock Grid.Column="1" Text="12 PM" FontSize="13" HorizontalAlignment="Center" Foreground="{StaticResource Brush.Text.Tertiary}" />
-                  <TextBlock Grid.Column="2" Text="12 AM" FontSize="13" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
+            <StackPanel>
+              <Border Height="32" CornerRadius="10" Padding="2" Background="{StaticResource Brush.Bg.Well}" BorderBrush="{StaticResource Brush.Well.Edge}" BorderThickness="1" ClipToBounds="True">
+                <Grid ColumnDefinitions="6*,16*,2*">
+                  <Border Grid.Column="1" Background="{StaticResource Brush.Accent.Fill}" BorderBrush="{StaticResource Brush.Primary.Edge}" BorderThickness="1" CornerRadius="8">
+                    <TextBlock Classes="num" Text="{Binding ScheduleWindow}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                  </Border>
                 </Grid>
-              </StackPanel>
-              <Button Grid.Column="1" Classes="secondary" Content="Edit" MinHeight="48" MinWidth="88" Margin="12,0,0,12" VerticalAlignment="Top" Command="{Binding EditScheduleCommand}" />
-            </Grid>
+              </Border>
+              <Grid ColumnDefinitions="*,*,*" Margin="0,4,0,0">
+                <TextBlock Text="12 AM" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" />
+                <TextBlock Grid.Column="1" Text="12 PM" FontSize="13" HorizontalAlignment="Center" Foreground="{StaticResource Brush.Text.Tertiary}" />
+                <TextBlock Grid.Column="2" Text="12 AM" FontSize="13" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
+              </Grid>
+            </StackPanel>
           </StackPanel>
         </DockPanel>
       </Border>

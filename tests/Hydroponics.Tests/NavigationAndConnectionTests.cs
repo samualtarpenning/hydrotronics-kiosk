@@ -33,6 +33,10 @@ public class NavigationAndConnectionTests
         shell.IsControlsSelected = true;
         Assert.IsType<ControlsViewModel>(shell.CurrentPage);
 
+        navigation.Navigate(NavigationKeys.Video);
+        Assert.IsType<VideoViewModel>(shell.CurrentPage);
+        Assert.Equal(NavigationKeys.Video, navigation.CurrentKey);
+
         shell.IsAlarmsSelected = true;
         Assert.IsType<AlarmsViewModel>(shell.CurrentPage);
 
@@ -113,6 +117,7 @@ public class NavigationAndConnectionTests
             new HomeViewModel(),
             new TrendsViewModel(chrome),
             new ControlsViewModel(chrome),
+            TestVideo.Create(chrome),
             new AlarmsViewModel(chrome),
             new SystemViewModel(),
             new ProfileEditorViewModel(),

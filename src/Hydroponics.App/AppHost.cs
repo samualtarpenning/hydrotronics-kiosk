@@ -4,7 +4,9 @@ using Hydroponics.App.Navigation;
 using Hydroponics.App.Screens;
 using Hydroponics.App.Preferences;
 using Hydroponics.App.Threading;
+using Hydroponics.App.Video;
 using Hydroponics.App.ViewModels;
+using Microsoft.Extensions.Options;
 using Hydroponics.Core.Readings;
 using Hydroponics.Core.Time;
 using Microsoft.Extensions.Configuration;
@@ -68,6 +70,15 @@ public static class AppHost
         builder.Services.AddSingleton<HomeViewModel>();
         builder.Services.AddSingleton<TrendsViewModel>();
         builder.Services.AddSingleton<ControlsViewModel>();
+        builder.Services.AddSingleton<IVideoFrameDecoder, AvaloniaJpegDecoder>();
+        builder.Services.AddSingleton<VideoViewModel>(provider => new VideoViewModel(
+            provider.GetRequiredService<TopBarViewModel>(),
+            provider.GetRequiredService<Hydroponics.Core.Api.IHydroponicsApi>(),
+            provider.GetRequiredService<Hydroponics.ApiClient.Camera.ICameraStreamClient>(),
+            provider.GetRequiredService<IUiThread>(),
+            provider.GetRequiredService<IVideoFrameDecoder>(),
+            provider.GetRequiredService<IServerClock>(),
+            provider.GetRequiredService<IOptions<HydroponicsClientOptions>>().Value));
         builder.Services.AddSingleton<AlarmsViewModel>();
         builder.Services.AddSingleton<SystemViewModel>();
         builder.Services.AddSingleton<ProfileEditorViewModel>();
