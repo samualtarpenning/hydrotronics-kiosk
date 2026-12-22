@@ -126,6 +126,7 @@ public partial class ProfileEditorViewModel : ObservableObject
     [RelayCommand] private void NavigateHome() => Navigation?.Navigate(NavigationKeys.Home);
     [RelayCommand] private void NavigateTrends() => Navigation?.Navigate(NavigationKeys.Trends);
     [RelayCommand] private void NavigateControls() => Navigation?.Navigate(NavigationKeys.Controls);
+    [RelayCommand] private void NavigateVideo() => Navigation?.Navigate(NavigationKeys.Video);
     [RelayCommand] private void NavigateAlarms() => Navigation?.Navigate(NavigationKeys.Alarms);
     [RelayCommand] private void NavigateSystem() => Navigation?.Navigate(NavigationKeys.System);
     [RelayCommand] private void Save() => SaveRequested?.Invoke(this, EventArgs.Empty);

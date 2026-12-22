@@ -28,6 +28,7 @@ public partial class TopBarViewModel : ObservableObject
     public bool IsHomeSelected => SelectedKey == NavigationKeys.Home;
     public bool IsTrendsSelected => SelectedKey == NavigationKeys.Trends;
     public bool IsControlsSelected => SelectedKey == NavigationKeys.Controls;
+    public bool IsVideoSelected => SelectedKey == NavigationKeys.Video;
     public bool IsAlarmsSelected => SelectedKey == NavigationKeys.Alarms;
     public bool IsSystemSelected => SelectedKey == NavigationKeys.System;
 
@@ -36,6 +37,7 @@ public partial class TopBarViewModel : ObservableObject
         OnPropertyChanged(nameof(IsHomeSelected));
         OnPropertyChanged(nameof(IsTrendsSelected));
         OnPropertyChanged(nameof(IsControlsSelected));
+        OnPropertyChanged(nameof(IsVideoSelected));
         OnPropertyChanged(nameof(IsAlarmsSelected));
         OnPropertyChanged(nameof(IsSystemSelected));
     }

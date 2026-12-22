@@ -81,7 +81,7 @@ public static class AirQualityReading
         if (history is null)
             return [];
         return history.Points
-            .Select(point => (point.Time, Reading: point.Value ?? point.Average))
+            .Select(point => (point.Time, Reading: PointCounts(point)))
             .Where(item => item.Reading is double value && value is >= 0 and <= 1023)
             .Select(item => new AirSample(item.Time, item.Reading!.Value))
             .OrderBy(sample => sample.Time)
@@ -108,16 +108,26 @@ public static class AirQualityReading
         if (!HasRawValue(metric))
             return Result(AirQualityKind.NoSignal, "No signal", usual, null, null, null, bandLow, bandHigh, spark, false);
 
-        var current = metric!.Value!.Value;
+        var current = CurrentCounts(metric!);
+        var advisory = ReadAdvisory(metric);
+        if (advisory == AirQualityKind.Learning || metric!.BaselineReady == false)
+            return Learning(current, spark, advisory == AirQualityKind.Learning ? "Calibrating" : null);
 
         var explicitKind = ReadComparison(metric);
-        if (metric.BaselineReady == false || explicitKind == AirQualityKind.Learning)
+        if (explicitKind == AirQualityKind.Learning)
             return Learning(current, spark);
 
         if (usual is null)
         {
             usual = Baseline(samples, now);
             assumed = usual is not null;
+        }
+
+        if (advisory is AirQualityKind.Near or AirQualityKind.Above)
+        {
+            var signedAdvisory = Signed(current, usual ?? 0, metric.PercentOfBaseline ?? metric.RelativePercent);
+            var todayAdvisory = usual is > 0 ? TodayPercents(usual.Value, todayMin, todayMax) : null;
+            return Result(advisory.Value, Caption(advisory.Value), usual, current, usual is > 0 ? signedAdvisory : null, todayAdvisory, bandLow, bandHigh, spark, assumed);
         }
 
         if (explicitKind is AirQualityKind.Near or AirQualityKind.Above or AirQualityKind.Below && (usual is null || usual <= 0))
@@ -127,7 +137,7 @@ public static class AirQualityReading
             return Learning(current, spark);
 
         var kind = Classify(current, usual.Value, bandLow, bandHigh);
-        var signed = Signed(current, usual.Value, metric?.RelativePercent);
+        var signed = Signed(current, usual.Value, metric.PercentOfBaseline ?? metric.RelativePercent);
         var today = TodayPercents(usual.Value, todayMin, todayMax);
         return Result(kind, Caption(kind), usual, current, signed, today, bandLow, bandHigh, spark, assumed);
     }
@@ -135,10 +145,16 @@ public static class AirQualityReading
     /// <summary>A displayable count. Installed, usual, comparison, and warm-up are not required.</summary>
     public static bool HasRawValue(DashboardMetricDto? metric)
     {
-        if (metric?.Value is not double value || !double.IsFinite(value) || value is < 0 or > 1023)
+        if (metric is null)
+            return false;
+        var value = CurrentCountsOrNull(metric);
+        if (value is not double counts || !double.IsFinite(counts) || counts is < 0 or > 1023)
             return false;
         return !IsSensorFault(metric) && !IsStale(metric) && !IsOffline(metric);
     }
+
+    /// <summary>Hourly buckets often omit <c>value</c> and send <c>average</c> instead.</summary>
+    public static double? PointCounts(HistoryPointDto point) => point.Value ?? point.Average;
 
     public static string FormatSigned(double percent)
     {
@@ -170,10 +186,10 @@ public static class AirQualityReading
     public static string FormatCounts(double? counts) =>
         counts is null ? "—" : Math.Round(counts.Value).ToString("0", CultureInfo.InvariantCulture) + " counts";
 
-    private static AirQualityAssessment Learning(double? current, double[] spark)
+    private static AirQualityAssessment Learning(double? current, double[] spark, string? caption = null)
     {
         var (low, high) = DefaultBand();
-        return Result(AirQualityKind.Learning, "Learning usual level", null, current, null, null, low, high, spark, false);
+        return Result(AirQualityKind.Learning, caption ?? "Learning usual level", null, current, null, null, low, high, spark, false);
     }
 
     private static (double Low, double High) DefaultBand() =>
@@ -285,9 +301,36 @@ public static class AirQualityReading
 
     private static double? ReadUsual(DashboardMetricDto? metric)
     {
+        if (metric?.Baseline24h is double baseline && double.IsFinite(baseline))
+            return baseline;
         if (metric?.Usual is double usual)
             return usual;
-        return ExtraDouble(metric, "baseline", "usuallevel", "usual_level", "baselinecounts", "baseline_counts");
+        return ExtraDouble(metric, "baseline24h", "baseline", "usuallevel", "usual_level", "baselinecounts", "baseline_counts");
+    }
+
+    private static double CurrentCounts(DashboardMetricDto metric) =>
+        CurrentCountsOrNull(metric) ?? metric.Value ?? 0;
+
+    private static double? CurrentCountsOrNull(DashboardMetricDto metric)
+    {
+        if (metric.SmoothedValue is double smoothed && double.IsFinite(smoothed))
+            return smoothed;
+        var extra = ExtraDouble(metric, "smoothedValue", "smoothed_value");
+        if (extra is double parsed)
+            return parsed;
+        return metric.Value;
+    }
+
+    private static AirQualityKind? ReadAdvisory(DashboardMetricDto? metric)
+    {
+        var text = First(metric?.AdvisoryState, ExtraString(metric, "advisoryState", "advisory_state"));
+        return text?.Trim().ToLowerInvariant().Replace("-", "", StringComparison.Ordinal).Replace("_", "", StringComparison.Ordinal) switch
+        {
+            "calibrating" => AirQualityKind.Learning,
+            "normal" => AirQualityKind.Near,
+            "elevated" => AirQualityKind.Above,
+            _ => null
+        };
     }
 
     private static (double Low, double High) ReadBand(DashboardMetricDto? metric, double? usual)

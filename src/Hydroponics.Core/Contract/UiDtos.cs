@@ -99,6 +99,18 @@ public sealed class DashboardMetricDto
     /// <summary>Optional. False means the usual level is not established yet.</summary>
     public bool? BaselineReady { get; set; }
 
+    /// <summary>Optional 5-minute rolling median in counts. Used when the backend publishes smoothed air quality.</summary>
+    public double? SmoothedValue { get; set; }
+
+    /// <summary>Optional 24-hour median baseline in counts.</summary>
+    public double? Baseline24h { get; set; }
+
+    /// <summary>Optional current level as a percent of <see cref="Baseline24h"/>, where 100 is the usual level.</summary>
+    public double? PercentOfBaseline { get; set; }
+
+    /// <summary>Optional advisory: <c>Calibrating</c>, <c>Normal</c>, or <c>Elevated</c>.</summary>
+    public string? AdvisoryState { get; set; }
+
     /// <summary>Unpublished aliases such as baseline or classification. Known properties still bind on their own.</summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }
@@ -122,7 +134,7 @@ public sealed class ActuatorDto
 {
     public Guid Id { get; set; }
     public Guid DeviceId { get; set; }
-    /// <summary>light, pump, fan, or exhaust.</summary>
+    /// <summary>light (or lights), pump, fan, or exhaust.</summary>
     public string Kind { get; set; } = "";
     public string Name { get; set; } = "";
     public int RelayIndex { get; set; }
@@ -525,4 +537,31 @@ public static class ContractMetrics
     public static bool IsTemperature(string? metric, string? unit) =>
         metric is "temperature" or "solutionTemperature"
         || unit is "C" or "degC";
+}
+
+/// <summary><c>GET /api/camera/config</c>.</summary>
+public sealed class CameraConfigDto
+{
+    public bool Enabled { get; set; }
+    public string? LocalStreamUrl { get; set; }
+    public string? ProxyStreamUrl { get; set; }
+    public List<string> CaptureLocalTimes { get; set; } = [];
+    public DateTimeOffset? LastCapturedAtUtc { get; set; }
+    public int TotalStills { get; set; }
+}
+
+/// <summary>Returned by <c>POST /api/camera/snapshot</c> and SignalR <c>CameraStillCaptured</c>.</summary>
+public sealed class CameraStillDto
+{
+    public long Id { get; set; }
+    public DateTimeOffset CapturedAtUtc { get; set; }
+    public string Slot { get; set; } = "manual";
+    public string? ImageUrl { get; set; }
+    public long SizeBytes { get; set; }
+    public int Width { get; set; }
+    public int Height { get; set; }
+    public double? TempC { get; set; }
+    public double? HumidityPct { get; set; }
+    public double? VpdKpa { get; set; }
+    public double? Ph { get; set; }
 }

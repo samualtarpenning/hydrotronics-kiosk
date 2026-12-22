@@ -285,6 +285,71 @@ public class AirQualityTests
     }
 
     [Fact]
+    public void Hourly_history_keeps_average_when_value_is_missing()
+    {
+        var history = new HistoryResponse
+        {
+            Metric = "airQuality",
+            Points =
+            [
+                new HistoryPointDto { Time = Now.AddHours(-2), Value = null, Average = 388 },
+                new HistoryPointDto { Time = Now.AddHours(-1), Value = null, Average = 401 },
+                new HistoryPointDto { Time = Now, Value = 410, Average = 999 }
+            ]
+        };
+
+        var samples = AirQualityReading.Samples(history);
+        Assert.Equal(3, samples.Count);
+        Assert.Equal(388, samples[0].Counts);
+        Assert.Equal(401, samples[1].Counts);
+        Assert.Equal(410, samples[2].Counts);
+    }
+
+    [Fact]
+    public void Smoothed_backend_fields_drive_status_and_percent_when_present()
+    {
+        var metric = new DashboardMetricDto
+        {
+            Metric = "airQuality",
+            Installed = true,
+            Value = 500,
+            SmoothedValue = 420,
+            Baseline24h = 400,
+            PercentOfBaseline = 105,
+            AdvisoryState = "Normal",
+            Unit = "counts",
+            Status = "ok"
+        };
+        var assessment = AirQualityReading.Assess(metric, [], Now);
+        Assert.Equal(AirQualityKind.Near, assessment.Kind);
+        Assert.Equal("Near usual", assessment.Caption);
+        Assert.Equal(420, assessment.CurrentCounts);
+        Assert.Equal(400, assessment.UsualCounts);
+        Assert.Equal("+5 %", AirQualityReading.FormatSigned(assessment.SignedPercent!.Value));
+
+        metric.AdvisoryState = "Elevated";
+        metric.PercentOfBaseline = 118;
+        var elevated = AirQualityReading.Assess(metric, [], Now);
+        Assert.Equal(AirQualityKind.Above, elevated.Kind);
+        Assert.Equal("Above usual", elevated.Caption);
+        Assert.Equal("+18 %", AirQualityReading.FormatSigned(elevated.SignedPercent!.Value));
+
+        metric.AdvisoryState = "Calibrating";
+        var calibrating = AirQualityReading.Assess(metric, [], Now);
+        Assert.Equal(AirQualityKind.Learning, calibrating.Kind);
+        Assert.Equal("Calibrating", calibrating.Caption);
+
+        metric.AdvisoryState = null;
+        metric.SmoothedValue = null;
+        metric.Baseline24h = null;
+        metric.PercentOfBaseline = null;
+        metric.Value = 402;
+        var fallback = AirQualityReading.Assess(metric, Hourly(390, 24), Now);
+        Assert.Equal(AirQualityKind.Near, fallback.Kind);
+        Assert.True(fallback.UsualIsAssumed);
+    }
+
+    [Fact]
     public async Task History_accepts_the_aqi_metric_alias()
     {
         Assert.True(AirQualityReading.IsName("aqi"));

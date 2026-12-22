@@ -163,6 +163,7 @@ public partial class HomeViewModel : ObservableObject
 
     [RelayCommand] private void NavigateTrends() => Navigation?.Navigate(NavigationKeys.Trends);
     [RelayCommand] private void NavigateControls() => Navigation?.Navigate(NavigationKeys.Controls);
+    [RelayCommand] private void NavigateVideo() => Navigation?.Navigate(NavigationKeys.Video);
     [RelayCommand] private void NavigateAlarms() => Navigation?.Navigate(NavigationKeys.Alarms);
     [RelayCommand] private void OpenTrends(string? metric) => Navigation?.Navigate(NavigationKeys.Trends, metric);
     [RelayCommand] private void OpenStageProfiles() => Navigation?.Navigate(NavigationKeys.Profiles);

@@ -148,6 +148,7 @@ public class SessionRefreshTests
                 home,
                 trends,
                 new ControlsViewModel(chrome),
+                TestVideo.Create(chrome),
                 new AlarmsViewModel(chrome),
                 new SystemViewModel(),
                 new ProfileEditorViewModel(),

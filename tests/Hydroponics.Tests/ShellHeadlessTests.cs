@@ -47,6 +47,7 @@ public class ShellHeadlessTests
         Assert.Contains("Home", labels);
         Assert.Contains("Trends", labels);
         Assert.Contains("Controls", labels);
+        Assert.Contains("Video", labels);
         Assert.Contains("Alarms", labels);
         Assert.Contains("System", labels);
         Assert.Contains("Not installed", labels);
@@ -61,6 +62,7 @@ public class ShellHeadlessTests
         Dispatcher.UIThread.RunJobs();
         SavePng(window.CaptureRenderedFrame()!, "trends-800x480.png");
         await Capture(window, navigation, session, "controls", "controls-800x480.png");
+        await Capture(window, navigation, session, "video", "video-800x480.png");
         await session.UseScenarioAsync("startup");
         Dispatcher.UIThread.RunJobs();
         SavePng(window.CaptureRenderedFrame()!, "controls-startup-800x480.png");
@@ -89,6 +91,17 @@ public class ShellHeadlessTests
     {
         navigation.Navigate(key);
         await session.LoadAsync();
+        if (key == "video")
+        {
+            var video = AppHost.Instance!.Services.GetRequiredService<VideoViewModel>();
+            var deadline = DateTime.UtcNow.AddSeconds(2);
+            while (DateTime.UtcNow < deadline && video.ViewportState != VideoViewportState.Live)
+            {
+                Dispatcher.UIThread.RunJobs();
+                Thread.Sleep(20);
+            }
+        }
+
         Dispatcher.UIThread.RunJobs();
         SavePng(window.CaptureRenderedFrame()!, file);
     }

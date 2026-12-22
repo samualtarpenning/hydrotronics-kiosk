@@ -1,4 +1,5 @@
 using System.Globalization;
+using Hydroponics.ApiClient.Camera;
 using Hydroponics.Core.Actuation;
 using Hydroponics.Core.Alarms;
 using Hydroponics.Core.Api;
@@ -632,6 +633,35 @@ public sealed class MockHydroponicsApi : IHydroponicsApi
         status.Time = time;
         status.ClockSynced = time.NtpEnabled && time.NtpSynced;
         return Task.FromResult(status);
+    }
+
+    public Task<CameraConfigDto> GetCameraConfigAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(new CameraConfigDto
+        {
+            Enabled = true,
+            LocalStreamUrl = null,
+            ProxyStreamUrl = "/api/camera/stream",
+            CaptureLocalTimes = ["06:00", "18:00"],
+            LastCapturedAtUtc = _clock.UtcNow.AddHours(-6),
+            TotalStills = 0
+        });
+    }
+
+    public Task<CameraStillDto> CaptureCameraSnapshotAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(new CameraStillDto
+        {
+            Id = _clock.UtcNow.ToUnixTimeSeconds(),
+            CapturedAtUtc = _clock.UtcNow,
+            Slot = "manual",
+            ImageUrl = "/api/camera/stills/0/image",
+            SizeBytes = MockCameraStreamClient.TinyJpeg.Length,
+            Width = 1,
+            Height = 1
+        });
     }
 
     public Task<SystemTimeDto> GetSystemTimeAsync(CancellationToken cancellationToken)

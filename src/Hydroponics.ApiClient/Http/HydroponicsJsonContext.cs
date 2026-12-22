@@ -86,6 +86,8 @@ public sealed class CamelCaseEnumConverter<TEnum> : JsonStringEnumConverter<TEnu
 [JsonSerializable(typeof(CycleCommand))]
 [JsonSerializable(typeof(ExtendTimerCommand))]
 [JsonSerializable(typeof(SetActiveStageCommand))]
+[JsonSerializable(typeof(CameraConfigDto))]
+[JsonSerializable(typeof(CameraStillDto))]
 public partial class HydroponicsJsonContext : JsonSerializerContext
 {
 }

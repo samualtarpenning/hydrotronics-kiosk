@@ -32,6 +32,9 @@ public static class ApiRoutes
     public const string SystemStatus = "api/system/status";
     public const string SystemTime = "api/system/time";
     public const string AcknowledgeAllAlerts = "api/alerts/acknowledge-all";
+    public const string CameraConfig = "api/camera/config";
+    public const string CameraStream = "api/camera/stream";
+    public const string CameraSnapshot = "api/camera/snapshot";
 
     public static string ActuatorCommands(string actuator) => $"api/actuators/{actuator}/commands";
 

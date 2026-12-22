@@ -168,6 +168,17 @@ public sealed class HttpHydroponicsApi : IHydroponicsApi
             HydroponicsJsonContext.Default.SystemTimeDto,
             cancellationToken);
 
+    public Task<CameraConfigDto> GetCameraConfigAsync(CancellationToken cancellationToken) =>
+        GetAsync(ApiRoutes.CameraConfig, HydroponicsJsonContext.Default.CameraConfigDto, cancellationToken);
+
+    public Task<CameraStillDto> CaptureCameraSnapshotAsync(CancellationToken cancellationToken) =>
+        PostAsync<object, CameraStillDto>(
+            ApiRoutes.CameraSnapshot,
+            null,
+            null,
+            HydroponicsJsonContext.Default.CameraStillDto,
+            cancellationToken);
+
     public async Task<CurrentReadings> GetCurrentReadingsAsync(CancellationToken cancellationToken)
     {
         using var response = await _http.GetAsync(ApiRoutes.CurrentReadings, cancellationToken).ConfigureAwait(false);

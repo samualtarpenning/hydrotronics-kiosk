@@ -18,6 +18,7 @@ public partial class ShellViewModel : ViewModelBase
     private readonly SystemViewModel _system;
     private readonly ProfileEditorViewModel _profiles;
     private readonly TopBarViewModel _chrome;
+    private readonly VideoViewModel? _video;
     private readonly IServerClock _clock;
     private LiveConnectionState _connectionState;
 
@@ -42,7 +43,8 @@ public partial class ShellViewModel : ViewModelBase
         SystemViewModel system,
         ProfileEditorViewModel profiles,
         TopBarViewModel chrome,
-        IServerClock? clock = null)
+        IServerClock? clock = null,
+        VideoViewModel? video = null)
     {
         _navigation = navigation;
         _ui = ui;
@@ -50,6 +52,7 @@ public partial class ShellViewModel : ViewModelBase
         _system = system;
         _profiles = profiles;
         _chrome = chrome;
+        _video = video;
         _clock = clock ?? new ServerClock();
         _currentPage = navigation.CurrentPage;
         _temperatureUnitLabel = TemperatureConverter.Symbol(units.TemperatureUnit);
@@ -103,6 +106,7 @@ public partial class ShellViewModel : ViewModelBase
         _profiles.ClockText = text;
         _chrome.ClockText = text;
         _system.RefreshDisplayedTime();
+        _video?.Tick();
     }
 
     private void SyncNavigation()

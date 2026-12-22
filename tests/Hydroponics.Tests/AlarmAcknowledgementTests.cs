@@ -108,6 +108,7 @@ public class AlarmAcknowledgementTests
                 home,
                 trends,
                 new ControlsViewModel(chrome),
+                TestVideo.Create(chrome),
                 alarms,
                 new SystemViewModel(),
                 new ProfileEditorViewModel(),

@@ -1,3 +1,4 @@
+using Hydroponics.ApiClient.Camera;
 using Hydroponics.ApiClient.Http;
 using Hydroponics.ApiClient.Mock;
 using Hydroponics.ApiClient.SignalR;
@@ -24,6 +25,7 @@ public static class HydroponicsClientServiceCollectionExtensions
             services.AddSingleton<MockHydroponicsApi>();
             services.AddSingleton<IHydroponicsApi>(provider => provider.GetRequiredService<MockHydroponicsApi>());
             services.AddSingleton<ILiveConnection, MockLiveConnection>();
+            services.AddSingleton<ICameraStreamClient, MockCameraStreamClient>();
             return services;
         }
 
@@ -47,6 +49,7 @@ public static class HydroponicsClientServiceCollectionExtensions
             });
 
         services.AddSingleton<ILiveConnection, SignalRLiveConnection>();
+        services.AddSingleton<ICameraStreamClient, HttpCameraStreamClient>();
         return services;
     }
 

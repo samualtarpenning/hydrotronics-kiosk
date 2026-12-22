@@ -13,7 +13,7 @@
           <TextBlock Classes="num" Text="{Binding ClockText}" FontSize="16" FontWeight="SemiBold"
                      Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
         </Border>
-        <UniformGrid Columns="5">
+        <UniformGrid Columns="6">
           <RadioButton Classes="topTab" GroupName="mainNav" IsChecked="True" AutomationProperties.Name="Home">
             <StackPanel Spacing="2" HorizontalAlignment="Center">
               <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Home}" />
@@ -30,6 +30,12 @@
             <StackPanel Spacing="2" HorizontalAlignment="Center">
               <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Controls}" />
               <TextBlock Text="Controls" FontSize="14" HorizontalAlignment="Center" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Classes="topTab" GroupName="mainNav" Command="{Binding NavigateVideoCommand}" AutomationProperties.Name="Video">
+            <StackPanel Spacing="2" HorizontalAlignment="Center">
+              <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Video}" />
+              <TextBlock Text="Video" FontSize="14" HorizontalAlignment="Center" />
             </StackPanel>
           </RadioButton>
           <RadioButton Classes="topTab" GroupName="mainNav" Command="{Binding NavigateAlarmsCommand}" AutomationProperties.Name="Alarms">
