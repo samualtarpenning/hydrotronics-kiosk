@@ -45,6 +45,26 @@ public static class SystemFormat
 
     public static string Dbm(int? dbm) => dbm is null ? None : dbm.Value.ToString(CultureInfo.InvariantCulture).Replace("-", "−") + " dBm";
     public static double? ToF(double? c) => c is null ? null : c.Value * 9 / 5 + 32;
+
+    /// <summary>
+    /// Backend semantic version for the UI. Strips <c>+sha</c> build metadata, trims whitespace,
+    /// and keeps a single leading <c>v</c>. Null or blank becomes <see cref="None"/>.
+    /// </summary>
+    public static string ServerVersion(string? version)
+    {
+        if (string.IsNullOrWhiteSpace(version))
+            return None;
+
+        var text = version.Trim();
+        var plus = text.IndexOf('+', StringComparison.Ordinal);
+        if (plus >= 0)
+            text = text[..plus].Trim();
+        if (text.Length == 0)
+            return None;
+
+        text = text.TrimStart('v', 'V');
+        return text.Length == 0 ? None : "v" + text;
+    }
 }
 
 public partial class SystemNodeViewModel : ObservableObject
@@ -213,6 +233,10 @@ public partial class SystemViewModel : ObservableObject
         IsSignalConnected = state == LiveConnectionState.Connected;
         IsSignalBusy = state is LiveConnectionState.Connecting or LiveConnectionState.Reconnecting;
         IsSignalOffline = state == LiveConnectionState.Disconnected;
+
+        var online = SystemTiles.SelectMany(tile => tile.Rows).FirstOrDefault(row => row.IsServerStatus);
+        if (online is not null)
+            online.IsServerOnline = IsSignalConnected && online.Value == "Online";
     }
 
     /// <summary>Maps a status payload to display text. nowUtc is the UI clock; lastUpdateUtc is when the payload arrived.</summary>
@@ -234,7 +258,7 @@ public partial class SystemViewModel : ObservableObject
             if (dto is null) return;
         }
 
-        VersionText = string.IsNullOrWhiteSpace(dto.ServerVersion) ? SystemFormat.None : dto.ServerVersion.TrimStart('v', 'V');
+        ApplyServerVersion(dto.ServerVersion);
         if (link == SystemLinkState.Live)
             UpdatedText = "Updated " + SystemFormat.Age(lastUpdateUtc, nowUtc);
         else if (link == SystemLinkState.Stale)
@@ -543,6 +567,29 @@ public partial class SystemViewModel : ObservableObject
                 DetailText = s.LastError is not null ? "Error: " + s.LastError : "Last run " + SystemFormat.Age(s.LastRunUtc, nowUtc),
             });
         }
+    }
+
+    /// <summary>
+    /// Shows <paramref name="version"/> on the System tile and in the detail rows.
+    /// Blank values are ignored so a dashboard seed stays up until a payload carries a version.
+    /// </summary>
+    public void ApplyServerVersion(string? version)
+    {
+        if (string.IsNullOrWhiteSpace(version))
+            return;
+
+        var formatted = SystemFormat.ServerVersion(version);
+        if (formatted == SystemFormat.None)
+            return;
+
+        VersionText = formatted;
+        var detail = DetailRows.FirstOrDefault(row => row.Label == "Network version");
+        if (detail is not null)
+            detail.Value = formatted;
+        var systemTile = SystemTiles.FirstOrDefault(tile => tile.Title == "SYSTEM:");
+        var versionRow = systemTile?.Rows.FirstOrDefault(row => row.Label == "Version");
+        if (versionRow is not null)
+            versionRow.Value = formatted;
     }
 
     public void SetRecentAlertHistory(IEnumerable<AlarmRowViewModel> alerts)

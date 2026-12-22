@@ -381,7 +381,7 @@ public class ContractScreenTests
         Assert.Equal("29 %", system.SumMemory);
         Assert.Equal("2 MB", system.SumDatabase);
         Assert.Equal("192.168.1.50", system.NetworkIpText.Replace("IP ", "", StringComparison.Ordinal));
-        Assert.Equal("1.0.0", system.VersionText);
+        Assert.Equal("v4.0.0", system.VersionText);
         Assert.Equal("2 active", system.AlertCountText);
 
         status.HostMetricsCollectedUtc = now.AddMinutes(-1).UtcDateTime;
@@ -427,7 +427,7 @@ public class ContractScreenTests
         Assert.Contains(networkServerTile.Rows, row => row.Label == "Started" && !row.Value.Contains("raspberrypi", StringComparison.Ordinal));
         Assert.DoesNotContain(networkServerTile.Rows, row => row.Label is "Version" or "Clock" or "Services");
         var systemTile = Assert.Single(system.SystemTiles, tile => tile.Title == "SYSTEM:");
-        Assert.Contains(systemTile.Rows, row => row.Label == "Version" && row.Value == "1.0.0");
+        Assert.Contains(systemTile.Rows, row => row.Label == "Version" && row.Value == "v4.0.0");
         Assert.DoesNotContain(systemTile.Rows, row => row.Label == "Devices");
         var databaseHistory = Enumerable.Range(1, 12).Select(index => new AlertDto
         {

@@ -64,6 +64,9 @@ public static class ScreenMapper
         chrome.HasAlarms = crop > 0;
         alarms.ActiveCount = crop;
 
+        if (!string.IsNullOrWhiteSpace(dash.ServerVersion))
+            system.ApplyServerVersion(dash.ServerVersion);
+
         home.StageText = "Fruiting";
         home.DayNightText = dash.DayPhase == "night" ? "Night" : "Day";
         home.OverallStatusText = dash.OverallStatusText ?? "";

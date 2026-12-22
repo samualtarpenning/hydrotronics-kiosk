@@ -12,6 +12,12 @@ public sealed class DashboardResponse
 
     /// <summary>Server clock. Null when the backend is older than the v1.1.0 time contract.</summary>
     public SystemTimeDto? Time { get; set; }
+
+    /// <summary>
+    /// Backend semantic version from <c>GET /api/dashboard</c>, such as <c>v4.0.0</c> or <c>4.0.0+abc1234</c>.
+    /// Absent on older backends. The screen shows it before the first <c>SystemStatusUpdated</c>.
+    /// </summary>
+    public string? ServerVersion { get; set; }
     public string? ActiveStage { get; set; }
     public string? DayPhase { get; set; }
     public string? TargetStage { get; set; }

@@ -126,8 +126,9 @@
                      Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
         </Border>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="12,0,4,0">
-          <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Warning}" IsVisible="{Binding IsSignalBusy}" />
-          <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Critical}" IsVisible="{Binding IsSignalOffline}" />
+          <Ellipse Width="9" Height="9" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding IsSignalConnected}" />
+          <Ellipse Width="9" Height="9" Fill="{StaticResource Brush.Status.Warning}" IsVisible="{Binding IsSignalBusy}" />
+          <Ellipse Width="9" Height="9" Fill="{StaticResource Brush.Status.Critical}" IsVisible="{Binding IsSignalOffline}" />
         </StackPanel>
 
         <UniformGrid Columns="6">
@@ -183,54 +184,60 @@
     </Border>
 
     <Panel>
-      <Grid Margin="10,6" RowDefinitions="*,*,*">
-        <ItemsControl Grid.Row="0" Grid.RowSpan="3" ItemsSource="{Binding SystemTiles}">
+      <Grid Margin="8,6,8,4">
+        <ItemsControl ItemsSource="{Binding SystemTiles}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate><UniformGrid Columns="3" Rows="2" /></ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:SystemTileViewModel">
-              <Border Classes="sysStat" Margin="0,0,8,8" Padding="10,8" ClipToBounds="True">
+              <Border Classes="sysStat" Margin="4" Padding="8,6" ClipToBounds="True">
                 <DockPanel>
-                  <TextBlock DockPanel.Dock="Top" Text="{Binding Title}" FontSize="17" FontWeight="Bold"
-                             Foreground="{StaticResource Brush.Accent}" Margin="0,0,0,6" TextTrimming="CharacterEllipsis" />
-                  <ItemsControl ItemsSource="{Binding Rows}" IsVisible="{Binding !IsAlertHistory}">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="vm:SystemDetailRowViewModel">
-                        <Grid ColumnDefinitions="Auto,*,Auto" MinHeight="20" ColumnSpacing="6">
-                          <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12" FontWeight="Medium"
-                                     Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Top" />
-                          <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" FontWeight="SemiBold"
-                                     Foreground="{StaticResource Brush.Text.Primary}" TextWrapping="Wrap"
-                                     VerticalAlignment="Top" />
-                          <Button Grid.Column="2" Command="{Binding ActionCommand}" IsVisible="False"
-                                  Width="28" Height="28" MinWidth="28" MinHeight="28" Padding="4"
-                                  Background="{StaticResource Brush.Bg.SurfaceElevated}" Foreground="{StaticResource Brush.Accent}"
-                                  BorderBrush="{StaticResource Brush.Accent}" BorderThickness="1" CornerRadius="6"
-                                  AutomationProperties.Name="Edit system time">
-                            <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource Icon.Basis.Ej}" Fill="{StaticResource Brush.Accent}" />
-                          </Button>
-                          <Ellipse Grid.Column="2" Width="9" Height="9" Margin="0,4,0,0"
-                                   Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding IsServerOnline}" />
-                        </Grid>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                  <ItemsControl ItemsSource="{Binding AlertHistory}" IsVisible="{Binding IsAlertHistory}">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="vm:AlarmRowViewModel">
-                        <Grid ColumnDefinitions="*,Auto" MinHeight="16" ColumnSpacing="5">
-                          <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Medium"
-                                     Foreground="{StaticResource Brush.Text.Primary}" TextTrimming="CharacterEllipsis"
-                                     VerticalAlignment="Center" />
-                          <TextBlock Grid.Column="1" Text="{Binding DateTimeText}" FontSize="12"
-                                     Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
-                        </Grid>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                  <TextBlock Text="No alert history" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}"
-                             IsVisible="{Binding ShowNoAlertHistory}" />
+                  <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Brush.Border.Subtle}" BorderThickness="0,0,0,1" Margin="0,0,0,4" Padding="0,0,0,3">
+                    <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Bold" LetterSpacing="0.4"
+                               Foreground="{StaticResource Brush.Accent}" TextTrimming="CharacterEllipsis" />
+                  </Border>
+                  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                      <ItemsControl ItemsSource="{Binding Rows}" IsVisible="{Binding !IsAlertHistory}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:SystemDetailRowViewModel">
+                            <Grid ColumnDefinitions="Auto,*,Auto" MinHeight="18" ColumnSpacing="8">
+                              <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12" FontWeight="Medium"
+                                         Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13" FontWeight="SemiBold"
+                                         Foreground="{StaticResource Brush.Text.Primary}" TextWrapping="Wrap"
+                                         VerticalAlignment="Center" />
+                              <Button Grid.Column="2" Command="{Binding ActionCommand}" IsVisible="False"
+                                      Width="26" Height="26" MinWidth="26" MinHeight="26" Padding="3"
+                                      Background="{StaticResource Brush.Bg.SurfaceElevated}" Foreground="{StaticResource Brush.Accent}"
+                                      BorderBrush="{StaticResource Brush.Accent}" BorderThickness="1" CornerRadius="6"
+                                      AutomationProperties.Name="Edit system time">
+                                <Path Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.Basis.Ej}" Fill="{StaticResource Brush.Accent}" />
+                              </Button>
+                              <Ellipse Grid.Column="2" Width="9" Height="9" VerticalAlignment="Center"
+                                       Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding IsServerOnline}" />
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <ItemsControl ItemsSource="{Binding AlertHistory}" IsVisible="{Binding IsAlertHistory}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:AlarmRowViewModel">
+                            <Grid ColumnDefinitions="*,Auto" MinHeight="17" ColumnSpacing="8" Margin="0,1">
+                              <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Medium"
+                                         Foreground="{StaticResource Brush.Text.Primary}" TextTrimming="CharacterEllipsis"
+                                         VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Classes="num" Text="{Binding DateTimeText}" FontSize="12"
+                                         Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <TextBlock Text="No alert history" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}"
+                                 Margin="0,4,0,0" IsVisible="{Binding ShowNoAlertHistory}" />
+                    </StackPanel>
+                  </ScrollViewer>
                 </DockPanel>
               </Border>
             </DataTemplate>
