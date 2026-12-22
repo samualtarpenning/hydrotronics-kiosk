@@ -71,24 +71,6 @@
           <TextBlock Grid.Column="2" Classes="bannerDetail" Text="{Binding StartupDetail}" Margin="16,0,0,0" />
         </Grid>
       </Button>
-      <Button DockPanel.Dock="Top" Classes="alarmBanner" Classes.warning="{Binding BannerIsWarning}" Classes.critical="{Binding BannerIsCritical}"
-              Classes.offline="{Binding BannerIsFault}" Classes.maintenance="{Binding BannerIsMaintenance}"
-              IsVisible="{Binding ShowAlarmBanner}" Margin="0,0,0,12" Command="{Binding NavigateAlarmsCommand}"
-              AutomationProperties.Name="Active alarms, open alarm list">
-        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
-          <Path Grid.Column="0" Classes="statusIcon warning" Data="{StaticResource Icon.Status.Warning}" Width="18" Height="18" Margin="0,0,10,0" IsVisible="{Binding BannerIsWarning}" />
-          <Path Grid.Column="0" Classes="statusIcon critical" Data="{StaticResource Icon.Status.Critical}" Width="18" Height="18" Margin="0,0,10,0" IsVisible="{Binding BannerIsCritical}" />
-          <Path Grid.Column="0" Classes="statusIcon offline" Data="{StaticResource Icon.Status.Offline}" Width="18" Height="18" Margin="0,0,10,0" IsVisible="{Binding BannerIsFault}" />
-          <Path Grid.Column="0" Data="{StaticResource Icon.Maintenance}" Width="18" Height="18" Stretch="Uniform" Fill="{StaticResource Brush.Accent}" Margin="0,0,10,0" IsVisible="{Binding BannerIsMaintenance}" />
-          <TextBlock Grid.Column="1" Classes="bannerTitle" Text="{Binding BannerTitle}" VerticalAlignment="Center" />
-          <TextBlock Grid.Column="2" Classes="bannerDetail" Text="{Binding BannerDetail}" Margin="16,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-          <Border Grid.Column="3" Classes="moreBadge" IsVisible="{Binding HasMoreAlarms}" Margin="0,0,12,0" VerticalAlignment="Center">
-            <TextBlock Text="{Binding MoreAlarmsText}" FontSize="14" FontWeight="SemiBold" />
-          </Border>
-          <Path Grid.Column="4" Data="{StaticResource Icon.ChevronRight}" Width="18" Height="18" Stretch="Uniform" Fill="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
-        </Grid>
-      </Button>
-
       <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,*,*,*" ColumnSpacing="12" Height="60" Margin="0,12,0,0">
         <Button Classes="deviceChip" Command="{Binding NavigateControlsCommand}" AutomationProperties.Name="Lights, open controls">
           <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,Auto">
@@ -211,7 +193,7 @@
         <Button Classes="metricTile" Classes.ok="{Binding Temperature.ShowOk}" Classes.warning="{Binding Temperature.ShowWarning}"
                 Classes.critical="{Binding Temperature.ShowCritical}" Command="{Binding OpenTrendsCommand}" CommandParameter="Temperature"
                 AutomationProperties.Name="Air temp, open trends">
-          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
             <Grid ColumnDefinitions="*,Auto">
               <TextBlock Text="Air temp" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -234,11 +216,14 @@
               <TextBlock Text="14 days" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" />
               <TextBlock Text="Today" FontSize="13" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
             </Grid>
+            <ctl:HomeTrendChart Grid.Row="5" Height="58" Margin="0,5,0,0" Values="{Binding Temperature.HistoryValues}"
+                                AxisMin="{Binding Temperature.HistoryAxisMin}" AxisMax="{Binding Temperature.HistoryAxisMax}"
+                                LineBrush="{StaticResource Brush.Chart.Temperature}" />
           </Grid>
         </Button>
         <Button Grid.Column="1" Classes="metricTile" Classes.warning="{Binding Humidity.ShowWarning}" Classes.critical="{Binding Humidity.ShowCritical}" Classes.ok="{Binding Humidity.ShowOk}"
                 Command="{Binding OpenTrendsCommand}" CommandParameter="Humidity" AutomationProperties.Name="Humidity, open trends">
-          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
             <Grid ColumnDefinitions="*,Auto">
               <TextBlock Text="Humidity" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -261,11 +246,14 @@
               <TextBlock Text="14 days" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" />
               <TextBlock Text="Today" FontSize="13" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
             </Grid>
+            <ctl:HomeTrendChart Grid.Row="5" Height="58" Margin="0,5,0,0" Values="{Binding Humidity.HistoryValues}"
+                                AxisMin="{Binding Humidity.HistoryAxisMin}" AxisMax="{Binding Humidity.HistoryAxisMax}"
+                                LineBrush="{StaticResource Brush.Chart.Humidity}" />
           </Grid>
         </Button>
         <Button Grid.Column="2" Classes="metricTile" Classes.ok="{Binding Vpd.ShowOk}" Classes.warning="{Binding Vpd.ShowWarning}" Classes.critical="{Binding Vpd.ShowCritical}"
                 Command="{Binding OpenTrendsCommand}" CommandParameter="Vpd" AutomationProperties.Name="VPD, open trends">
-          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
             <Grid ColumnDefinitions="*,Auto">
               <TextBlock Text="VPD" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -286,11 +274,14 @@
               <TextBlock Text="14 days" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" />
               <TextBlock Text="Today" FontSize="13" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
             </Grid>
+            <ctl:HomeTrendChart Grid.Row="5" Height="58" Margin="0,5,0,0" Values="{Binding Vpd.HistoryValues}"
+                                AxisMin="{Binding Vpd.HistoryAxisMin}" AxisMax="{Binding Vpd.HistoryAxisMax}"
+                                LineBrush="{StaticResource Brush.Chart.Vpd}" />
           </Grid>
         </Button>
         <Button Grid.Column="3" Classes="metricTile" Classes.ok="{Binding Ph.ShowOk}" Classes.warning="{Binding Ph.ShowWarning}" Classes.critical="{Binding Ph.ShowCritical}"
                 Command="{Binding OpenTrendsCommand}" CommandParameter="Ph" AutomationProperties.Name="pH, open trends">
-          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
             <Grid ColumnDefinitions="*,Auto">
               <TextBlock Text="pH" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -311,6 +302,9 @@
               <TextBlock Text="14 days" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}" />
               <TextBlock Text="Today" FontSize="13" HorizontalAlignment="Right" Foreground="{StaticResource Brush.Text.Tertiary}" />
             </Grid>
+            <ctl:HomeTrendChart Grid.Row="5" Height="58" Margin="0,5,0,0" Values="{Binding Ph.HistoryValues}"
+                                AxisMin="{Binding Ph.HistoryAxisMin}" AxisMax="{Binding Ph.HistoryAxisMax}"
+                                LineBrush="{StaticResource Brush.Chart.Ph}" />
           </Grid>
         </Button>
       </Grid>

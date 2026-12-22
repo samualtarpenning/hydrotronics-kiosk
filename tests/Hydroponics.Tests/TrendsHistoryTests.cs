@@ -203,6 +203,8 @@ public class TrendsHistoryTests
         var trends = new TrendsViewModel(new TopBarViewModel());
         ScreenMapper.ApplyHistory(empty, trends);
         Assert.Empty(trends.Plot.Values);
+        Assert.Equal("Not enough history yet", trends.EmptyText);
+        Assert.True(trends.ShowHistoryMessage);
         Assert.True(trends.Plot.HasDayBand);
         Assert.True(trends.Plot.HasNightBand);
         Assert.Single(trends.Plot.Nights);

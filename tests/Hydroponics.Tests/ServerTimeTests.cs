@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -369,8 +370,7 @@ public class ServerTimeTests
         await session.LoadAsync();
         Assert.Equal("America/Chicago", clock.TimeZoneId);
         Assert.Equal("ntp", clock.TimeSource);
-        Assert.Contains("Central Time", system.SystemTimeSummary, StringComparison.Ordinal);
-        Assert.Contains("NTP", system.SystemTimeSummary, StringComparison.Ordinal);
+        Assert.Equal(clock.DisplayNow.ToString("h:mm tt", CultureInfo.InvariantCulture), system.SystemTimeSummary);
         await session.DisposeAsync();
     }
 
@@ -395,7 +395,6 @@ public class ServerTimeTests
         var clock = new ServerClock();
         clock.Sync(await api.GetSystemTimeAsync(CancellationToken.None));
         var vm = new SystemViewModel(clock, api);
-        vm.IsDetailsOpen = true;
         var status = await api.GetSystemStatusAsync(CancellationToken.None);
         vm.Apply(status, SystemLinkState.Live, clock.UtcNow.UtcDateTime, clock.UtcNow.UtcDateTime);
 
@@ -411,14 +410,12 @@ public class ServerTimeTests
         Dispatcher.UIThread.RunJobs();
 
         var editor = view.FindControl<Border>("TimeEditor");
-        var row = view.FindControl<Button>("SystemTimeButton");
-        var edit = view.FindControl<Button>("EditTimeButton");
         Assert.NotNull(editor);
-        Assert.NotNull(row);
-        Assert.NotNull(edit);
         Assert.False(editor!.IsVisible);
-        Assert.True(row!.Bounds.Height >= 44 || row.MinHeight >= 44);
-        Assert.Contains("NTP", vm.SystemTimeSummary, StringComparison.Ordinal);
+        var networkTile = Assert.Single(vm.SystemTiles, tile => tile.Title == "NETWORK / SERVER:");
+        var systemTimeRow = Assert.Single(networkTile.Rows, item => item.Label == "System time");
+        Assert.Equal(vm.SystemTimeSummary, systemTimeRow.Value);
+        Assert.Equal("12:00 PM", vm.SystemTimeSummary);
         Assert.Contains(vm.DetailRows, item => item.Label == "Clock (NTP)" && item.Value == "Synced");
 
         vm.OpenTimeEditorCommand.Execute(null);
@@ -464,7 +461,7 @@ public class ServerTimeTests
         Assert.False(updated.NtpEnabled);
         Assert.Equal("manual", updated.TimeSource);
         Assert.Equal("manual", clock.TimeSource);
-        Assert.Contains("Manual", vm.SystemTimeSummary, StringComparison.Ordinal);
+        Assert.Equal(clock.DisplayNow.ToString("h:mm tt", CultureInfo.InvariantCulture), vm.SystemTimeSummary);
 
         var rejected = Client(_ => new HttpResponseMessage(HttpStatusCode.BadRequest)
         {

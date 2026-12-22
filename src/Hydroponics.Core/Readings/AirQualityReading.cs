@@ -49,8 +49,7 @@ public static class AirQualityReading
     public const string MetricName = "airQuality";
 
     /// <summary>
-    /// Assumption until the backend sends a near-band: a reading within 10% of the usual count is "Near usual".
-    /// The design renders use this width as example data, not an agreed threshold.
+    /// Assumption until the backend sends a wider near-band: a reading within 20% of the usual count is "Near usual".
     /// </summary>
     public const double DefaultNearFraction = AirQualityRules.DefaultNearFraction;
 
@@ -127,9 +126,7 @@ public static class AirQualityReading
         if (usual is null || usual <= 0)
             return Learning(current, spark);
 
-        var kind = explicitKind is AirQualityKind.Near or AirQualityKind.Above or AirQualityKind.Below
-            ? explicitKind.Value
-            : Classify(current, usual.Value, bandLow, bandHigh);
+        var kind = Classify(current, usual.Value, bandLow, bandHigh);
         var signed = Signed(current, usual.Value, metric?.RelativePercent);
         var today = TodayPercents(usual.Value, todayMin, todayMax);
         return Result(kind, Caption(kind), usual, current, signed, today, bandLow, bandHigh, spark, assumed);
@@ -297,12 +294,15 @@ public static class AirQualityReading
     {
         var low = metric?.UsualLow ?? ExtraDouble(metric, "nearlow", "near_low", "bandlow", "band_low");
         var high = metric?.UsualHigh ?? ExtraDouble(metric, "nearhigh", "near_high", "bandhigh", "band_high");
+        var defaultBand = DefaultBand();
         if (low is null || high is null || high <= low)
-            return DefaultBand();
+            return defaultBand;
 
-        if (usual is > 0 && low > 200)
-            return (low.Value / usual.Value * 100, high.Value / usual.Value * 100);
-        return (low.Value, high.Value);
+        var band = usual is > 0 && low > 200
+            ? (Low: low.Value / usual.Value * 100, High: high.Value / usual.Value * 100)
+            : (Low: low.Value, High: high.Value);
+
+        return (Math.Min(defaultBand.Low, band.Low), Math.Max(defaultBand.High, band.High));
     }
 
     private static double? Baseline(IReadOnlyList<AirSample> samples, DateTimeOffset now)

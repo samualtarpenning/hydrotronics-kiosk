@@ -12,6 +12,7 @@ public partial class AlarmRowViewModel : ObservableObject
     public string Title { get; init; } = "";
     public string Detail { get; init; } = "";
     public string TimeText { get; init; } = "";
+    public string DateTimeText { get; init; } = "";
     public string ValueText { get; init; } = "—";
     public string BoundText { get; init; } = "—";
     public string StartedText { get; init; } = "—";

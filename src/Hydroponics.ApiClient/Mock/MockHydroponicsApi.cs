@@ -1252,7 +1252,7 @@ public sealed class MockHydroponicsApi : IHydroponicsApi
         var from = _clock.UtcNow.AddHours(-hours);
         var to = _clock.UtcNow;
         // Example counts whose median is the usual level. The last point is about +3%.
-        // The ±10% near band is an assumption, not a backend threshold.
+        // The ±20% near band is an assumption, not a backend threshold.
         double[] shape =
         [
             390, 398, 406, 412, 414, 410, 404, 394,

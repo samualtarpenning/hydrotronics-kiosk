@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Hydroponics.ApiClient.Http;
 using Hydroponics.ApiClient.Mock;
@@ -366,7 +367,7 @@ public class ContractScreenTests
     }
 
     [Fact]
-    public void Uptime_uses_the_pi_and_does_not_label_the_server_as_the_pi()
+    public void Uptime_prefers_host_uptime_and_uses_neutral_labels()
     {
         var now = new DateTimeOffset(2026, 12, 16, 21, 27, 0, TimeSpan.Zero);
         var status = DesignDashboard.SystemOk(now);
@@ -375,14 +376,112 @@ public class ContractScreenTests
         Assert.Equal(SystemFormat.Uptime(status.HostUptimeSeconds), system.ServerUptimeText);
         Assert.NotEqual(SystemFormat.Uptime(status.ServerUptimeSeconds), system.ServerUptimeText);
         Assert.Contains("up 4 h", system.UptimeSub, StringComparison.Ordinal);
-        Assert.Contains(system.DetailRows, row => row.Label == "Pi uptime");
+        Assert.Contains(system.DetailRows, row => row.Label == "Host uptime");
+        Assert.Equal("6 %", system.SumCpuLoad);
+        Assert.Equal("29 %", system.SumMemory);
+        Assert.Equal("2 MB", system.SumDatabase);
+        Assert.Equal("192.168.1.50", system.NetworkIpText.Replace("IP ", "", StringComparison.Ordinal));
+        Assert.Equal("v4.0.0", system.VersionText);
+        Assert.Equal("2 active", system.AlertCountText);
+
+        status.HostMetricsCollectedUtc = now.AddMinutes(-1).UtcDateTime;
+        status.HostMetricsStale = false;
+        status.PiModel = "Raspberry Pi";
+        status.OsVersion = "Linux";
+        status.FanRpm = 1200;
+        status.SupplyVolts = 5.1;
+        status.ThrottledFlags = "0x0";
+        status.Time = new SystemTimeDto
+        {
+            ServerUtc = now,
+            TimeZoneId = "America/Chicago",
+            UtcOffsetSeconds = -21600,
+            NtpEnabled = true,
+            NtpSynced = true,
+            TimeSource = "ntp"
+        };
+        system.Apply(status, SystemLinkState.Live, now.UtcDateTime, now.UtcDateTime);
+        string[] allDetailTiles =
+        [
+            "System health", "Health reasons", "Status update", "Network version", "Server started", "Server uptime",
+            "Hostname", "Host uptime", "IP addresses", "Wi-Fi network", "Wi-Fi signal", "CPU temperature",
+            "CPU throttled", "Undervoltage now", "Undervoltage since boot", "CPU load", "1-minute load",
+            "Memory used", "Memory total", "Disk free", "Disk used", "Filesystem read-only", "Host metrics collected",
+            "Host metrics stale", "Device model", "Operating system", "Fan speed", "Supply voltage", "Throttle flags",
+            "Database size", "Clock synchronized", "Clock (NTP)", "Time settings", "Last sensor reading", "Active alerts",
+            "Device · Tent Sensor", "Device · Tent Relays", "Service · polling", "Service · aggregation",
+            "Service · scheduler", "Service · automation", "Service · timers"
+        ];
+        Assert.All(allDetailTiles, label => Assert.Contains(system.DetailRows, row => row.Label == label));
+        Assert.Equal(6, system.SystemTiles.Count);
+        Assert.Contains(system.SystemTiles, tile => tile.Title == "CPU:" && tile.Rows.Any(row => row.Label == "Temperature" && row.Value == "118.0 °F"));
+        var cpuTile = Assert.Single(system.SystemTiles, tile => tile.Title == "CPU:");
+        Assert.DoesNotContain(cpuTile.Rows, row => row.Label is "Flags" or "Throttled");
+        var alertHistoryTile = Assert.Single(system.SystemTiles, tile => tile.Title == "ALERT HISTORY:");
+        Assert.True(alertHistoryTile.IsAlertHistory);
+        Assert.False(alertHistoryTile.HasAlertHistory);
+        var networkServerTile = Assert.Single(system.SystemTiles, tile => tile.Title == "NETWORK / SERVER:");
+        Assert.Contains(networkServerTile.Rows, row => row.Label == "Addresses" && row.Value == "192.168.1.50");
+        Assert.Contains(networkServerTile.Rows, row => row.Label == "System time" && row.Value == system.SystemTimeSummary);
+        Assert.Contains(networkServerTile.Rows, row => row.IsServerStatus && row.IsServerOnline && row.Value == "Online");
+        Assert.Contains(networkServerTile.Rows, row => row.Label == "Started" && !row.Value.Contains("raspberrypi", StringComparison.Ordinal));
+        Assert.DoesNotContain(networkServerTile.Rows, row => row.Label is "Version" or "Clock" or "Services");
+        var systemTile = Assert.Single(system.SystemTiles, tile => tile.Title == "SYSTEM:");
+        Assert.Contains(systemTile.Rows, row => row.Label == "Version" && row.Value == "v4.0.0");
+        Assert.DoesNotContain(systemTile.Rows, row => row.Label == "Devices");
+        var databaseHistory = Enumerable.Range(1, 12).Select(index => new AlertDto
+        {
+            Id = index,
+            Severity = "warning",
+            Category = "crop",
+            Message = $"Alert {index}",
+            CreatedAt = now.AddMinutes(-index),
+            AcknowledgedAt = now.AddMinutes(-index + 1),
+            Active = false
+        }).Append(new AlertDto
+        {
+            Id = 13,
+            Severity = "warning",
+            Category = "crop",
+            Message = "Unacknowledged cleared alert",
+            CreatedAt = now,
+            Active = false
+        });
+        system.SetRecentAlertHistory(ScreenMapper.MapAcknowledgedAlertHistory(databaseHistory));
+        Assert.Equal(10, system.RecentAlertHistory.Count);
+        Assert.Equal("Alert 1", alertHistoryTile.AlertHistory[0].Title);
+        Assert.Equal("Alert 10", alertHistoryTile.AlertHistory[9].Title);
+        Assert.Equal(now.AddMinutes(-1).ToLocalTime().ToString("MMM d, h:mm tt", CultureInfo.InvariantCulture), alertHistoryTile.AlertHistory[0].DateTimeText);
+        Assert.DoesNotContain(system.RecentAlertHistory, row => row.Title == "Unacknowledged cleared alert");
+        Assert.True(alertHistoryTile.HasAlertHistory);
+        Assert.Equal("NETWORK / SERVER:", system.SystemTiles[^1].Title);
+
+        status.ClockSynced = false;
+        system.Apply(status, SystemLinkState.Live, now.UtcDateTime, now.UtcDateTime);
+        Assert.DoesNotContain(system.SystemTiles.Single(tile => tile.Title == "NETWORK / SERVER:").Rows, row => row.Label == "Clock");
 
         status.HostUptimeSeconds = null;
         system.Apply(status, SystemLinkState.Live, now.UtcDateTime, now.UtcDateTime);
         Assert.Equal(SystemFormat.Uptime(status.ServerUptimeSeconds), system.ServerUptimeText);
-        Assert.Equal("Server uptime", system.UptimeSub);
+        Assert.Equal("Uptime", system.UptimeSub);
+        Assert.Contains(system.DetailRows, row => row.Label == "Host uptime");
         Assert.Contains(system.DetailRows, row => row.Label == "Server uptime");
-        Assert.DoesNotContain(system.DetailRows, row => row.Label == "Pi uptime");
+    }
+
+    [Fact]
+    public void System_health_warning_is_shown_in_the_alerts_panel()
+    {
+        var now = new DateTimeOffset(2026, 12, 16, 21, 27, 0, TimeSpan.Zero);
+        var status = DesignDashboard.SystemOk(now);
+        status.OverallHealth = "warning";
+        status.HealthReasons = [];
+        status.ActiveAlertCount = 0;
+        var system = new SystemViewModel();
+
+        system.Apply(status, SystemLinkState.Live, now.UtcDateTime, now.UtcDateTime);
+
+        Assert.Equal("1 condition", system.AlertCountText);
+        Assert.Equal("System reports warning health.", system.AlertDetails);
     }
 
     [Fact]

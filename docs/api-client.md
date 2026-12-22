@@ -14,7 +14,7 @@ Every `/api` request can send `X-Api-Key`. The client also sends `X-Api-Contract
 | Trends | `GET /api/history?metric=&range=24h\|7d\|30d` |
 | Manual override | `POST /api/actuators/{id}/override` and `DELETE` the same path |
 | Timed command | `POST /api/actuators/{id}/commands` with `{ on, durationSeconds, reason }` |
-| System | `GET /api/system/status` (the top bar shows `serverVersion`, formatted as `v4.0.0`). Optional `time` is the server clock. `GET /api/dashboard` may include the same `serverVersion`. |
+| System | `GET /api/system/status` (the System tile shows `serverVersion`, formatted as `v4.0.0`). Optional `time` is the server clock. `GET /api/dashboard` may include the same `serverVersion`. |
 | System time | `GET /api/system/time` and `PUT /api/system/time`. The clock on screen is that payload, ticked forward from `serverUtc`. |
 | Profile editor | `GET /api/profile`, `PUT /api/profile/setpoints`, `POST /api/profile/restore-defaults` |
 | Calibration | `GET /api/calibration-wizard` |

@@ -58,6 +58,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
     private DashboardMetricDto? _airMetric;
     private List<AirSample> _airSamples = [];
     private DateTimeOffset _airHistoryAt;
+    private DateTimeOffset _homeHistoryAt;
     private DateTimeOffset _trendsHistoryAt;
     private Task? _reloadTask;
     private Task? _historyTask;
@@ -175,6 +176,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
                 ApplyLivePh();
                 OnNavigated();
             });
+            await RefreshHomeHistoryAsync(force: true).ConfigureAwait(false);
             await LoadHistoryAsync().ConfigureAwait(false);
             await RefreshAirHistoryAsync(force: true).ConfigureAwait(false);
             await LoadAlertHistoryAsync().ConfigureAwait(false);
@@ -185,6 +187,35 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
         }
     }
 
+    private async Task RefreshHomeHistoryAsync(bool force)
+    {
+        if (!force && DateTimeOffset.UtcNow - _homeHistoryAt < TimeSpan.FromSeconds(30))
+            return;
+
+        try
+        {
+            var histories = await Task.WhenAll(
+                _api.GetHistoryRangeAsync("temperature", "24h", _lifetime.Token),
+                _api.GetHistoryRangeAsync("humidity", "24h", _lifetime.Token),
+                _api.GetHistoryRangeAsync("vpd", "24h", _lifetime.Token),
+                _api.GetHistoryRangeAsync("ph", "24h", _lifetime.Token)).ConfigureAwait(false);
+            _ui.Post(() =>
+            {
+                ScreenMapper.ApplyHomeHistory(histories[0], _home.Temperature);
+                ScreenMapper.ApplyHomeHistory(histories[1], _home.Humidity);
+                ScreenMapper.ApplyHomeHistory(histories[2], _home.Vpd);
+                ScreenMapper.ApplyHomeHistory(histories[3], _home.Ph);
+            });
+            _homeHistoryAt = DateTimeOffset.UtcNow;
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Home history refresh failed");
+        }
+    }
     public async Task UseScenarioAsync(string mode, CancellationToken cancellationToken = default)
     {
         if (_api is MockHydroponicsApi mock)
@@ -239,6 +270,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
             if (combined is not null)
                 _airMetric = combined;
             _ui.Post(() => ApplyDashboard(dash, inventory));
+            await RefreshHomeHistoryAsync(force: false).ConfigureAwait(false);
             await RefreshAirHistoryAsync(force: false).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
@@ -584,6 +616,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
         if (_lastDashboard is not null)
             merged.AddRange(_lastDashboard.ActiveAlerts.Where(alert => alert.AcknowledgedAt is not null || alert.ClearedAt is not null || !alert.Active));
         ScreenMapper.ApplyAlarmHistory(_alarms, merged, _clock);
+        _system.SetRecentAlertHistory(ScreenMapper.MapAcknowledgedAlertHistory(_alertHistory, _clock));
     }
 
     private void OnClockChanged(object? sender, EventArgs e) => _ui.Post(RefreshFromClock);

@@ -30,6 +30,9 @@ public partial class MetricViewModel : ObservableObject
     // 14-day history strip: one letter per day, oldest first, today last.
     // G = within target, W = warning exceeded, C = critical exceeded, N = no data.
     [ObservableProperty] private string _dayHistory = "NNNNNNNNNNNNNN";
+    [ObservableProperty] private double[] _historyValues = [];
+    [ObservableProperty] private double? _historyAxisMin;
+    [ObservableProperty] private double? _historyAxisMax;
 
     // Sensor installation (Samual: uninstalled sensors show "Not installed", not hidden).
     // Data-driven: set from the controller's sensor inventory; the tile goes live when a sensor is added.

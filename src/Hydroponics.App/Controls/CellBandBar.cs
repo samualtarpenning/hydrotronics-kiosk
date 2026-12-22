@@ -6,11 +6,11 @@ using Avalonia.Media;
 namespace Hydroponics.App.Controls;
 
 /// <summary>
-/// 14-day history strip for Home metric tiles: one cell per day, oldest on the left, today on the right.
+/// Daily history strip for Home metric tiles: CellCount cells, oldest on the left, today on the right.
 /// Each cell shows whether that day's readings stayed within target:
 ///   G = within target (green), W = warning exceeded (amber), C = critical exceeded (red), N = no data (dim grey).
 /// Today's cell (rightmost) is drawn with a light outline to mark it as in progress.
-/// Days is a string of status letters, e.g. "GGGGWGGGGGCGGG"; shorter strings are padded on the left with N.
+/// Days is a string of status letters; shorter strings are padded on the left with N.
 /// One lightweight control draws all cells in a single Render pass (no shadows or blur), cheap on a Raspberry Pi 4.
 /// Not-installed tiles hide the strip (IsVisible bound to IsInstalled).
 /// </summary>

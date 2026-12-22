@@ -58,18 +58,16 @@ public class ServerVersionTests
         var seeded = DesignDashboard.SystemOk(now);
         seeded.ServerVersion = "v3.9.0";
         system.Apply(seeded, SystemLinkState.Live, now.UtcDateTime, now.UtcDateTime);
-        Assert.Equal("Server v3.9.0", VersionRow(system));
+        Assert.Equal("v3.9.0", VersionRow(system));
 
         Apply(dash, system);
-        Assert.Equal("v4.0.0", system.ServerVersionText);
-        Assert.Equal("v4.0.0", system.HostLine);
-        Assert.Equal("Server v4.0.0", VersionRow(system));
+        Assert.Equal("v4.0.0", system.VersionText);
+        Assert.Equal("v4.0.0", VersionRow(system));
 
         dash.ServerVersion = "   ";
         Apply(dash, system);
-        Assert.Equal("v4.0.0", system.ServerVersionText);
-        Assert.Equal("v4.0.0", system.HostLine);
-        Assert.Equal("Server v4.0.0", VersionRow(system));
+        Assert.Equal("v4.0.0", system.VersionText);
+        Assert.Equal("v4.0.0", VersionRow(system));
     }
 
     [Fact]
@@ -89,7 +87,7 @@ public class ServerVersionTests
     public async Task Startup_dashboard_version_updates_when_system_status_arrives()
     {
         var system = new SystemViewModel();
-        var ui = new VersionProbeUi(() => system.ServerVersionText);
+        var ui = new VersionProbeUi(() => system.VersionText);
         var live = new FakeLiveConnection();
         var chrome = new TopBarViewModel();
         var home = new HomeViewModel();
@@ -120,36 +118,32 @@ public class ServerVersionTests
             new CalibrationWizardViewModel(),
             new ScreenRefreshOptions());
 
-        Assert.Equal(SystemFormat.None, system.ServerVersionText);
-        Assert.Equal("", system.HostLine);
+        Assert.Equal(SystemFormat.None, system.VersionText);
 
         await session.LoadAsync();
 
         Assert.Equal(NavigationKeys.Home, navigation.CurrentKey);
-        Assert.Equal("v4.0.0", system.ServerVersionText);
-        Assert.Equal("v4.0.0", system.HostLine);
-        Assert.Equal("Server v4.0.0", VersionRow(system));
+        Assert.Equal("v4.0.0", system.VersionText);
+        Assert.Equal("v4.0.0", VersionRow(system));
 
         navigation.Navigate(NavigationKeys.Trends);
         ui.Watch = true;
         live.PublishStatus(Status("v4.1.0+abc123"));
 
         Assert.True(ui.ChangedOnUiThread);
-        Assert.Equal("v4.1.0", system.ServerVersionText);
-        Assert.Equal("v4.1.0", system.HostLine);
-        Assert.Equal("Server v4.1.0", VersionRow(system));
+        Assert.Equal("v4.1.0", system.VersionText);
+        Assert.Equal("v4.1.0", VersionRow(system));
 
         navigation.Navigate(NavigationKeys.System);
         Assert.Same(system, navigation.CurrentPage);
-        Assert.Equal("v4.1.0", system.ServerVersionText);
-        Assert.Equal("Server v4.1.0", VersionRow(system));
+        Assert.Equal("v4.1.0", system.VersionText);
+        Assert.Equal("v4.1.0", VersionRow(system));
 
         ui.ChangedOnUiThread = false;
         live.PublishStatus(Status("v4.2.0+def456"));
         Assert.True(ui.ChangedOnUiThread);
-        Assert.Equal("v4.2.0", system.ServerVersionText);
-        Assert.Equal("v4.2.0", system.HostLine);
-        Assert.Equal("Server v4.2.0", VersionRow(system));
+        Assert.Equal("v4.2.0", system.VersionText);
+        Assert.Equal("v4.2.0", VersionRow(system));
     }
 
     private static SystemStatusDto Status(string version)
@@ -169,7 +163,7 @@ public class ServerVersionTests
     }
 
     private static string VersionRow(SystemViewModel system) =>
-        system.DetailRows.Single(row => row.Label == "Versions").Value;
+        system.SystemTiles.Single(tile => tile.Title == "SYSTEM:").Rows.Single(row => row.Label == "Version").Value;
 
     private static void Apply(DashboardResponse dash, SystemViewModel system)
     {
