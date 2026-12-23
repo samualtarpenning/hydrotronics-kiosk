@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# Install or check the linux-arm64 kiosk build from a GitHub Release.
+# Install or check the linux-arm64 kiosk build from a GitHub Release or a local tarball.
 # Intended path: /usr/local/bin/hydroponics-ui-update
 set -euo pipefail
 
-if [[ "${EUID}" -ne 0 ]]; then
+# sudoers uses env_reset, so these overrides do not apply to the root re-exec
+# on the Pi. Tests set HYDROPONICS_UI_UPDATE_SKIP_ROOT_CHECK=1 and the path
+# variables below before invoking the script directly.
+if [[ "${HYDROPONICS_UI_UPDATE_SKIP_ROOT_CHECK:-}" != 1 && "${EUID}" -ne 0 ]]; then
   exec sudo --preserve-env=GITHUB_TOKEN -- "$0" "$@"
 fi
 
@@ -11,25 +14,32 @@ REPO="samualtarpenning/hydrotronics-kiosk"
 TAG="latest"
 CHECK=0
 FORCE=0
+SOURCE=""
+EXPECTED_SHA=""
 ASSET="hydroponics-ui-linux-arm64.tar.gz"
 SHA_ASSET="hydroponics-ui-linux-arm64.tar.gz.sha256"
-INSTALL_DIR="/opt/hydroponics"
-SERVICE_NAME="hydroponics-ui.service"
-SERVICE_FILE="/etc/systemd/system/${SERVICE_NAME}"
-DROPIN_DIR="/etc/systemd/system/${SERVICE_NAME}.d"
+INSTALL_DIR="${HYDROPONICS_UI_INSTALL_DIR:-/opt/hydroponics}"
+SERVICE_NAME="${HYDROPONICS_UI_SERVICE_NAME:-hydroponics-ui.service}"
+SERVICE_FILE="${HYDROPONICS_UI_SERVICE_FILE:-/etc/systemd/system/${SERVICE_NAME}}"
+DROPIN_DIR="${HYDROPONICS_UI_DROPIN_DIR:-/etc/systemd/system/${SERVICE_NAME}.d}"
 HASH_FILE="${INSTALL_DIR}/.installed-sha256"
-BACKUP_ROOT="/var/backups/hydroponics-ui"
-ENV_FILE="/etc/hydroponics/updater.env"
+BACKUP_ROOT="${HYDROPONICS_UI_BACKUP_ROOT:-/var/backups/hydroponics-ui}"
+ENV_FILE="${HYDROPONICS_UI_ENV_FILE:-/etc/hydroponics/updater.env}"
+SERVICE_USER="${HYDROPONICS_UI_SERVICE_USER:-hydro}"
+HEALTH_WAIT_SECONDS="${HYDROPONICS_UI_HEALTH_WAIT_SECONDS:-5}"
 
 usage() {
   cat <<'EOF'
 Usage: hydroponics-ui-update [--check] [--tag <tag>] [--force] [--repo <owner/repo>]
+       hydroponics-ui-update --source <file> [--sha256 <hex>] [--force]
 
   --check          Report whether an update is available. Do not install.
   --tag <tag>      Release tag to install. Default: latest
   --force          Install even when the SHA-256 matches the installed build.
   --repo <owner/repo>
                    GitHub repository. Default: samualtarpenning/hydrotronics-kiosk
+  --source <file>  Install from a local tarball and skip every GitHub call.
+  --sha256 <hex>   Expected SHA-256 of --source. Case-insensitive 64-char hex.
 EOF
 }
 
@@ -52,6 +62,16 @@ while [[ $# -gt 0 ]]; do
       REPO="$2"
       shift 2
       ;;
+    --source)
+      [[ $# -ge 2 ]] || die "--source requires a value"
+      SOURCE="$2"
+      shift 2
+      ;;
+    --sha256)
+      [[ $# -ge 2 ]] || die "--sha256 requires a value"
+      EXPECTED_SHA="$2"
+      shift 2
+      ;;
     -h|--help) usage; exit 0 ;;
     *) die "unknown argument: $1" ;;
   esac
@@ -59,8 +79,19 @@ done
 
 [[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || die "invalid repo: $REPO"
 [[ "$TAG" =~ ^[A-Za-z0-9._-]+$ ]] || die "invalid tag: $TAG"
+[[ "$HEALTH_WAIT_SECONDS" =~ ^[0-9]+$ ]] || die "invalid health wait: $HEALTH_WAIT_SECONDS"
 
-if [[ -z "${GITHUB_TOKEN:-}" && -f "$ENV_FILE" ]]; then
+if [[ -n "$EXPECTED_SHA" ]]; then
+  EXPECTED_SHA="$(printf '%s' "$EXPECTED_SHA" | tr '[:upper:]' '[:lower:]')"
+  [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{64}$ ]] || die "--sha256 must be a 64-character hex digest"
+  [[ -n "$SOURCE" ]] || die "--sha256 requires --source"
+fi
+
+if [[ -n "$SOURCE" ]]; then
+  [[ -f "$SOURCE" ]] || die "source file not found: $SOURCE"
+fi
+
+if [[ -z "$SOURCE" && -z "${GITHUB_TOKEN:-}" && -f "$ENV_FILE" ]]; then
   set -a
   # shellcheck disable=SC1090
   source "$ENV_FILE"
@@ -71,11 +102,13 @@ need() {
   command -v "$1" >/dev/null 2>&1 || die "$1 is required"
 }
 
-need curl
 need tar
 need sha256sum
 need awk
-need python3
+if [[ -z "$SOURCE" ]]; then
+  need curl
+  need python3
+fi
 
 WORKDIR="$(mktemp -d /tmp/hydroponics-ui-update.XXXXXX)"
 cleanup() { rm -rf "$WORKDIR"; }
@@ -125,6 +158,33 @@ PY
   fi
 }
 
+try_download_asset() {
+  local name="$1"
+  local dest="$2"
+  if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+    local meta="${WORKDIR}/release.json"
+    api_get "https://api.github.com/repos/${REPO}/releases/tags/${TAG}" "$meta" "application/vnd.github+json" \
+      || return 1
+    local asset_id
+    asset_id="$(python3 - "$meta" "$name" <<'PY'
+import json, sys
+release = json.load(open(sys.argv[1], encoding="utf-8"))
+name = sys.argv[2]
+for asset in release.get("assets", []):
+    if asset.get("name") == name:
+        print(asset["id"])
+        break
+else:
+    raise SystemExit(f"asset {name} was not found on release {release.get('tag_name')}")
+PY
+)" || return 1
+    api_get "https://api.github.com/repos/${REPO}/releases/assets/${asset_id}" "$dest" "application/octet-stream" \
+      || return 1
+  else
+    download_public "$name" "$dest" || return 1
+  fi
+}
+
 read_sha256() {
   local file="$1"
   local hash
@@ -133,20 +193,51 @@ read_sha256() {
   printf '%s\n' "$hash"
 }
 
+file_sha256() {
+  sha256sum "$1" | awk '{ print tolower($1) }'
+}
+
 installed_sha256() {
   if [[ -f "$HASH_FILE" ]]; then
     awk 'NF { print tolower($1); exit }' "$HASH_FILE"
   fi
 }
 
-download_asset "$SHA_ASSET" "${WORKDIR}/${SHA_ASSET}"
-REMOTE_SHA="$(read_sha256 "${WORKDIR}/${SHA_ASSET}")"
 CURRENT_SHA="$(installed_sha256 || true)"
+REMOTE_SHA=""
+ARCHIVE_PATH=""
 
-echo "Repository: ${REPO}"
-echo "Release:    ${TAG}"
-echo "Remote:     ${REMOTE_SHA}"
-echo "Installed:  ${CURRENT_SHA:-none}"
+if [[ -n "$SOURCE" ]]; then
+  ARCHIVE_PATH="${WORKDIR}/${ASSET}"
+  cp -a "$SOURCE" "$ARCHIVE_PATH"
+  ACTUAL_SHA="$(file_sha256 "$ARCHIVE_PATH")"
+  if [[ -n "$EXPECTED_SHA" && "$ACTUAL_SHA" != "$EXPECTED_SHA" ]]; then
+    die "SHA-256 mismatch: expected ${EXPECTED_SHA}, got ${ACTUAL_SHA}. ${INSTALL_DIR} was not changed."
+  fi
+  REMOTE_SHA="$ACTUAL_SHA"
+
+  echo "Source:     ${SOURCE}"
+  echo "SHA-256:    ${REMOTE_SHA}"
+  echo "Installed:  ${CURRENT_SHA:-none}"
+else
+  if [[ "$CHECK" -eq 1 ]]; then
+    if ! try_download_asset "$SHA_ASSET" "${WORKDIR}/${SHA_ASSET}"; then
+      echo "Repository: ${REPO}"
+      echo "Release:    ${TAG}"
+      echo "Installed:  ${CURRENT_SHA:-none}"
+      echo "Could not reach GitHub to check for updates."
+      exit 1
+    fi
+  else
+    download_asset "$SHA_ASSET" "${WORKDIR}/${SHA_ASSET}"
+  fi
+  REMOTE_SHA="$(read_sha256 "${WORKDIR}/${SHA_ASSET}")"
+
+  echo "Repository: ${REPO}"
+  echo "Release:    ${TAG}"
+  echo "Remote:     ${REMOTE_SHA}"
+  echo "Installed:  ${CURRENT_SHA:-none}"
+fi
 
 if [[ "$CHECK" -eq 1 ]]; then
   if [[ -n "$CURRENT_SHA" && "$CURRENT_SHA" == "$REMOTE_SHA" ]]; then
@@ -162,14 +253,17 @@ if [[ "$FORCE" -eq 0 && -n "$CURRENT_SHA" && "$CURRENT_SHA" == "$REMOTE_SHA" ]];
   exit 0
 fi
 
-download_asset "$ASSET" "${WORKDIR}/${ASSET}"
-ACTUAL_SHA="$(sha256sum "${WORKDIR}/${ASSET}" | awk '{ print tolower($1) }')"
-if [[ "$ACTUAL_SHA" != "$REMOTE_SHA" ]]; then
-  die "SHA-256 mismatch: expected ${REMOTE_SHA}, got ${ACTUAL_SHA}. /opt/hydroponics was not changed."
+if [[ -z "$SOURCE" ]]; then
+  ARCHIVE_PATH="${WORKDIR}/${ASSET}"
+  download_asset "$ASSET" "$ARCHIVE_PATH"
+  ACTUAL_SHA="$(file_sha256 "$ARCHIVE_PATH")"
+  if [[ "$ACTUAL_SHA" != "$REMOTE_SHA" ]]; then
+    die "SHA-256 mismatch: expected ${REMOTE_SHA}, got ${ACTUAL_SHA}. /opt/hydroponics was not changed."
+  fi
 fi
 
 mkdir -p "${WORKDIR}/extract"
-tar -xzf "${WORKDIR}/${ASSET}" -C "${WORKDIR}/extract"
+tar -xzf "$ARCHIVE_PATH" -C "${WORKDIR}/extract"
 [[ -f "${WORKDIR}/extract/linux-arm64/Hydroponics.App" ]] \
   || die "archive does not contain linux-arm64/Hydroponics.App"
 
@@ -228,7 +322,11 @@ if systemctl cat "$SERVICE_NAME" >/dev/null 2>&1; then
 fi
 
 rm -rf "$INSTALL_DIR"
-install -d -o hydro -g hydro "$INSTALL_DIR"
+if [[ "${HYDROPONICS_UI_UPDATE_SKIP_ROOT_CHECK:-}" == 1 ]]; then
+  mkdir -p "$INSTALL_DIR"
+else
+  install -d -o "$SERVICE_USER" -g "$SERVICE_USER" "$INSTALL_DIR"
+fi
 cp -a "${WORKDIR}/extract/linux-arm64/." "$INSTALL_DIR/"
 
 shopt -s nullglob
@@ -239,19 +337,29 @@ shopt -u nullglob
 
 # Drop-ins under ${DROPIN_DIR} and HYDROPONICS_API_KEY are left unchanged.
 
-if ! id hydro >/dev/null 2>&1; then
-  die "system user hydro is missing"
+if ! id "$SERVICE_USER" >/dev/null 2>&1; then
+  die "system user ${SERVICE_USER} is missing"
 fi
-chown -R hydro:hydro "$INSTALL_DIR"
+if [[ "${HYDROPONICS_UI_UPDATE_SKIP_ROOT_CHECK:-}" != 1 ]]; then
+  chown -R "${SERVICE_USER}:${SERVICE_USER}" "$INSTALL_DIR"
+fi
 chmod 755 "$INSTALL_DIR/Hydroponics.App"
 printf '%s\n' "$REMOTE_SHA" > "$HASH_FILE"
-chown hydro:hydro "$HASH_FILE"
+if [[ "${HYDROPONICS_UI_UPDATE_SKIP_ROOT_CHECK:-}" != 1 ]]; then
+  chown "${SERVICE_USER}:${SERVICE_USER}" "$HASH_FILE"
+fi
 
 systemctl start "$SERVICE_NAME" || rollback
-sleep 5
+if [[ "$HEALTH_WAIT_SECONDS" -gt 0 ]]; then
+  sleep "$HEALTH_WAIT_SECONDS"
+fi
 if ! systemctl is-active --quiet "$SERVICE_NAME"; then
   rollback
 fi
 
-echo "Installed ${TAG} (${REMOTE_SHA}) to ${INSTALL_DIR}"
+if [[ -n "$SOURCE" ]]; then
+  echo "Installed local source ${SOURCE} (${REMOTE_SHA}) to ${INSTALL_DIR}"
+else
+  echo "Installed ${TAG} (${REMOTE_SHA}) to ${INSTALL_DIR}"
+fi
 echo "Service ${SERVICE_NAME} is active."

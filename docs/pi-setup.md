@@ -83,6 +83,27 @@ Put the real API key in the unit (or a root-only drop-in in `/etc/systemd/system
 
 To update, publish again, copy the new folder, and run the install script. It stops the service before replacing files.
 
+## GitHub Releases updater
+
+`deploy/install-updater.sh` installs `/usr/local/bin/hydroponics-ui-update` and a passwordless sudo rule for `samual`. The updater downloads `hydroponics-ui-linux-arm64.tar.gz` from a GitHub Release, verifies the published SHA-256, backs up `/opt/hydroponics`, and rolls back if `hydroponics-ui.service` does not stay active.
+
+```bash
+sudo ./deploy/install-updater.sh
+hydroponics-ui-update --check
+hydroponics-ui-update
+hydroponics-ui-update --tag v1.0.0
+```
+
+`--check` exits 0 when the installed SHA-256 matches the release, 2 when an update is available, and 1 if GitHub cannot be reached. An offline check still prints the installed SHA-256.
+
+The kiosk on the isolated AP cannot reach GitHub. The hydrotronics server copies a cached tarball to `/home/samual/incoming/` and runs:
+
+```bash
+hydroponics-ui-update --source /home/samual/incoming/hydroponics-ui-linux-arm64.tar.gz --sha256 <hex>
+```
+
+`--source` installs from that local file and skips every GitHub call. `--sha256` is a case-insensitive 64-character hex digest; a mismatch exits non-zero and leaves `/opt/hydroponics` unchanged. On success the updater writes `/opt/hydroponics/.installed-sha256`.
+
 ## Logs
 
 ```bash
