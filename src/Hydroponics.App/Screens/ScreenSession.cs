@@ -692,6 +692,8 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
         RememberActuators(dash);
         ScreenMapper.ApplyDashboard(dash, _home, _controls, _alarms, _chrome, _system, _profiles, _liveCycles, _clock);
         _video?.ApplyTelemetryFromHome(_home);
+        if (_video is not null)
+            _system.ApplyCameraDiagnostic(_video.CameraDiagnostic);
         ApplyAlarmHistory();
         if (inventory is not null)
             ScreenMapper.ApplyDliInventory(inventory, _home, _trends);

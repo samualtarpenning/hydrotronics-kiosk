@@ -4,7 +4,9 @@
              xmlns:vm="using:Hydroponics.App.ViewModels"
              x:Class="Hydroponics.App.Views.VideoView"
              x:DataType="vm:VideoViewModel"
-             x:CompileBindings="True">
+             x:CompileBindings="True"
+             Focusable="True"
+             KeyDown="OnKeyDown">
   <UserControl.Styles>
     <Style Selector="Border.videoPill">
       <Setter Property="Background" Value="#D10A0D12" />
@@ -17,8 +19,26 @@
     <Style Selector="Button.videoAction">
       <Setter Property="MinHeight" Value="56" />
       <Setter Property="Height" Value="56" />
+      <Setter Property="MinWidth" Value="0" />
       <Setter Property="FontSize" Value="17" />
       <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.videoAction:disabled Path">
+      <Setter Property="Fill" Value="{StaticResource Brush.Text.Disabled}" />
+    </Style>
+    <Style Selector="Button.videoAction:disabled TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource Brush.Text.Disabled}" />
+    </Style>
+    <Style Selector="Button.hit">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="48" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
     </Style>
   </UserControl.Styles>
 
@@ -30,7 +50,7 @@
                 BorderBrush="{StaticResource Brush.Card.Edge}" BorderThickness="1" ClipToBounds="True"
                 Background="#05070A">
           <Panel>
-            <Image Source="{Binding FrameImage}" Stretch="UniformToFill"
+            <Image Source="{Binding FrameImage}" Stretch="Uniform"
                    RenderOptions.BitmapInterpolationMode="LowQuality" IsVisible="{Binding HasFrame}" />
             <Border Background="#990A0D12" IsVisible="{Binding ViewportState, Converter={x:Static vm:VideoStateConverters.DimWhenStalled}}" />
 
@@ -44,19 +64,18 @@
               <TextBlock Text="{Binding StatusMessage}" FontSize="20" FontWeight="SemiBold"
                          Foreground="{StaticResource Brush.Text.Primary}" HorizontalAlignment="Center" />
               <TextBlock Text="{Binding StatusDetail}" FontSize="15" Foreground="{StaticResource Brush.Text.Secondary}" HorizontalAlignment="Center" />
-              <Button Classes="secondary" Content="Retry" MinHeight="56" MinWidth="120" Margin="0,8,0,0"
+              <Button Classes="secondary" Content="Retry" Height="56" MinHeight="56" MinWidth="120" Margin="0,8,0,0"
                       Command="{Binding RetryCommand}" IsVisible="{Binding ShowRetry}" HorizontalAlignment="Center" />
             </StackPanel>
 
             <StackPanel IsVisible="{Binding ShowUnsupported}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6">
               <TextBlock Text="Can't show this stream" FontSize="20" FontWeight="SemiBold"
                          Foreground="{StaticResource Brush.Text.Primary}" HorizontalAlignment="Center" />
-              <TextBlock Text="{Binding StatusDetail}" FontSize="15" Foreground="{StaticResource Brush.Text.Secondary}" HorizontalAlignment="Center" />
             </StackPanel>
 
             <Border Classes="videoPill" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12" IsVisible="{Binding ShowLivePill}">
               <StackPanel Orientation="Horizontal" Spacing="6">
-                <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Critical}" IsVisible="{Binding LiveDotIsRed}" VerticalAlignment="Center" />
+                <Ellipse Width="8" Height="8" Fill="#FF453A" IsVisible="{Binding LiveDotIsRed}" VerticalAlignment="Center" />
                 <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Offline}" IsVisible="{Binding !LiveDotIsRed}" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding LivePillText}" FontSize="13" FontWeight="Bold" LetterSpacing="0.6"
                            Foreground="{StaticResource Brush.Text.Primary}" VerticalAlignment="Center" />
@@ -73,7 +92,7 @@
             </Border>
 
             <Border Classes="videoPill" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12"
-                    IsVisible="{Binding HasFrame}">
+                    IsVisible="{Binding ShowTimestamp}">
               <TextBlock Classes="num" Text="{Binding UpdatedText}" FontSize="13" FontWeight="Medium"
                          Foreground="{Binding UpdatedIsStale, Converter={x:Static vm:VideoStateConverters.UpdatedBrush}}"
                          VerticalAlignment="Center" />
@@ -111,16 +130,23 @@
                 <Grid RowDefinitions="Auto,Auto" Margin="0,8">
                   <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Text="Air temp" FontSize="13" Foreground="{StaticResource Brush.Text.Secondary}" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                      <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding Temperature.ShowOk}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Temperature.IsInstalled}">
+                      <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding Temperature.ShowOk}" VerticalAlignment="Center" />
+                      <Path Width="12" Height="12" Stretch="Uniform" Data="{StaticResource Icon.Status.Warning}"
+                            Fill="{StaticResource Brush.Status.Warning}" IsVisible="{Binding Temperature.ShowWarning}" />
                       <TextBlock Text="{Binding Temperature.StatusText}" FontSize="12" FontWeight="SemiBold" LetterSpacing="0.4"
-                                 Foreground="{StaticResource Brush.Status.Ok}" />
+                                 Foreground="{Binding Temperature, Converter={x:Static vm:VideoStateConverters.StatusBrush}}" />
                     </StackPanel>
                   </Grid>
                   <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="5">
-                    <TextBlock Classes="num" Text="{Binding Temperature.ValueText}" FontSize="28" FontWeight="SemiBold" LetterSpacing="-0.6" />
+                    <TextBlock Classes="num" Text="{Binding Temperature.ValueText}" FontSize="28" FontWeight="SemiBold" LetterSpacing="-0.6"
+                               Foreground="{Binding Temperature, Converter={x:Static vm:VideoStateConverters.ValueBrush}}"
+                               IsVisible="{Binding Temperature.IsInstalled}" />
                     <TextBlock Text="{Binding Temperature.UnitText}" FontSize="15" FontWeight="Medium"
-                               Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+                               Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Bottom" Margin="0,0,0,3"
+                               IsVisible="{Binding Temperature.IsInstalled}" />
+                    <TextBlock Text="Not installed" FontSize="16" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}"
+                               IsVisible="{Binding Temperature.IsNotInstalled}" />
                   </StackPanel>
                 </Grid>
               </Button>
@@ -129,18 +155,22 @@
                   <Grid RowDefinitions="Auto,Auto" Margin="0,8">
                     <Grid ColumnDefinitions="*,Auto">
                       <TextBlock Text="Humidity" FontSize="13" Foreground="{StaticResource Brush.Text.Secondary}" />
-                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Humidity.IsInstalled}">
                         <Path Width="12" Height="12" Stretch="Uniform" Data="{StaticResource Icon.Status.Warning}"
                               Fill="{StaticResource Brush.Status.Warning}" IsVisible="{Binding Humidity.ShowWarning}" />
-                        <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding Humidity.ShowOk}" />
+                        <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding Humidity.ShowOk}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding Humidity.StatusText}" FontSize="12" FontWeight="SemiBold" LetterSpacing="0.4"
-                                   Foreground="{Binding Humidity.ShowWarning, Converter={x:Static vm:VideoStateConverters.StatusBrush}}" />
+                                   Foreground="{Binding Humidity, Converter={x:Static vm:VideoStateConverters.StatusBrush}}" />
                       </StackPanel>
                     </Grid>
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="5">
                       <TextBlock Classes="num" Text="{Binding Humidity.ValueText}" FontSize="28" FontWeight="SemiBold" LetterSpacing="-0.6"
-                                 Foreground="{Binding Humidity.ShowWarning, Converter={x:Static vm:VideoStateConverters.ValueBrush}}" />
-                      <TextBlock Text="%" FontSize="15" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+                                 Foreground="{Binding Humidity, Converter={x:Static vm:VideoStateConverters.ValueBrush}}"
+                                 IsVisible="{Binding Humidity.IsInstalled}" />
+                      <TextBlock Text="{Binding Humidity.UnitText}" FontSize="15" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Bottom" Margin="0,0,0,3"
+                                 IsVisible="{Binding Humidity.IsInstalled}" />
+                      <TextBlock Text="Not installed" FontSize="16" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}"
+                                 IsVisible="{Binding Humidity.IsNotInstalled}" />
                     </StackPanel>
                   </Grid>
                 </Border>
@@ -150,15 +180,22 @@
                   <Grid RowDefinitions="Auto,Auto" Margin="0,8">
                     <Grid ColumnDefinitions="*,Auto">
                       <TextBlock Text="VPD" FontSize="13" Foreground="{StaticResource Brush.Text.Secondary}" />
-                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                        <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding Vpd.ShowOk}" />
-                        <TextBlock Text="{Binding Vpd.StatusText}" FontSize="12" FontWeight="SemiBold"
-                                   Foreground="{StaticResource Brush.Status.Ok}" />
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Vpd.IsInstalled}">
+                        <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding Vpd.ShowOk}" VerticalAlignment="Center" />
+                        <Path Width="12" Height="12" Stretch="Uniform" Data="{StaticResource Icon.Status.Warning}"
+                              Fill="{StaticResource Brush.Status.Warning}" IsVisible="{Binding Vpd.ShowWarning}" />
+                        <TextBlock Text="{Binding Vpd.StatusText}" FontSize="12" FontWeight="SemiBold" LetterSpacing="0.4"
+                                   Foreground="{Binding Vpd, Converter={x:Static vm:VideoStateConverters.StatusBrush}}" />
                       </StackPanel>
                     </Grid>
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="5">
-                      <TextBlock Classes="num" Text="{Binding Vpd.ValueText}" FontSize="28" FontWeight="SemiBold" LetterSpacing="-0.6" />
-                      <TextBlock Text="kPa" FontSize="15" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+                      <TextBlock Classes="num" Text="{Binding Vpd.ValueText}" FontSize="28" FontWeight="SemiBold" LetterSpacing="-0.6"
+                                 Foreground="{Binding Vpd, Converter={x:Static vm:VideoStateConverters.ValueBrush}}"
+                                 IsVisible="{Binding Vpd.IsInstalled}" />
+                      <TextBlock Text="kPa" FontSize="15" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Bottom" Margin="0,0,0,3"
+                                 IsVisible="{Binding Vpd.IsInstalled}" />
+                      <TextBlock Text="Not installed" FontSize="16" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}"
+                                 IsVisible="{Binding Vpd.IsNotInstalled}" />
                     </StackPanel>
                   </Grid>
                 </Border>
@@ -168,15 +205,22 @@
                   <Grid RowDefinitions="Auto,Auto" Margin="0,8">
                     <Grid ColumnDefinitions="*,Auto">
                       <TextBlock Text="pH" FontSize="13" Foreground="{StaticResource Brush.Text.Secondary}" />
-                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                        <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding Ph.ShowOk}" />
-                        <TextBlock Text="{Binding Ph.StatusText}" FontSize="12" FontWeight="SemiBold"
-                                   Foreground="{StaticResource Brush.Status.Ok}" />
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Ph.IsInstalled}">
+                        <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding Ph.ShowOk}" VerticalAlignment="Center" />
+                        <Path Width="12" Height="12" Stretch="Uniform" Data="{StaticResource Icon.Status.Warning}"
+                              Fill="{StaticResource Brush.Status.Warning}" IsVisible="{Binding Ph.ShowWarning}" />
+                        <TextBlock Text="{Binding Ph.StatusText}" FontSize="12" FontWeight="SemiBold" LetterSpacing="0.4"
+                                   Foreground="{Binding Ph, Converter={x:Static vm:VideoStateConverters.StatusBrush}}" />
                       </StackPanel>
                     </Grid>
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="5">
-                      <TextBlock Classes="num" Text="{Binding Ph.ValueText}" FontSize="28" FontWeight="SemiBold" LetterSpacing="-0.6" />
-                      <TextBlock Text="pH" FontSize="15" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+                      <TextBlock Classes="num" Text="{Binding Ph.ValueText}" FontSize="28" FontWeight="SemiBold" LetterSpacing="-0.6"
+                                 Foreground="{Binding Ph, Converter={x:Static vm:VideoStateConverters.ValueBrush}}"
+                                 IsVisible="{Binding Ph.IsInstalled}" />
+                      <TextBlock Text="pH" FontSize="15" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Bottom" Margin="0,0,0,3"
+                                 IsVisible="{Binding Ph.IsInstalled}" />
+                      <TextBlock Text="Not installed" FontSize="16" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}"
+                                 IsVisible="{Binding Ph.IsNotInstalled}" />
                     </StackPanel>
                   </Grid>
                 </Border>
@@ -187,15 +231,21 @@
                     <StackPanel>
                       <TextBlock Text="Lights" FontSize="13" Foreground="{StaticResource Brush.Text.Secondary}" />
                       <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,6,0,0">
-                        <Ellipse Width="10" Height="10" Fill="{StaticResource Brush.Accent.Indicator}" IsVisible="{Binding Lights.IsOn}" />
-                        <Ellipse Width="10" Height="10" Fill="{StaticResource Brush.Text.Tertiary}" IsVisible="{Binding !Lights.IsOn}" />
+                        <Ellipse Width="24" Height="24" Fill="#0A84FF" IsVisible="{Binding Lights.IsOn}" />
+                        <Ellipse Width="24" Height="24" Fill="{StaticResource Brush.Text.Tertiary}" IsVisible="{Binding !Lights.IsOn}" />
                         <TextBlock Classes="num" Text="{Binding LightsStateText}" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" />
                       </StackPanel>
                     </StackPanel>
                     <Border Grid.Column="1" BorderThickness="1" CornerRadius="8" Padding="8,2" VerticalAlignment="Center"
-                            BorderBrush="{StaticResource Brush.Border.Strong}">
+                            BorderBrush="{StaticResource Brush.Border.Strong}" IsVisible="{Binding !Lights.IsManual}">
                       <TextBlock Classes="num" Text="{Binding LightsModeText}" FontSize="12" FontWeight="SemiBold"
                                  Foreground="{StaticResource Brush.Text.Secondary}" />
+                    </Border>
+                    <Border Grid.Column="1" BorderThickness="1" CornerRadius="8" Padding="8,2" VerticalAlignment="Center"
+                            BorderBrush="{StaticResource Brush.Status.Warning}" Background="{StaticResource Brush.Status.Warning.Subtle}"
+                            IsVisible="{Binding Lights.IsManual}">
+                      <TextBlock Classes="num" Text="{Binding LightsModeText}" FontSize="12" FontWeight="SemiBold"
+                                 Foreground="{StaticResource Brush.Status.Warning}" />
                     </Border>
                   </Grid>
                 </Border>
@@ -207,15 +257,19 @@
     </DockPanel>
 
     <Panel IsVisible="{Binding IsFullScreen}" Background="#05070A" PointerPressed="OnFullScreenPressed">
-      <Image Source="{Binding FrameImage}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="LowQuality" />
+      <Image Source="{Binding FrameImage}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="LowQuality" />
+      <Border Background="#990A0D12" IsVisible="{Binding ViewportState, Converter={x:Static vm:VideoStateConverters.DimWhenStalled}}" />
       <Border Classes="videoPill" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16" IsVisible="{Binding ShowLivePill}">
         <StackPanel Orientation="Horizontal" Spacing="6">
-          <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Critical}" IsVisible="{Binding LiveDotIsRed}" VerticalAlignment="Center" />
-          <TextBlock Text="{Binding LivePillText}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource Brush.Text.Primary}" VerticalAlignment="Center" />
+          <Ellipse Width="8" Height="8" Fill="#FF453A" IsVisible="{Binding LiveDotIsRed}" VerticalAlignment="Center" />
+          <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Offline}" IsVisible="{Binding !LiveDotIsRed}" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding LivePillText}" FontSize="13" FontWeight="Bold" LetterSpacing="0.6"
+                     Foreground="{StaticResource Brush.Text.Primary}" VerticalAlignment="Center" />
         </StackPanel>
       </Border>
       <Button Classes="secondary" Width="56" Height="56" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="16"
-              Command="{Binding ExitFullScreenCommand}" AutomationProperties.Name="Exit full screen">
+              Command="{Binding ExitFullScreenCommand}" PointerPressed="OnExitFullScreenPressed"
+              AutomationProperties.Name="Exit full screen">
         <Path Data="{StaticResource Icon.Close}" Width="22" Height="22" Stretch="Uniform" Fill="{StaticResource Brush.Text.Primary}" />
       </Button>
     </Panel>

@@ -107,6 +107,8 @@ public partial class ShellViewModel : ViewModelBase
         _chrome.ClockText = text;
         _system.RefreshDisplayedTime();
         _video?.Tick();
+        if (_video is not null)
+            _system.ApplyCameraDiagnostic(_video.CameraDiagnostic);
     }
 
     private void SyncNavigation()

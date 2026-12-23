@@ -200,6 +200,7 @@ public partial class SystemViewModel : ObservableObject
     [ObservableProperty] private string _servicesSummary = SystemFormat.None;
     /// <summary>Optional host facts (model, OS, fan, supply voltage, throttle flags), only those present.</summary>
     [ObservableProperty] private string _detailFooter = "";
+    private string _cameraDiagnostic = "Camera idle";
 
     // Collapsed Details summary line
     [ObservableProperty] private string _sumCpuLoad = SystemFormat.None;
@@ -552,6 +553,7 @@ public partial class SystemViewModel : ObservableObject
         });
         networkTile.Rows.Add(new SystemDetailRowViewModel { Label = "Server uptime", Value = SystemFormat.Uptime(serverUp) });
         networkTile.Rows.Add(new SystemDetailRowViewModel { Label = "Started", Value = FormatServerStarted(dto.ServerStartedUtc) });
+        networkTile.Rows.Add(new SystemDetailRowViewModel { Label = "Camera", Value = _cameraDiagnostic });
         DetailFooter = "";
 
         Services.Clear();
@@ -590,6 +592,15 @@ public partial class SystemViewModel : ObservableObject
         var versionRow = systemTile?.Rows.FirstOrDefault(row => row.Label == "Version");
         if (versionRow is not null)
             versionRow.Value = formatted;
+    }
+
+    public void ApplyCameraDiagnostic(string? diagnostic)
+    {
+        _cameraDiagnostic = string.IsNullOrWhiteSpace(diagnostic) ? SystemFormat.None : diagnostic.Trim();
+        var networkTile = SystemTiles.FirstOrDefault(tile => tile.Title == "NETWORK / SERVER:");
+        var row = networkTile?.Rows.FirstOrDefault(item => item.Label == "Camera");
+        if (row is not null)
+            row.Value = _cameraDiagnostic;
     }
 
     public void SetRecentAlertHistory(IEnumerable<AlarmRowViewModel> alerts)

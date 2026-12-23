@@ -412,10 +412,35 @@ public static class ScreenMapper
                 MetricId.Ph => home.Ph,
                 _ => null
             };
-            if (tile is null || reading.Value is not double value)
+            if (tile is null)
                 continue;
+            if (!reading.Installed || reading.Quality is ReadingQuality.NotInstalled)
+            {
+                tile.IsInstalled = false;
+                tile.ValueText = "—";
+                tile.IsOk = false;
+                tile.IsWarning = false;
+                tile.IsCritical = false;
+                tile.IsOffline = false;
+                tile.StatusText = "";
+                continue;
+            }
+
+            tile.IsInstalled = true;
+            if (reading.Quality is ReadingQuality.Stale or ReadingQuality.NoData or ReadingQuality.Fault || reading.Value is not double value)
+            {
+                tile.ValueText = "—";
+                tile.IsOk = false;
+                tile.IsWarning = false;
+                tile.IsCritical = false;
+                tile.IsOffline = true;
+                tile.StatusText = reading.Quality is ReadingQuality.Fault ? "FAULT" : "OFFLINE";
+                continue;
+            }
+
             var temperature = reading.Metric == MetricId.Temperature;
             tile.ValueText = FormatNumber(temperature ? TemperatureConverter.ToFahrenheit(value) : value, MetricKey(reading.Metric));
+            tile.IsOffline = false;
         }
     }
 

@@ -25,7 +25,8 @@ public static class HydroponicsClientServiceCollectionExtensions
             services.AddSingleton<MockHydroponicsApi>();
             services.AddSingleton<IHydroponicsApi>(provider => provider.GetRequiredService<MockHydroponicsApi>());
             services.AddSingleton<ILiveConnection, MockLiveConnection>();
-            services.AddSingleton<ICameraStreamClient, MockCameraStreamClient>();
+            services.AddSingleton<MockCameraStreamClient>();
+            services.AddSingleton<ICameraStreamClient>(provider => provider.GetRequiredService<MockCameraStreamClient>());
             return services;
         }
 
