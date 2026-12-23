@@ -1,7 +1,6 @@
 using System.Globalization;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
-using Hydroponics.App.ViewModels;
 
 namespace Hydroponics.App.ViewModels;
 
@@ -13,11 +12,37 @@ public static class VideoStateConverters
     public static readonly IValueConverter UpdatedBrush = new FuncConverter<bool, IBrush>(
         stale => stale ? Brush.Parse("#FF9F0A") : Brush.Parse("#F5F7FA"));
 
-    public static readonly IValueConverter StatusBrush = new FuncConverter<bool, IBrush>(
-        warning => warning ? Brush.Parse("#FF9F0A") : Brush.Parse("#30D158"));
+    public static readonly IValueConverter StatusBrush = new FuncConverter<MetricViewModel, IBrush>(
+        metric => BrushForStatus(metric));
 
-    public static readonly IValueConverter ValueBrush = new FuncConverter<bool, IBrush>(
-        warning => warning ? Brush.Parse("#FF9F0A") : Brush.Parse("#FFFFFF"));
+    public static readonly IValueConverter ValueBrush = new FuncConverter<MetricViewModel, IBrush>(
+        metric =>
+        {
+            if (metric is null)
+                return Brush.Parse("#FFFFFF");
+            if (!metric.IsInstalled)
+                return Brush.Parse("#9BA6B5");
+            if (metric.IsOffline || metric.ValueText is "—" or "--")
+                return Brush.Parse("#8E99A8");
+            if (metric.IsCritical)
+                return Brush.Parse("#FF453A");
+            if (metric.IsWarning)
+                return Brush.Parse("#FF9F0A");
+            return Brush.Parse("#FFFFFF");
+        });
+
+    private static IBrush BrushForStatus(MetricViewModel? metric)
+    {
+        if (metric is null || !metric.IsInstalled)
+            return Brush.Parse("#8E99A8");
+        if (metric.IsCritical)
+            return Brush.Parse("#FF453A");
+        if (metric.IsWarning)
+            return Brush.Parse("#FF9F0A");
+        if (metric.IsOffline)
+            return Brush.Parse("#8E99A8");
+        return Brush.Parse("#30D158");
+    }
 
     private sealed class FuncConverter<TIn, TOut> : IValueConverter
     {

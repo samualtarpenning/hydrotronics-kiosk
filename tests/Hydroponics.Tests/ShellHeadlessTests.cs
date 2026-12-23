@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Hydroponics.ApiClient.Camera;
 using Hydroponics.App;
 using Hydroponics.App.Navigation;
 using Hydroponics.App.Screens;
@@ -63,6 +64,9 @@ public class ShellHeadlessTests
         SavePng(window.CaptureRenderedFrame()!, "trends-800x480.png");
         await Capture(window, navigation, session, "controls", "controls-800x480.png");
         await Capture(window, navigation, session, "video", "video-800x480.png");
+        SavePng(window.CaptureRenderedFrame()!, "video-live-800x480.png");
+        await CaptureOfflineVideo(window, navigation);
+        navigation.Navigate(NavigationKeys.Controls);
         await session.UseScenarioAsync("startup");
         Dispatcher.UIThread.RunJobs();
         SavePng(window.CaptureRenderedFrame()!, "controls-startup-800x480.png");
@@ -104,6 +108,49 @@ public class ShellHeadlessTests
 
         Dispatcher.UIThread.RunJobs();
         SavePng(window.CaptureRenderedFrame()!, file);
+        if (key == "video")
+        {
+            var labels = Texts(window);
+            Assert.Contains("Tent now", labels);
+            Assert.Contains("LIVE", labels);
+            Assert.Contains("Capture still", labels);
+            Assert.Contains("Full screen", labels);
+            Assert.Contains("Tent Cam · Local", labels);
+            Assert.Contains(labels, text => text?.Contains("°F", StringComparison.Ordinal) == true || text == "72.4");
+            Assert.DoesNotContain(labels, text => text?.Contains("SignalR", StringComparison.OrdinalIgnoreCase) == true);
+            Assert.DoesNotContain(labels, text => text?.Contains("Cloudflare", StringComparison.OrdinalIgnoreCase) == true);
+        }
+    }
+
+    private static async Task CaptureOfflineVideo(MainWindow window, INavigationService navigation)
+    {
+        var mock = AppHost.Instance!.Services.GetRequiredService<MockCameraStreamClient>();
+        var video = AppHost.Instance.Services.GetRequiredService<VideoViewModel>();
+        mock.Offline = true;
+        try
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(3);
+            while (DateTime.UtcNow < deadline && video.ViewportState is not (VideoViewportState.Offline or VideoViewportState.Unavailable))
+            {
+                Dispatcher.UIThread.RunJobs();
+                Thread.Sleep(20);
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            SavePng(window.CaptureRenderedFrame()!, "video-offline-800x480.png");
+            var labels = Texts(window);
+            Assert.Contains("Camera offline", labels);
+            Assert.Contains("Retry", labels);
+            Assert.Contains("OFFLINE", labels);
+            Assert.Contains("Tent now", labels);
+        }
+        finally
+        {
+            mock.Offline = false;
+            video.RetryCommand.Execute(null);
+        }
+
+        await Task.CompletedTask;
     }
 
     private static List<string?> Texts(MainWindow window) =>

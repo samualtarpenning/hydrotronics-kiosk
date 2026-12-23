@@ -17,7 +17,7 @@ namespace Hydroponics.ApiClient.Mock;
 /// In-memory backend used when <c>Hydroponics:UseMock</c> is true. Grow stages are seeded from
 /// the embedded stage-profiles document. Actuator timers follow <see cref="IClock"/>.
 /// </summary>
-public sealed class MockHydroponicsApi : IHydroponicsApi
+public class MockHydroponicsApi : IHydroponicsApi
 {
     private readonly IClock _clock;
     private readonly GrowProfileCatalog _catalog;
@@ -635,7 +635,7 @@ public sealed class MockHydroponicsApi : IHydroponicsApi
         return Task.FromResult(status);
     }
 
-    public Task<CameraConfigDto> GetCameraConfigAsync(CancellationToken cancellationToken)
+    public virtual Task<CameraConfigDto> GetCameraConfigAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         return Task.FromResult(new CameraConfigDto
@@ -658,9 +658,9 @@ public sealed class MockHydroponicsApi : IHydroponicsApi
             CapturedAtUtc = _clock.UtcNow,
             Slot = "manual",
             ImageUrl = "/api/camera/stills/0/image",
-            SizeBytes = MockCameraStreamClient.TinyJpeg.Length,
-            Width = 1,
-            Height = 1
+            SizeBytes = MockCameraStreamClient.TentJpeg.Length,
+            Width = 1280,
+            Height = 720
         });
     }
 

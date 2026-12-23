@@ -10,6 +10,8 @@ namespace Hydroponics.ApiClient.Camera;
 /// </summary>
 public sealed class HttpCameraStreamClient : ICameraStreamClient, IDisposable
 {
+    public static readonly TimeSpan ReadIdleTimeout = TimeSpan.FromSeconds(10);
+
     private readonly HttpClient _http;
     private readonly string _apiKey;
 
@@ -27,7 +29,7 @@ public sealed class HttpCameraStreamClient : ICameraStreamClient, IDisposable
     {
         if (endpoints.Count == 0)
         {
-            onPhase(CameraStreamPhase.Unavailable, "Camera is not enabled");
+            onPhase(CameraStreamPhase.Unavailable, null);
             return;
         }
 
@@ -49,7 +51,16 @@ public sealed class HttpCameraStreamClient : ICameraStreamClient, IDisposable
             }
             catch (CameraStreamUnsupportedException exception)
             {
-                onPhase(CameraStreamPhase.Unsupported, exception.Message);
+                onPhase(CameraStreamPhase.Unsupported, exception.MediaType);
+                try
+                {
+                    await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                }
+
+                onPhase(CameraStreamPhase.Idle, null);
                 return;
             }
             catch (Exception)
@@ -98,7 +109,7 @@ public sealed class HttpCameraStreamClient : ICameraStreamClient, IDisposable
         using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
             .ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
-            throw new HttpRequestException($"Camera stream returned {(int)response.StatusCode}.");
+            throw new HttpRequestException("Camera stream request failed.");
 
         var mediaType = response.Content.Headers.ContentType?.MediaType ?? "";
         if (mediaType.Length > 0
@@ -118,7 +129,18 @@ public sealed class HttpCameraStreamClient : ICameraStreamClient, IDisposable
         var sawFrame = false;
         while (!cancellationToken.IsCancellationRequested)
         {
-            var read = await stream.ReadAsync(chunk, cancellationToken).ConfigureAwait(false);
+            using var idle = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            idle.CancelAfter(ReadIdleTimeout);
+            int read;
+            try
+            {
+                read = await stream.ReadAsync(chunk, idle.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                throw new IOException("Camera stream stalled.");
+            }
+
             if (read == 0)
                 throw new IOException("Camera stream ended.");
 
@@ -135,7 +157,7 @@ public sealed class HttpCameraStreamClient : ICameraStreamClient, IDisposable
             throw new IOException("Camera stream produced no frames.");
     }
 
-    internal static TimeSpan Backoff(int attempt) => attempt switch
+    public static TimeSpan Backoff(int attempt) => attempt switch
     {
         <= 0 => TimeSpan.FromMilliseconds(250),
         1 => TimeSpan.FromSeconds(1),
@@ -148,7 +170,10 @@ public sealed class HttpCameraStreamClient : ICameraStreamClient, IDisposable
 public sealed class CameraStreamUnsupportedException : Exception
 {
     public CameraStreamUnsupportedException(string mediaType)
-        : base("Can't show this stream (" + mediaType + ").")
+        : base(CameraStreamCopy.Unsupported)
     {
+        MediaType = mediaType;
     }
+
+    public string MediaType { get; }
 }
