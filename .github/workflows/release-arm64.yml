@@ -49,6 +49,9 @@ jobs:
       - name: Test
         run: dotnet test tests/Hydroponics.Tests/Hydroponics.Tests.csproj --nologo
 
+      - name: Test kiosk updater
+        run: bash tests/release/hydroponics-ui-update.test.sh
+
       - name: Publish linux-arm64
         shell: bash
         run: |

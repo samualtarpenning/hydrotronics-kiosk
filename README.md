@@ -78,13 +78,14 @@ Environment variables override the file. Both forms work; the short names win wh
 
 ```bash
 dotnet test
+bash tests/release/hydroponics-ui-update.test.sh
 ```
 
-Covers tab navigation, live-connection state, °F conversion, installed versus not installed, the 14-day strip, actuator timers, and headless renders of the screens at 800×480 under `artifacts/`.
+Covers tab navigation, live-connection state, °F conversion, installed versus not installed, the 14-day strip, actuator timers, and headless renders of the screens at 800×480 under `artifacts/`. The shell tests cover the kiosk updater, including `--source`, SHA-256 mismatch rejection, and an offline `--check`.
 
 ## Raspberry Pi
 
-See [docs/pi-setup.md](docs/pi-setup.md) for the image, KMS/DRM, touchscreen, and install. Performance notes are in [docs/pi-performance.md](docs/pi-performance.md). From a machine with the .NET 11 SDK:
+See [docs/pi-setup.md](docs/pi-setup.md) for the image, KMS/DRM, touchscreen, install, and the `hydroponics-ui-update` helper (`--source` installs a local tarball when the kiosk has no internet). Performance notes are in [docs/pi-performance.md](docs/pi-performance.md). From a machine with the .NET 11 SDK:
 
 ```bash
 ./scripts/publish-pi.sh
