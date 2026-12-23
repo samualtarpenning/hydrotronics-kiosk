@@ -99,7 +99,7 @@ public class ShellHeadlessTests
         {
             var video = AppHost.Instance!.Services.GetRequiredService<VideoViewModel>();
             var deadline = DateTime.UtcNow.AddSeconds(2);
-            while (DateTime.UtcNow < deadline && video.ViewportState != VideoViewportState.Live)
+            while (DateTime.UtcNow < deadline && (video.ViewportState != VideoViewportState.Live || !video.HasFrame))
             {
                 Dispatcher.UIThread.RunJobs();
                 Thread.Sleep(20);
@@ -111,14 +111,26 @@ public class ShellHeadlessTests
         if (key == "video")
         {
             var labels = Texts(window);
-            Assert.Contains("Tent now", labels);
-            Assert.Contains("LIVE", labels);
-            Assert.Contains("Capture still", labels);
-            Assert.Contains("Full screen", labels);
-            Assert.Contains("Tent Cam · Local", labels);
+            Assert.Contains("Home", labels);
+            Assert.Contains("Video", labels);
+            Assert.Contains("Garden now", labels);
+            Assert.DoesNotContain("Tent now", labels);
+            Assert.DoesNotContain("LIVE", labels);
+            Assert.DoesNotContain("STALLED", labels);
+            Assert.DoesNotContain("Capture still", labels);
+            Assert.DoesNotContain("Full screen", labels);
+            Assert.DoesNotContain("Tent Cam · Local", labels);
+            Assert.DoesNotContain("Garden Cam · Local", labels);
+            Assert.DoesNotContain(labels, text => text?.Contains("Updated", StringComparison.OrdinalIgnoreCase) == true);
             Assert.Contains(labels, text => text?.Contains("°F", StringComparison.Ordinal) == true || text == "72.4");
             Assert.DoesNotContain(labels, text => text?.Contains("SignalR", StringComparison.OrdinalIgnoreCase) == true);
             Assert.DoesNotContain(labels, text => text?.Contains("Cloudflare", StringComparison.OrdinalIgnoreCase) == true);
+            var capture = window.GetVisualDescendants().OfType<Button>()
+                .FirstOrDefault(button => Avalonia.Automation.AutomationProperties.GetName(button) == "Capture still");
+            Assert.NotNull(capture);
+            Assert.True(capture.IsVisible);
+            Assert.Equal(56, capture.Bounds.Width);
+            Assert.Equal(56, capture.Bounds.Height);
         }
     }
 
@@ -140,14 +152,16 @@ public class ShellHeadlessTests
             SavePng(window.CaptureRenderedFrame()!, "video-offline-800x480.png");
             var labels = Texts(window);
             Assert.Contains("Camera offline", labels);
-            Assert.Contains("Retry", labels);
-            Assert.Contains("OFFLINE", labels);
-            Assert.Contains("Tent now", labels);
+            Assert.Contains("Garden now", labels);
+            Assert.DoesNotContain("Retry", labels);
+            Assert.DoesNotContain("OFFLINE", labels);
+            Assert.DoesNotContain("Tent now", labels);
+            Assert.DoesNotContain("Check the camera power and network", labels);
         }
         finally
         {
             mock.Offline = false;
-            video.RetryCommand.Execute(null);
+            video.Retry();
         }
 
         await Task.CompletedTask;

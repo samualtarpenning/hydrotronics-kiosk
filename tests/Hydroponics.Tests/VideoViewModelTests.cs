@@ -69,30 +69,46 @@ public class VideoViewModelTests
     }
 
     [Fact]
-    public async Task Snapshot_capture_shows_confirmation_and_fullscreen_toggles()
+    public async Task Snapshot_capture_shows_checkmark_and_disables_while_saving()
     {
         var api = new MockHydroponicsApi(new ManualClock(new DateTimeOffset(2026, 12, 22, 18, 42, 0, TimeSpan.Zero)));
         var vm = Create(api);
         vm.SnapshotConfirmDelay = TimeSpan.FromMilliseconds(40);
         vm.SetVisible(true);
-        await WaitUntil(() => vm.ViewportState == VideoViewportState.Live);
+        await WaitUntil(() => vm.ViewportState == VideoViewportState.Live && vm.HasFrame);
 
         Assert.True(vm.CanCapture);
+        Assert.True(vm.ShowCaptureIdle);
         var capture = vm.CaptureStillCommand.ExecuteAsync(null);
-        await WaitUntil(() => vm.CaptureLabel.StartsWith("Still saved", StringComparison.Ordinal));
-        Assert.StartsWith("Still saved · ", vm.CaptureLabel);
+        await WaitUntil(() => vm.ShowCaptureSuccess);
+        Assert.False(vm.CanCapture);
+        Assert.False(vm.ShowCaptureIdle);
         await capture;
-        Assert.Equal("Capture still", vm.CaptureLabel);
-
-        vm.ToggleFullScreenCommand.Execute(null);
-        Assert.True(vm.IsFullScreen);
-        Assert.False(vm.ShowTabBar);
-        vm.ExitFullScreenCommand.Execute(null);
-        Assert.False(vm.IsFullScreen);
+        Assert.True(vm.ShowCaptureIdle);
+        Assert.False(vm.ShowCaptureSuccess);
+        Assert.True(vm.CanCapture);
 
         vm.SetVisible(false);
         Assert.False(vm.IsStreaming);
-        Assert.False(vm.IsFullScreen);
+        vm.Dispose();
+    }
+
+    [Fact]
+    public async Task Snapshot_failure_tints_the_button_without_raw_error_text()
+    {
+        var vm = Create(new FailingSnapshotApi());
+        vm.SnapshotConfirmDelay = TimeSpan.FromMilliseconds(40);
+        vm.SetVisible(true);
+        await WaitUntil(() => vm.ViewportState == VideoViewportState.Live && vm.HasFrame);
+
+        var capture = vm.CaptureStillCommand.ExecuteAsync(null);
+        await WaitUntil(() => vm.ShowCaptureError);
+        Assert.False(vm.CanCapture);
+        Assert.DoesNotContain("HTTP", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Exception", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
+        await capture;
+        Assert.True(vm.ShowCaptureIdle);
+        Assert.False(vm.ShowCaptureError);
         vm.Dispose();
     }
 
@@ -176,36 +192,29 @@ public class VideoViewModelTests
         vm.StallAfter = TimeSpan.FromMilliseconds(40);
         vm.SetVisible(true);
         await WaitUntil(() => vm.ViewportState == VideoViewportState.Live);
-        Assert.Equal("LIVE", vm.LivePillText);
         Assert.True(vm.CanCapture);
         Assert.DoesNotContain("SignalR", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Cloudflare", vm.CameraLabel, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Cloudflare", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
 
         stream.StallAfterFirstFrame = true;
         vm.StallAfter = TimeSpan.FromMilliseconds(20);
-        vm.RetryCommand.Execute(null);
-        await WaitUntil(() => vm.ViewportState == VideoViewportState.Live);
-        await WaitUntil(() =>
-        {
-            vm.Tick();
-            return vm.ViewportState == VideoViewportState.Stalled;
-        });
-        Assert.Equal("STALLED", vm.LivePillText);
-        Assert.StartsWith("Last frame ", vm.UpdatedText);
-        Assert.Contains("s ago", vm.UpdatedText);
-        Assert.False(vm.CanCapture);
-        Assert.Contains("Last frame at ", vm.CameraDiagnostic);
+        vm.Retry();
+        await WaitUntil(() => vm.ViewportState == VideoViewportState.Live && vm.HasFrame);
+        await Task.Delay(80);
+        vm.Tick();
+        Assert.True(vm.HasFrame);
+        Assert.DoesNotContain("HTTP", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Exception", vm.CameraDiagnostic, StringComparison.OrdinalIgnoreCase);
 
         stream.StallAfterFirstFrame = false;
         stream.Offline = true;
-        vm.RetryCommand.Execute(null);
+        vm.Retry();
         await WaitUntil(() => vm.ViewportState is VideoViewportState.Offline or VideoViewportState.Unavailable);
-        Assert.Equal("OFFLINE", vm.LivePillText);
         Assert.Equal("Camera offline", vm.StatusMessage);
-        Assert.Equal("Check the camera power and network", vm.StatusDetail);
-        Assert.True(vm.ShowRetry);
+        Assert.True(vm.ShowOffline);
+        Assert.False(vm.ShowCaptureButton);
         Assert.DoesNotContain("HTTP", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Exception", vm.StatusDetail, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Exception", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
 
         vm.SetVisible(false);
         Assert.False(vm.IsStreaming);
@@ -230,22 +239,18 @@ public class VideoViewModelTests
         var vm = Create(new FailingCameraApi());
         vm.SetVisible(true);
         await WaitUntil(() => vm.StatusMessage == "Server unavailable");
-        Assert.Equal("Check the network connection", vm.StatusDetail);
-        Assert.Equal("OFFLINE", vm.LivePillText);
-        Assert.DoesNotContain("refused", vm.StatusDetail, StringComparison.OrdinalIgnoreCase);
+        Assert.True(vm.ShowOffline);
+        Assert.DoesNotContain("refused", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
         vm.Dispose();
     }
 
     [Fact]
-    public async Task Leaving_the_tab_stops_the_stream_and_exits_fullscreen()
+    public async Task Leaving_the_tab_stops_the_stream()
     {
         var vm = Create(new MockHydroponicsApi());
         vm.SetVisible(true);
-        await WaitUntil(() => vm.ViewportState == VideoViewportState.Live);
-        vm.ToggleFullScreenCommand.Execute(null);
-        Assert.True(vm.IsFullScreen);
+        await WaitUntil(() => vm.ViewportState == VideoViewportState.Live && vm.HasFrame);
         vm.SetVisible(false);
-        Assert.False(vm.IsFullScreen);
         Assert.False(vm.IsStreaming);
         vm.Dispose();
     }
@@ -340,5 +345,11 @@ public class VideoViewModelTests
     {
         public override Task<CameraConfigDto> GetCameraConfigAsync(CancellationToken cancellationToken) =>
             Task.FromException<CameraConfigDto>(new HttpRequestException("connection refused body"));
+    }
+
+    private sealed class FailingSnapshotApi : MockHydroponicsApi
+    {
+        public override Task<CameraStillDto> CaptureCameraSnapshotAsync(CancellationToken cancellationToken) =>
+            Task.FromException<CameraStillDto>(new HttpRequestException("snapshot failed body"));
     }
 }

@@ -67,9 +67,20 @@ public sealed class AvaloniaJpegDecoder : IVideoFrameDecoder, IDisposable
 
 public sealed class NullVideoFrameDecoder : IVideoFrameDecoder
 {
-    public IImage? Decode(byte[] jpeg) => null;
+    public IImage? Decode(byte[] jpeg) => StubFrame.Instance;
 
     public void Release(IImage? frame)
     {
+    }
+
+    private sealed class StubFrame : IImage
+    {
+        public static readonly StubFrame Instance = new();
+
+        public Size Size { get; } = new(1280, 720);
+
+        public void Draw(DrawingContext context, Rect sourceRect, Rect destRect)
+        {
+        }
     }
 }

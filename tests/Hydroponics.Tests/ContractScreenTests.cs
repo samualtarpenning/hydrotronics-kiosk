@@ -409,7 +409,7 @@ public class ContractScreenTests
             "Memory used", "Memory total", "Disk free", "Disk used", "Filesystem read-only", "Host metrics collected",
             "Host metrics stale", "Device model", "Operating system", "Fan speed", "Supply voltage", "Throttle flags",
             "Database size", "Clock synchronized", "Clock (NTP)", "Time settings", "Last sensor reading", "Active alerts",
-            "Device · Tent Sensor", "Device · Tent Relays", "Service · polling", "Service · aggregation",
+            "Device · Garden Sensor", "Device · Garden Relays", "Service · polling", "Service · aggregation",
             "Service · scheduler", "Service · automation", "Service · timers"
         ];
         Assert.All(allDetailTiles, label => Assert.Contains(system.DetailRows, row => row.Label == label));

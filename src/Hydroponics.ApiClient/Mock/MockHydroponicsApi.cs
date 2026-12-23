@@ -649,7 +649,7 @@ public class MockHydroponicsApi : IHydroponicsApi
         });
     }
 
-    public Task<CameraStillDto> CaptureCameraSnapshotAsync(CancellationToken cancellationToken)
+    public virtual Task<CameraStillDto> CaptureCameraSnapshotAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         return Task.FromResult(new CameraStillDto
