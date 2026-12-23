@@ -4,30 +4,45 @@
              xmlns:vm="using:Hydroponics.App.ViewModels"
              x:Class="Hydroponics.App.Views.VideoView"
              x:DataType="vm:VideoViewModel"
-             x:CompileBindings="True"
-             Focusable="True"
-             KeyDown="OnKeyDown">
+             x:CompileBindings="True">
   <UserControl.Styles>
-    <Style Selector="Border.videoPill">
-      <Setter Property="Background" Value="#D10A0D12" />
-      <Setter Property="BorderBrush" Value="#24FFFFFF" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="Padding" Value="8,4" />
-      <Setter Property="Height" Value="28" />
-    </Style>
-    <Style Selector="Button.videoAction">
-      <Setter Property="MinHeight" Value="56" />
+    <Style Selector="Button.captureStill">
+      <Setter Property="Width" Value="56" />
       <Setter Property="Height" Value="56" />
-      <Setter Property="MinWidth" Value="0" />
-      <Setter Property="FontSize" Value="17" />
-      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="MinWidth" Value="56" />
+      <Setter Property="MinHeight" Value="56" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="28" />
+      <Setter Property="Background" Value="#B30A0D12" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="CaptureRoot"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  Width="56"
+                  Height="56">
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
     </Style>
-    <Style Selector="Button.videoAction:disabled Path">
-      <Setter Property="Fill" Value="{StaticResource Brush.Text.Disabled}" />
+    <Style Selector="Button.captureStill:pressed /template/ Border#CaptureRoot">
+      <Setter Property="Background" Value="#E00A0D12" />
     </Style>
-    <Style Selector="Button.videoAction:disabled TextBlock">
-      <Setter Property="Foreground" Value="{StaticResource Brush.Text.Disabled}" />
+    <Style Selector="Button.captureStill.success">
+      <Setter Property="Background" Value="#F5FFFFFF" />
+    </Style>
+    <Style Selector="Button.captureStill.error">
+      <Setter Property="Background" Value="#CC8C2E28" />
+    </Style>
+    <Style Selector="Button.captureStill:disabled /template/ Border#CaptureRoot">
+      <Setter Property="Opacity" Value="0.55" />
     </Style>
     <Style Selector="Button.hit">
       <Setter Property="Background" Value="Transparent" />
@@ -42,236 +57,190 @@
     </Style>
   </UserControl.Styles>
 
-  <Panel Background="{StaticResource Brush.Bg.Canvas}">
-    <DockPanel IsVisible="{Binding ShowChrome}">
-      <views:TopTabBar DockPanel.Dock="Top" DataContext="{Binding Chrome}" />
-      <Grid Margin="16,12,16,21" ColumnDefinitions="560,12,196" RowDefinitions="315,12,56">
-        <Border Grid.Row="0" Grid.Column="0" Width="560" Height="315" CornerRadius="14"
-                BorderBrush="{StaticResource Brush.Card.Edge}" BorderThickness="1" ClipToBounds="True"
-                Background="#05070A">
-          <Panel>
-            <Image Source="{Binding FrameImage}" Stretch="Uniform"
-                   RenderOptions.BitmapInterpolationMode="LowQuality" IsVisible="{Binding HasFrame}" />
-            <Border Background="#990A0D12" IsVisible="{Binding ViewportState, Converter={x:Static vm:VideoStateConverters.DimWhenStalled}}" />
+  <DockPanel Background="{StaticResource Brush.Bg.Canvas}">
+    <views:TopTabBar DockPanel.Dock="Top" DataContext="{Binding Chrome}" />
+    <!-- Left column 576×416. 16:9 video is 576×324, letterboxed. Right panel stays 196 px. -->
+    <Grid Margin="0,0,16,0" ColumnDefinitions="*,12,196">
+      <Panel Grid.Column="0" ClipToBounds="True">
+        <Panel Width="576" Height="324" HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True">
+          <Image Source="{Binding FrameImage}" Stretch="Uniform"
+                 RenderOptions.BitmapInterpolationMode="LowQuality" IsVisible="{Binding HasFrame}" />
 
-            <StackPanel IsVisible="{Binding ShowConnecting}" VerticalAlignment="Center" HorizontalAlignment="Center">
-              <TextBlock Text="Connecting to Tent Cam…" FontSize="18" Foreground="{StaticResource Brush.Text.Secondary}" HorizontalAlignment="Center" />
-            </StackPanel>
-
-            <StackPanel IsVisible="{Binding ShowOffline}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8">
-              <Path Data="{StaticResource Icon.CameraOff}" Width="36" Height="36" Stretch="Uniform"
-                    Fill="{StaticResource Brush.Status.Offline}" HorizontalAlignment="Center" />
-              <TextBlock Text="{Binding StatusMessage}" FontSize="20" FontWeight="SemiBold"
-                         Foreground="{StaticResource Brush.Text.Primary}" HorizontalAlignment="Center" />
-              <TextBlock Text="{Binding StatusDetail}" FontSize="15" Foreground="{StaticResource Brush.Text.Secondary}" HorizontalAlignment="Center" />
-              <Button Classes="secondary" Content="Retry" Height="56" MinHeight="56" MinWidth="120" Margin="0,8,0,0"
-                      Command="{Binding RetryCommand}" IsVisible="{Binding ShowRetry}" HorizontalAlignment="Center" />
-            </StackPanel>
-
-            <StackPanel IsVisible="{Binding ShowUnsupported}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6">
-              <TextBlock Text="Can't show this stream" FontSize="20" FontWeight="SemiBold"
-                         Foreground="{StaticResource Brush.Text.Primary}" HorizontalAlignment="Center" />
-            </StackPanel>
-
-            <Border Classes="videoPill" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12" IsVisible="{Binding ShowLivePill}">
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <Ellipse Width="8" Height="8" Fill="#FF453A" IsVisible="{Binding LiveDotIsRed}" VerticalAlignment="Center" />
-                <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Offline}" IsVisible="{Binding !LiveDotIsRed}" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding LivePillText}" FontSize="13" FontWeight="Bold" LetterSpacing="0.6"
-                           Foreground="{StaticResource Brush.Text.Primary}" VerticalAlignment="Center" />
-              </StackPanel>
-            </Border>
-
-            <Border Classes="videoPill" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12">
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <Path Data="{StaticResource Icon.Wifi}" Width="14" Height="14" Stretch="Uniform"
-                      Fill="{StaticResource Brush.Text.Primary}" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding CameraLabel}" FontSize="13" FontWeight="Medium"
-                           Foreground="{StaticResource Brush.Text.Primary}" VerticalAlignment="Center" />
-              </StackPanel>
-            </Border>
-
-            <Border Classes="videoPill" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12"
-                    IsVisible="{Binding ShowTimestamp}">
-              <TextBlock Classes="num" Text="{Binding UpdatedText}" FontSize="13" FontWeight="Medium"
-                         Foreground="{Binding UpdatedIsStale, Converter={x:Static vm:VideoStateConverters.UpdatedBrush}}"
-                         VerticalAlignment="Center" />
-            </Border>
-          </Panel>
-        </Border>
-
-        <Button Grid.Row="2" Grid.Column="0" Classes="secondary videoAction" Width="398" HorizontalAlignment="Left"
-                Command="{Binding CaptureStillCommand}" IsEnabled="{Binding CanCapture}"
-                AutomationProperties.Name="Capture still">
-          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-            <Path Data="{StaticResource Icon.Camera}" Width="20" Height="20" Stretch="Uniform"
-                  Fill="{StaticResource Brush.Text.Primary}" VerticalAlignment="Center" />
-            <TextBlock Text="{Binding CaptureLabel}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <StackPanel IsVisible="{Binding ShowConnecting}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
+            <Path Data="{StaticResource Icon.Camera}" Width="36" Height="36" Stretch="Uniform"
+                  Fill="{StaticResource Brush.Text.Secondary}" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding StatusMessage}" FontSize="18"
+                       Foreground="{StaticResource Brush.Text.Secondary}" HorizontalAlignment="Center" />
           </StackPanel>
-        </Button>
-        <Button Grid.Row="2" Grid.Column="0" Classes="secondary videoAction" Width="150" HorizontalAlignment="Right"
-                Command="{Binding ToggleFullScreenCommand}" AutomationProperties.Name="Full screen">
-          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-            <Path Data="{StaticResource Icon.Expand}" Width="18" Height="18" Stretch="Uniform"
-                  Fill="{StaticResource Brush.Text.Primary}" VerticalAlignment="Center" />
-            <TextBlock Text="Full screen" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button>
 
-        <Border Grid.Row="0" Grid.RowSpan="3" Grid.Column="2" Classes="card" Padding="14">
-          <DockPanel>
-            <Grid DockPanel.Dock="Top" Height="40" ColumnDefinitions="*,Auto">
-              <TextBlock Text="Tent now" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Classes="num" Text="{Binding TentNowTime}" FontSize="12"
-                         Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
-            </Grid>
-            <Grid RowDefinitions="*,*,*,*,*">
-              <Button Classes="hit" Command="{Binding OpenTrendsCommand}" CommandParameter="temperature" AutomationProperties.Name="Air temp, open trends">
+          <StackPanel IsVisible="{Binding ShowOffline}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
+            <Path Data="{StaticResource Icon.CameraOff}" Width="36" Height="36" Stretch="Uniform"
+                  Fill="{StaticResource Brush.Status.Offline}" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding StatusMessage}" FontSize="18" FontWeight="SemiBold"
+                       Foreground="{StaticResource Brush.Text.Primary}" HorizontalAlignment="Center" />
+          </StackPanel>
+
+          <StackPanel IsVisible="{Binding ShowUnsupported}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
+            <Path Data="{StaticResource Icon.CameraOff}" Width="36" Height="36" Stretch="Uniform"
+                  Fill="{StaticResource Brush.Status.Offline}" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding StatusMessage}" FontSize="18" FontWeight="SemiBold"
+                       Foreground="{StaticResource Brush.Text.Primary}" HorizontalAlignment="Center" />
+          </StackPanel>
+
+          <Button Classes="captureStill"
+                  Classes.success="{Binding ShowCaptureSuccess}"
+                  Classes.error="{Binding ShowCaptureError}"
+                  HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16"
+                  Command="{Binding CaptureStillCommand}" IsEnabled="{Binding CanCapture}"
+                  IsVisible="{Binding ShowCaptureButton}"
+                  AutomationProperties.Name="Capture still">
+            <Panel Width="24" Height="24">
+              <Path Data="{StaticResource Icon.Camera}" Width="24" Height="24" Stretch="Uniform"
+                    Fill="#FFFFFF" IsVisible="{Binding ShowCaptureIdle}" />
+              <Path Data="{StaticResource Icon.Status.Ok}" Width="24" Height="24" Stretch="Uniform"
+                    Fill="#0A0D12" IsVisible="{Binding ShowCaptureSuccess}" />
+              <Path Data="{StaticResource Icon.Status.Critical}" Width="24" Height="24" Stretch="Uniform"
+                    Fill="#FFFFFF" IsVisible="{Binding ShowCaptureError}" />
+            </Panel>
+          </Button>
+        </Panel>
+      </Panel>
+
+      <Border Grid.Column="2" Classes="card" Padding="14" Margin="0,12,0,12">
+        <DockPanel>
+          <Grid DockPanel.Dock="Top" Height="40" ColumnDefinitions="*,Auto">
+            <TextBlock Text="Garden now" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Classes="num" Text="{Binding TentNowTime}" FontSize="12"
+                       Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
+          </Grid>
+          <Grid RowDefinitions="*,*,*,*,*">
+            <Button Classes="hit" Command="{Binding OpenTrendsCommand}" CommandParameter="temperature" AutomationProperties.Name="Air temp, open trends">
+              <Grid RowDefinitions="Auto,Auto" Margin="0,8">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="Air temp" FontSize="13" Foreground="{StaticResource Brush.Text.Secondary}" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Temperature.IsInstalled}">
+                    <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding Temperature.ShowOk}" VerticalAlignment="Center" />
+                    <Path Width="12" Height="12" Stretch="Uniform" Data="{StaticResource Icon.Status.Warning}"
+                          Fill="{StaticResource Brush.Status.Warning}" IsVisible="{Binding Temperature.ShowWarning}" />
+                    <TextBlock Text="{Binding Temperature.StatusText}" FontSize="12" FontWeight="SemiBold" LetterSpacing="0.4"
+                               Foreground="{Binding Temperature, Converter={x:Static vm:VideoStateConverters.StatusBrush}}" />
+                  </StackPanel>
+                </Grid>
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="5">
+                  <TextBlock Classes="num" Text="{Binding Temperature.ValueText}" FontSize="28" FontWeight="SemiBold" LetterSpacing="-0.6"
+                             Foreground="{Binding Temperature, Converter={x:Static vm:VideoStateConverters.ValueBrush}}"
+                             IsVisible="{Binding Temperature.IsInstalled}" />
+                  <TextBlock Text="{Binding Temperature.UnitText}" FontSize="15" FontWeight="Medium"
+                             Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Bottom" Margin="0,0,0,3"
+                             IsVisible="{Binding Temperature.IsInstalled}" />
+                  <TextBlock Text="Not installed" FontSize="16" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}"
+                             IsVisible="{Binding Temperature.IsNotInstalled}" />
+                </StackPanel>
+              </Grid>
+            </Button>
+            <Button Grid.Row="1" Classes="hit" Command="{Binding OpenTrendsCommand}" CommandParameter="humidity" AutomationProperties.Name="Humidity, open trends">
+              <Border BorderBrush="{StaticResource Brush.Divider}" BorderThickness="0,1,0,0">
                 <Grid RowDefinitions="Auto,Auto" Margin="0,8">
                   <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Text="Air temp" FontSize="13" Foreground="{StaticResource Brush.Text.Secondary}" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Temperature.IsInstalled}">
-                      <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding Temperature.ShowOk}" VerticalAlignment="Center" />
+                    <TextBlock Text="Humidity" FontSize="13" Foreground="{StaticResource Brush.Text.Secondary}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Humidity.IsInstalled}">
                       <Path Width="12" Height="12" Stretch="Uniform" Data="{StaticResource Icon.Status.Warning}"
-                            Fill="{StaticResource Brush.Status.Warning}" IsVisible="{Binding Temperature.ShowWarning}" />
-                      <TextBlock Text="{Binding Temperature.StatusText}" FontSize="12" FontWeight="SemiBold" LetterSpacing="0.4"
-                                 Foreground="{Binding Temperature, Converter={x:Static vm:VideoStateConverters.StatusBrush}}" />
+                            Fill="{StaticResource Brush.Status.Warning}" IsVisible="{Binding Humidity.ShowWarning}" />
+                      <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding Humidity.ShowOk}" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Humidity.StatusText}" FontSize="12" FontWeight="SemiBold" LetterSpacing="0.4"
+                                 Foreground="{Binding Humidity, Converter={x:Static vm:VideoStateConverters.StatusBrush}}" />
                     </StackPanel>
                   </Grid>
                   <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="5">
-                    <TextBlock Classes="num" Text="{Binding Temperature.ValueText}" FontSize="28" FontWeight="SemiBold" LetterSpacing="-0.6"
-                               Foreground="{Binding Temperature, Converter={x:Static vm:VideoStateConverters.ValueBrush}}"
-                               IsVisible="{Binding Temperature.IsInstalled}" />
-                    <TextBlock Text="{Binding Temperature.UnitText}" FontSize="15" FontWeight="Medium"
-                               Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Bottom" Margin="0,0,0,3"
-                               IsVisible="{Binding Temperature.IsInstalled}" />
+                    <TextBlock Classes="num" Text="{Binding Humidity.ValueText}" FontSize="28" FontWeight="SemiBold" LetterSpacing="-0.6"
+                               Foreground="{Binding Humidity, Converter={x:Static vm:VideoStateConverters.ValueBrush}}"
+                               IsVisible="{Binding Humidity.IsInstalled}" />
+                    <TextBlock Text="{Binding Humidity.UnitText}" FontSize="15" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Bottom" Margin="0,0,0,3"
+                               IsVisible="{Binding Humidity.IsInstalled}" />
                     <TextBlock Text="Not installed" FontSize="16" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}"
-                               IsVisible="{Binding Temperature.IsNotInstalled}" />
+                               IsVisible="{Binding Humidity.IsNotInstalled}" />
                   </StackPanel>
                 </Grid>
-              </Button>
-              <Button Grid.Row="1" Classes="hit" Command="{Binding OpenTrendsCommand}" CommandParameter="humidity" AutomationProperties.Name="Humidity, open trends">
-                <Border BorderBrush="{StaticResource Brush.Divider}" BorderThickness="0,1,0,0">
-                  <Grid RowDefinitions="Auto,Auto" Margin="0,8">
-                    <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Text="Humidity" FontSize="13" Foreground="{StaticResource Brush.Text.Secondary}" />
-                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Humidity.IsInstalled}">
-                        <Path Width="12" Height="12" Stretch="Uniform" Data="{StaticResource Icon.Status.Warning}"
-                              Fill="{StaticResource Brush.Status.Warning}" IsVisible="{Binding Humidity.ShowWarning}" />
-                        <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding Humidity.ShowOk}" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding Humidity.StatusText}" FontSize="12" FontWeight="SemiBold" LetterSpacing="0.4"
-                                   Foreground="{Binding Humidity, Converter={x:Static vm:VideoStateConverters.StatusBrush}}" />
-                      </StackPanel>
-                    </Grid>
-                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="5">
-                      <TextBlock Classes="num" Text="{Binding Humidity.ValueText}" FontSize="28" FontWeight="SemiBold" LetterSpacing="-0.6"
-                                 Foreground="{Binding Humidity, Converter={x:Static vm:VideoStateConverters.ValueBrush}}"
-                                 IsVisible="{Binding Humidity.IsInstalled}" />
-                      <TextBlock Text="{Binding Humidity.UnitText}" FontSize="15" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Bottom" Margin="0,0,0,3"
-                                 IsVisible="{Binding Humidity.IsInstalled}" />
-                      <TextBlock Text="Not installed" FontSize="16" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}"
-                                 IsVisible="{Binding Humidity.IsNotInstalled}" />
+              </Border>
+            </Button>
+            <Button Grid.Row="2" Classes="hit" Command="{Binding OpenTrendsCommand}" CommandParameter="vpd" AutomationProperties.Name="VPD, open trends">
+              <Border BorderBrush="{StaticResource Brush.Divider}" BorderThickness="0,1,0,0">
+                <Grid RowDefinitions="Auto,Auto" Margin="0,8">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="VPD" FontSize="13" Foreground="{StaticResource Brush.Text.Secondary}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Vpd.IsInstalled}">
+                      <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding Vpd.ShowOk}" VerticalAlignment="Center" />
+                      <Path Width="12" Height="12" Stretch="Uniform" Data="{StaticResource Icon.Status.Warning}"
+                            Fill="{StaticResource Brush.Status.Warning}" IsVisible="{Binding Vpd.ShowWarning}" />
+                      <TextBlock Text="{Binding Vpd.StatusText}" FontSize="12" FontWeight="SemiBold" LetterSpacing="0.4"
+                                 Foreground="{Binding Vpd, Converter={x:Static vm:VideoStateConverters.StatusBrush}}" />
                     </StackPanel>
                   </Grid>
-                </Border>
-              </Button>
-              <Button Grid.Row="2" Classes="hit" Command="{Binding OpenTrendsCommand}" CommandParameter="vpd" AutomationProperties.Name="VPD, open trends">
-                <Border BorderBrush="{StaticResource Brush.Divider}" BorderThickness="0,1,0,0">
-                  <Grid RowDefinitions="Auto,Auto" Margin="0,8">
-                    <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Text="VPD" FontSize="13" Foreground="{StaticResource Brush.Text.Secondary}" />
-                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Vpd.IsInstalled}">
-                        <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding Vpd.ShowOk}" VerticalAlignment="Center" />
-                        <Path Width="12" Height="12" Stretch="Uniform" Data="{StaticResource Icon.Status.Warning}"
-                              Fill="{StaticResource Brush.Status.Warning}" IsVisible="{Binding Vpd.ShowWarning}" />
-                        <TextBlock Text="{Binding Vpd.StatusText}" FontSize="12" FontWeight="SemiBold" LetterSpacing="0.4"
-                                   Foreground="{Binding Vpd, Converter={x:Static vm:VideoStateConverters.StatusBrush}}" />
-                      </StackPanel>
-                    </Grid>
-                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="5">
-                      <TextBlock Classes="num" Text="{Binding Vpd.ValueText}" FontSize="28" FontWeight="SemiBold" LetterSpacing="-0.6"
-                                 Foreground="{Binding Vpd, Converter={x:Static vm:VideoStateConverters.ValueBrush}}"
-                                 IsVisible="{Binding Vpd.IsInstalled}" />
-                      <TextBlock Text="kPa" FontSize="15" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Bottom" Margin="0,0,0,3"
-                                 IsVisible="{Binding Vpd.IsInstalled}" />
-                      <TextBlock Text="Not installed" FontSize="16" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}"
-                                 IsVisible="{Binding Vpd.IsNotInstalled}" />
+                  <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="5">
+                    <TextBlock Classes="num" Text="{Binding Vpd.ValueText}" FontSize="28" FontWeight="SemiBold" LetterSpacing="-0.6"
+                               Foreground="{Binding Vpd, Converter={x:Static vm:VideoStateConverters.ValueBrush}}"
+                               IsVisible="{Binding Vpd.IsInstalled}" />
+                    <TextBlock Text="kPa" FontSize="15" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Bottom" Margin="0,0,0,3"
+                               IsVisible="{Binding Vpd.IsInstalled}" />
+                    <TextBlock Text="Not installed" FontSize="16" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}"
+                               IsVisible="{Binding Vpd.IsNotInstalled}" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </Button>
+            <Button Grid.Row="3" Classes="hit" Command="{Binding OpenTrendsCommand}" CommandParameter="ph" AutomationProperties.Name="pH, open trends">
+              <Border BorderBrush="{StaticResource Brush.Divider}" BorderThickness="0,1,0,0">
+                <Grid RowDefinitions="Auto,Auto" Margin="0,8">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="pH" FontSize="13" Foreground="{StaticResource Brush.Text.Secondary}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Ph.IsInstalled}">
+                      <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding Ph.ShowOk}" VerticalAlignment="Center" />
+                      <Path Width="12" Height="12" Stretch="Uniform" Data="{StaticResource Icon.Status.Warning}"
+                            Fill="{StaticResource Brush.Status.Warning}" IsVisible="{Binding Ph.ShowWarning}" />
+                      <TextBlock Text="{Binding Ph.StatusText}" FontSize="12" FontWeight="SemiBold" LetterSpacing="0.4"
+                                 Foreground="{Binding Ph, Converter={x:Static vm:VideoStateConverters.StatusBrush}}" />
                     </StackPanel>
                   </Grid>
-                </Border>
-              </Button>
-              <Button Grid.Row="3" Classes="hit" Command="{Binding OpenTrendsCommand}" CommandParameter="ph" AutomationProperties.Name="pH, open trends">
-                <Border BorderBrush="{StaticResource Brush.Divider}" BorderThickness="0,1,0,0">
-                  <Grid RowDefinitions="Auto,Auto" Margin="0,8">
-                    <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Text="pH" FontSize="13" Foreground="{StaticResource Brush.Text.Secondary}" />
-                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Ph.IsInstalled}">
-                        <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding Ph.ShowOk}" VerticalAlignment="Center" />
-                        <Path Width="12" Height="12" Stretch="Uniform" Data="{StaticResource Icon.Status.Warning}"
-                              Fill="{StaticResource Brush.Status.Warning}" IsVisible="{Binding Ph.ShowWarning}" />
-                        <TextBlock Text="{Binding Ph.StatusText}" FontSize="12" FontWeight="SemiBold" LetterSpacing="0.4"
-                                   Foreground="{Binding Ph, Converter={x:Static vm:VideoStateConverters.StatusBrush}}" />
-                      </StackPanel>
-                    </Grid>
-                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="5">
-                      <TextBlock Classes="num" Text="{Binding Ph.ValueText}" FontSize="28" FontWeight="SemiBold" LetterSpacing="-0.6"
-                                 Foreground="{Binding Ph, Converter={x:Static vm:VideoStateConverters.ValueBrush}}"
-                                 IsVisible="{Binding Ph.IsInstalled}" />
-                      <TextBlock Text="pH" FontSize="15" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Bottom" Margin="0,0,0,3"
-                                 IsVisible="{Binding Ph.IsInstalled}" />
-                      <TextBlock Text="Not installed" FontSize="16" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}"
-                                 IsVisible="{Binding Ph.IsNotInstalled}" />
+                  <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="5">
+                    <TextBlock Classes="num" Text="{Binding Ph.ValueText}" FontSize="28" FontWeight="SemiBold" LetterSpacing="-0.6"
+                               Foreground="{Binding Ph, Converter={x:Static vm:VideoStateConverters.ValueBrush}}"
+                               IsVisible="{Binding Ph.IsInstalled}" />
+                    <TextBlock Text="pH" FontSize="15" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Bottom" Margin="0,0,0,3"
+                               IsVisible="{Binding Ph.IsInstalled}" />
+                    <TextBlock Text="Not installed" FontSize="16" FontWeight="Medium" Foreground="{StaticResource Brush.Text.Secondary}"
+                               IsVisible="{Binding Ph.IsNotInstalled}" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </Button>
+            <Button Grid.Row="4" Classes="hit" Command="{Binding OpenControlsCommand}" AutomationProperties.Name="Lights, open controls">
+              <Border BorderBrush="{StaticResource Brush.Divider}" BorderThickness="0,1,0,0">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+                  <StackPanel>
+                    <TextBlock Text="Lights" FontSize="13" Foreground="{StaticResource Brush.Text.Secondary}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,6,0,0">
+                      <Ellipse Width="24" Height="24" Fill="#0A84FF" IsVisible="{Binding Lights.IsOn}" />
+                      <Ellipse Width="24" Height="24" Fill="{StaticResource Brush.Text.Tertiary}" IsVisible="{Binding !Lights.IsOn}" />
+                      <TextBlock Classes="num" Text="{Binding LightsStateText}" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </StackPanel>
-                  </Grid>
-                </Border>
-              </Button>
-              <Button Grid.Row="4" Classes="hit" Command="{Binding OpenControlsCommand}" AutomationProperties.Name="Lights, open controls">
-                <Border BorderBrush="{StaticResource Brush.Divider}" BorderThickness="0,1,0,0">
-                  <Grid ColumnDefinitions="*,Auto" Margin="0,10,0,0">
-                    <StackPanel>
-                      <TextBlock Text="Lights" FontSize="13" Foreground="{StaticResource Brush.Text.Secondary}" />
-                      <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,6,0,0">
-                        <Ellipse Width="24" Height="24" Fill="#0A84FF" IsVisible="{Binding Lights.IsOn}" />
-                        <Ellipse Width="24" Height="24" Fill="{StaticResource Brush.Text.Tertiary}" IsVisible="{Binding !Lights.IsOn}" />
-                        <TextBlock Classes="num" Text="{Binding LightsStateText}" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" />
-                      </StackPanel>
-                    </StackPanel>
-                    <Border Grid.Column="1" BorderThickness="1" CornerRadius="8" Padding="8,2" VerticalAlignment="Center"
-                            BorderBrush="{StaticResource Brush.Border.Strong}" IsVisible="{Binding !Lights.IsManual}">
-                      <TextBlock Classes="num" Text="{Binding LightsModeText}" FontSize="12" FontWeight="SemiBold"
-                                 Foreground="{StaticResource Brush.Text.Secondary}" />
-                    </Border>
-                    <Border Grid.Column="1" BorderThickness="1" CornerRadius="8" Padding="8,2" VerticalAlignment="Center"
-                            BorderBrush="{StaticResource Brush.Status.Warning}" Background="{StaticResource Brush.Status.Warning.Subtle}"
-                            IsVisible="{Binding Lights.IsManual}">
-                      <TextBlock Classes="num" Text="{Binding LightsModeText}" FontSize="12" FontWeight="SemiBold"
-                                 Foreground="{StaticResource Brush.Status.Warning}" />
-                    </Border>
-                  </Grid>
-                </Border>
-              </Button>
-            </Grid>
-          </DockPanel>
-        </Border>
-      </Grid>
-    </DockPanel>
-
-    <Panel IsVisible="{Binding IsFullScreen}" Background="#05070A" PointerPressed="OnFullScreenPressed">
-      <Image Source="{Binding FrameImage}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="LowQuality" />
-      <Border Background="#990A0D12" IsVisible="{Binding ViewportState, Converter={x:Static vm:VideoStateConverters.DimWhenStalled}}" />
-      <Border Classes="videoPill" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16" IsVisible="{Binding ShowLivePill}">
-        <StackPanel Orientation="Horizontal" Spacing="6">
-          <Ellipse Width="8" Height="8" Fill="#FF453A" IsVisible="{Binding LiveDotIsRed}" VerticalAlignment="Center" />
-          <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Status.Offline}" IsVisible="{Binding !LiveDotIsRed}" VerticalAlignment="Center" />
-          <TextBlock Text="{Binding LivePillText}" FontSize="13" FontWeight="Bold" LetterSpacing="0.6"
-                     Foreground="{StaticResource Brush.Text.Primary}" VerticalAlignment="Center" />
-        </StackPanel>
+                  </StackPanel>
+                  <Border Grid.Column="1" BorderThickness="1" CornerRadius="8" Padding="8,2" VerticalAlignment="Center"
+                          BorderBrush="{StaticResource Brush.Border.Strong}" IsVisible="{Binding !Lights.IsManual}">
+                    <TextBlock Classes="num" Text="{Binding LightsModeText}" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{StaticResource Brush.Text.Secondary}" />
+                  </Border>
+                  <Border Grid.Column="1" BorderThickness="1" CornerRadius="8" Padding="8,2" VerticalAlignment="Center"
+                          BorderBrush="{StaticResource Brush.Status.Warning}" Background="{StaticResource Brush.Status.Warning.Subtle}"
+                          IsVisible="{Binding Lights.IsManual}">
+                    <TextBlock Classes="num" Text="{Binding LightsModeText}" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{StaticResource Brush.Status.Warning}" />
+                  </Border>
+                </Grid>
+              </Border>
+            </Button>
+          </Grid>
+        </DockPanel>
       </Border>
-      <Button Classes="secondary" Width="56" Height="56" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="16"
-              Command="{Binding ExitFullScreenCommand}" PointerPressed="OnExitFullScreenPressed"
-              AutomationProperties.Name="Exit full screen">
-        <Path Data="{StaticResource Icon.Close}" Width="22" Height="22" Stretch="Uniform" Fill="{StaticResource Brush.Text.Primary}" />
-      </Button>
-    </Panel>
-  </Panel>
+    </Grid>
+  </DockPanel>
 </UserControl>

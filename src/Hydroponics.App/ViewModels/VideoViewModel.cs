@@ -31,7 +31,7 @@ public enum VideoViewportState
 public partial class VideoViewModel : ObservableObject, IDisposable
 {
     public static readonly TimeSpan DefaultStallAfter = TimeSpan.FromSeconds(10);
-    public static readonly TimeSpan SnapshotConfirmFor = TimeSpan.FromSeconds(3);
+    public static readonly TimeSpan SnapshotConfirmFor = TimeSpan.FromSeconds(1);
     public static readonly TimeSpan MinFrameInterval = TimeSpan.FromMilliseconds(33);
 
     public TimeSpan StallAfter { get; set; } = DefaultStallAfter;
@@ -55,6 +55,7 @@ public partial class VideoViewModel : ObservableObject, IDisposable
     private bool _disposed;
     private bool _holdingLastFrame;
     private bool _stallRestarted;
+    private bool _captureBusy;
     private int _epoch;
 
     public VideoViewModel(
@@ -80,11 +81,10 @@ public partial class VideoViewModel : ObservableObject, IDisposable
         Ph = new MetricViewModel { UnitText = "pH" };
         Lights = new DeviceViewModel();
         TentNowTime = FormatClock(_clock.DisplayNow);
-        UpdatedText = "";
-        CaptureLabel = "Capture still";
         ViewportState = VideoViewportState.Idle;
         StatusMessage = CameraStreamCopy.Connecting;
         CameraDiagnostic = "Camera idle";
+        ShowCaptureIdle = true;
     }
 
     public TopBarViewModel Chrome { get; }
@@ -100,27 +100,18 @@ public partial class VideoViewModel : ObservableObject, IDisposable
     [ObservableProperty] private IImage? _frameImage;
     [ObservableProperty] private VideoViewportState _viewportState;
     [ObservableProperty] private string _statusMessage;
-    [ObservableProperty] private string _statusDetail = "";
-    [ObservableProperty] private string _updatedText;
     [ObservableProperty] private string _tentNowTime;
-    [ObservableProperty] private string _cameraLabel = CameraStreamCopy.LocalLabel;
-    [ObservableProperty] private string _captureLabel;
-    [ObservableProperty] private bool _isFullScreen;
     [ObservableProperty] private bool _canCapture;
-    [ObservableProperty] private bool _showRetry;
-    [ObservableProperty] private bool _showLivePill;
-    [ObservableProperty] private bool _liveDotIsRed;
-    [ObservableProperty] private string _livePillText = "LIVE";
-    [ObservableProperty] private bool _updatedIsStale;
     [ObservableProperty] private bool _showConnecting;
     [ObservableProperty] private bool _showOffline;
     [ObservableProperty] private bool _showUnsupported;
     [ObservableProperty] private bool _hasFrame;
-    [ObservableProperty] private bool _showTimestamp;
+    [ObservableProperty] private bool _showCaptureButton;
+    [ObservableProperty] private bool _showCaptureIdle;
+    [ObservableProperty] private bool _showCaptureSuccess;
+    [ObservableProperty] private bool _showCaptureError;
     [ObservableProperty] private string _cameraDiagnostic;
 
-    public bool ShowTabBar => !IsFullScreen;
-    public bool ShowChrome => !IsFullScreen;
     public string LightsStateText => Lights.IsOn ? "On" : "Off";
     public string LightsModeText => Lights.IsManual ? "MANUAL" : "AUTO";
 
@@ -139,12 +130,6 @@ public partial class VideoViewModel : ObservableObject, IDisposable
         }
     }
 
-    partial void OnIsFullScreenChanged(bool value)
-    {
-        OnPropertyChanged(nameof(ShowTabBar));
-        OnPropertyChanged(nameof(ShowChrome));
-    }
-
     public void SetVisible(bool visible)
     {
         if (_disposed)
@@ -157,7 +142,6 @@ public partial class VideoViewModel : ObservableObject, IDisposable
         }
 
         _visible = false;
-        IsFullScreen = false;
         Stop();
     }
 
@@ -171,6 +155,7 @@ public partial class VideoViewModel : ObservableObject, IDisposable
                 return;
             _session?.Dispose();
             _session = new CancellationTokenSource();
+            _lastAcceptedTick = 0;
             var epoch = ++_epoch;
             _run = RunAsync(_session.Token, epoch);
         }
@@ -216,7 +201,7 @@ public partial class VideoViewModel : ObservableObject, IDisposable
             var age = _clock.UtcNow - _lastFrameAt;
             if (age >= StallAfter)
             {
-                EnterStalled(age);
+                EnterStalled();
                 if (IsStreaming && !_stallRestarted)
                 {
                     _stallRestarted = true;
@@ -256,45 +241,48 @@ public partial class VideoViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task CaptureStill()
     {
-        if (!CanCapture)
+        if (!CanCapture || _captureBusy)
             return;
-        CaptureLabel = "Saving…";
+        _captureBusy = true;
         CanCapture = false;
+        ShowCaptureIdle = true;
+        ShowCaptureSuccess = false;
+        ShowCaptureError = false;
         try
         {
-            var still = await _api.CaptureCameraSnapshotAsync(CancellationToken.None).ConfigureAwait(false);
-            var local = _clock.ToDisplay(still.CapturedAtUtc);
-            var stamp = local.ToString("h:mm tt", CultureInfo.InvariantCulture);
-            _ui.Post(() => CaptureLabel = "Still saved · " + stamp);
+            await _api.CaptureCameraSnapshotAsync(CancellationToken.None).ConfigureAwait(false);
+            _ui.Post(() =>
+            {
+                ShowCaptureIdle = false;
+                ShowCaptureSuccess = true;
+                ShowCaptureError = false;
+            });
             await Task.Delay(SnapshotConfirmDelay).ConfigureAwait(false);
         }
         catch (Exception)
         {
-            _ui.Post(() => CaptureLabel = "Could not save still");
+            _ui.Post(() =>
+            {
+                ShowCaptureIdle = false;
+                ShowCaptureSuccess = false;
+                ShowCaptureError = true;
+            });
             await Task.Delay(SnapshotConfirmDelay).ConfigureAwait(false);
         }
         finally
         {
             _ui.Post(() =>
             {
-                CaptureLabel = "Capture still";
-                CanCapture = ViewportState == VideoViewportState.Live;
+                ShowCaptureIdle = true;
+                ShowCaptureSuccess = false;
+                ShowCaptureError = false;
+                _captureBusy = false;
+                RefreshCaptureEnabled();
             });
         }
     }
 
-    [RelayCommand]
-    private void ToggleFullScreen() => IsFullScreen = !IsFullScreen;
-
-    [RelayCommand]
-    private void ExitFullScreen()
-    {
-        if (IsFullScreen)
-            IsFullScreen = false;
-    }
-
-    [RelayCommand]
-    private void Retry()
+    public void Retry()
     {
         _reconnectAttempt = 0;
         Stop();
@@ -325,7 +313,7 @@ public partial class VideoViewModel : ObservableObject, IDisposable
                 if (epoch != _epoch)
                     return;
                 if (_holdingLastFrame && HasFrame)
-                    EnterStalled(_clock.UtcNow - _lastFrameAt);
+                    EnterStalled();
                 else
                     ApplyPhase(CameraStreamPhase.Connecting, null);
             });
@@ -367,8 +355,6 @@ public partial class VideoViewModel : ObservableObject, IDisposable
                     return;
                 continue;
             }
-
-            _ui.Post(() => CameraLabel = CameraStreamCopy.LocalLabel);
 
             try
             {
@@ -471,12 +457,9 @@ public partial class VideoViewModel : ObservableObject, IDisposable
         _frame = next;
         FrameImage = next;
         HasFrame = next is not null;
-        ShowTimestamp = HasFrame;
         _lastFrameAt = _clock.UtcNow;
         _lastFrameDisplay = _clock.DisplayNow;
         _holdingLastFrame = HasFrame;
-        UpdatedIsStale = false;
-        UpdatedText = "Updated " + _lastFrameDisplay.ToString("h:mm:ss tt", CultureInfo.InvariantCulture);
         _stallRestarted = false;
         ApplyPhase(CameraStreamPhase.Live, null);
         if (previous is not null && !ReferenceEquals(previous, next))
@@ -489,7 +472,7 @@ public partial class VideoViewModel : ObservableObject, IDisposable
         _frame = null;
         FrameImage = null;
         HasFrame = false;
-        ShowTimestamp = false;
+        ShowCaptureButton = false;
         _decoder.Release(previous);
     }
 
@@ -517,21 +500,14 @@ public partial class VideoViewModel : ObservableObject, IDisposable
             Start();
     }
 
-    private void EnterStalled(TimeSpan age)
+    private void EnterStalled()
     {
         ViewportState = VideoViewportState.Stalled;
-        LivePillText = "STALLED";
-        LiveDotIsRed = false;
-        ShowLivePill = true;
         ShowConnecting = false;
         ShowOffline = false;
         ShowUnsupported = false;
-        ShowRetry = false;
-        UpdatedIsStale = true;
-        ShowTimestamp = HasFrame;
-        var seconds = Math.Max(1, (int)age.TotalSeconds);
-        UpdatedText = "Last frame " + seconds.ToString(CultureInfo.InvariantCulture) + " s ago";
-        CanCapture = false;
+        ShowCaptureButton = HasFrame;
+        RefreshCaptureEnabled();
         CameraDiagnostic = "Last frame at " + _lastFrameDisplay.ToString("h:mm tt", CultureInfo.InvariantCulture);
         _holdingLastFrame = HasFrame;
     }
@@ -544,15 +520,14 @@ public partial class VideoViewModel : ObservableObject, IDisposable
             ShowConnecting = false;
             ShowOffline = false;
             ShowUnsupported = false;
-            ShowRetry = false;
-            ShowLivePill = false;
+            ShowCaptureButton = false;
             CanCapture = false;
             return;
         }
 
         if (phase is CameraStreamPhase.Connecting && _holdingLastFrame && HasFrame)
         {
-            EnterStalled(_lastFrameAt == default ? TimeSpan.FromSeconds(10) : _clock.UtcNow - _lastFrameAt);
+            EnterStalled();
             return;
         }
 
@@ -574,17 +549,8 @@ public partial class VideoViewModel : ObservableObject, IDisposable
         ShowConnecting = ViewportState == VideoViewportState.Connecting && !HasFrame;
         ShowOffline = ViewportState is VideoViewportState.Offline or VideoViewportState.Unavailable;
         ShowUnsupported = ViewportState == VideoViewportState.Unsupported;
-        ShowRetry = ShowOffline;
-        ShowLivePill = ViewportState is VideoViewportState.Live or VideoViewportState.Stalled or VideoViewportState.Offline or VideoViewportState.Unavailable;
-        LiveDotIsRed = ViewportState == VideoViewportState.Live;
-        LivePillText = ViewportState switch
-        {
-            VideoViewportState.Live => "LIVE",
-            VideoViewportState.Stalled => "STALLED",
-            VideoViewportState.Offline or VideoViewportState.Unavailable => "OFFLINE",
-            _ => "LIVE"
-        };
-        CanCapture = ViewportState == VideoViewportState.Live;
+        ShowCaptureButton = HasFrame && ViewportState is VideoViewportState.Live or VideoViewportState.Stalled;
+        RefreshCaptureEnabled();
         var serverDown = detail == CameraStreamCopy.ServerUnavailable;
         StatusMessage = ViewportState switch
         {
@@ -594,13 +560,6 @@ public partial class VideoViewModel : ObservableObject, IDisposable
             VideoViewportState.Unsupported => CameraStreamCopy.Unsupported,
             _ => StatusMessage
         };
-        StatusDetail = ViewportState switch
-        {
-            VideoViewportState.Offline when serverDown => CameraStreamCopy.CheckServer,
-            VideoViewportState.Offline or VideoViewportState.Unavailable => CameraStreamCopy.CheckCamera,
-            _ => ""
-        };
-        ShowTimestamp = HasFrame && ViewportState is VideoViewportState.Live or VideoViewportState.Stalled;
         CameraDiagnostic = ViewportState switch
         {
             VideoViewportState.Live => "Live · local stream",
@@ -616,6 +575,9 @@ public partial class VideoViewModel : ObservableObject, IDisposable
         if (ViewportState is VideoViewportState.Offline or VideoViewportState.Unavailable or VideoViewportState.Unsupported)
             _holdingLastFrame = false;
     }
+
+    private void RefreshCaptureEnabled() =>
+        CanCapture = !_captureBusy && ViewportState == VideoViewportState.Live;
 
     private static void CopyMetric(MetricViewModel from, MetricViewModel to)
     {

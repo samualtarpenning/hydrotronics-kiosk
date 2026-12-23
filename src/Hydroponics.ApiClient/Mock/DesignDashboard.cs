@@ -188,13 +188,13 @@ public static class DesignDashboard
             [
                 new SystemDeviceDto
                 {
-                    Id = "esp-sensor", Name = "Tent Sensor", Role = "sensor", Online = true,
+                    Id = "esp-sensor", Name = "Garden Sensor", Role = "sensor", Online = true,
                     LastSeenUtc = utc.AddSeconds(-3), WifiSignalDbm = -58, FirmwareVersion = "sensor-0.1.0",
                     IpAddress = "192.168.1.21", UptimeSeconds = 15301
                 },
                 new SystemDeviceDto
                 {
-                    Id = "esp-relay", Name = "Tent Relays", Role = "relay", Online = true,
+                    Id = "esp-relay", Name = "Garden Relays", Role = "relay", Online = true,
                     LastSeenUtc = utc.AddSeconds(-5), WifiSignalDbm = -61, FirmwareVersion = "relay-0.1.0",
                     IpAddress = "192.168.1.22", UptimeSeconds = 15290
                 }
