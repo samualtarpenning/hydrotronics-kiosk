@@ -68,7 +68,9 @@ new_fixture() {
     "${FIXTURE}/etc/systemd/system" \
     "${FIXTURE}/var/backups/hydroponics-ui" \
     "${FIXTURE}/incoming" \
-    "${FIXTURE}/releases/latest"
+    "${FIXTURE}/releases/latest" \
+    "${FIXTURE}/releases/download/latest" \
+    "${FIXTURE}/releases/download/v1.0.1"
   printf '%s\n' 'OLD' > "${FIXTURE}/opt/hydroponics/Hydroponics.App"
   printf '%s\n' 'LIVE' > "${FIXTURE}/opt/hydroponics/appsettings.json"
   printf '%s\n' 'oldshaoldshaoldshaoldshaoldshaoldshaoldshaoldshaoldshaoldshaolds' > "${FIXTURE}/opt/hydroponics/.installed-sha256"
@@ -107,7 +109,21 @@ if [[ "\${HYDRO_FAKE_CURL_OFFLINE:-}" == 1 ]]; then
   exit 7
 fi
 name="\${url##*/}"
-src="\${fixture}/releases/latest/\${name}"
+src=""
+case "\${url}" in
+  */releases/latest/download/*)
+    src="\${fixture}/releases/latest/\${name}"
+    ;;
+  */releases/download/latest/*)
+    src="\${fixture}/releases/download/latest/\${name}"
+    ;;
+  */releases/download/v1.0.1/*)
+    src="\${fixture}/releases/download/v1.0.1/\${name}"
+    ;;
+  *)
+    src="\${fixture}/releases/latest/\${name}"
+    ;;
+esac
 if [[ ! -f "\${src}" ]]; then
   echo "curl fixture: missing \${src}" >&2
   exit 22
@@ -146,26 +162,55 @@ EOF
 }
 
 publish_tarball() {
-  local dest="$1" marker="$2"
+  local dest="$1" marker="$2" version="${3:-}"
   local stage hash
   stage="$(mktemp -d)"
   mkdir -p "${stage}/linux-arm64"
   printf '%s\n' "${marker}" > "${stage}/linux-arm64/Hydroponics.App"
   chmod 755 "${stage}/linux-arm64/Hydroponics.App"
   printf '%s\n' 'BUNDLE' > "${stage}/linux-arm64/appsettings.json"
+  if [[ -n "${version}" ]]; then
+    printf '%s\n' "${version}" > "${stage}/linux-arm64/.release-version"
+    printf '%s\n' "${version}" > "${stage}/.release-version"
+  fi
   mkdir -p "$(dirname "${dest}")"
-  tar -czf "${dest}" -C "${stage}" linux-arm64
+  if [[ -n "${version}" ]]; then
+    tar -czf "${dest}" -C "${stage}" linux-arm64 .release-version
+  else
+    tar -czf "${dest}" -C "${stage}" linux-arm64
+  fi
   hash="$(sha256sum "${dest}" | awk '{ print tolower($1) }')"
   rm -rf "${stage}"
   printf '%s' "${hash}"
 }
 
+write_release_info() {
+  local dest="$1" version="$2" hash="$3"
+  cat > "${dest}" <<EOF
+{
+  "version": "${version}",
+  "commit": "abcdef1234567890abcdef1234567890abcdef12",
+  "ref": "refs/heads/main",
+  "builtAtUtc": "2026-12-23T00:00:00Z",
+  "tarballSha256": "${hash}",
+  "sha256": "${hash}",
+  "asset": "hydroponics-ui-linux-arm64.tar.gz"
+}
+EOF
+}
+
 publish_github_release() {
-  local marker="$1"
-  local hash
-  hash="$(publish_tarball "${FIXTURE}/releases/latest/hydroponics-ui-linux-arm64.tar.gz" "${marker}")"
+  local marker="$1" version="${2:-v1.0.1}"
+  local hash dest_dir
+  hash="$(publish_tarball "${FIXTURE}/releases/latest/hydroponics-ui-linux-arm64.tar.gz" "${marker}" "${version}")"
   printf '%s  %s\n' "${hash}" "hydroponics-ui-linux-arm64.tar.gz" \
     > "${FIXTURE}/releases/latest/hydroponics-ui-linux-arm64.tar.gz.sha256"
+  write_release_info "${FIXTURE}/releases/latest/release-info.json" "${version}" "${hash}"
+  for dest_dir in "${FIXTURE}/releases/download/latest" "${FIXTURE}/releases/download/v1.0.1"; do
+    cp -a "${FIXTURE}/releases/latest/hydroponics-ui-linux-arm64.tar.gz" "${dest_dir}/"
+    cp -a "${FIXTURE}/releases/latest/hydroponics-ui-linux-arm64.tar.gz.sha256" "${dest_dir}/"
+    cp -a "${FIXTURE}/releases/latest/release-info.json" "${dest_dir}/"
+  done
   printf '%s' "${hash}"
 }
 
@@ -209,44 +254,57 @@ run_capture() {
 help_text="$(HYDROPONICS_UI_UPDATE_SKIP_ROOT_CHECK=1 bash "${UPDATER}" --help)"
 assert_contains "help mentions --source" "--source <file>" "${help_text}"
 assert_contains "help mentions --sha256" "--sha256 <hex>" "${help_text}"
+assert_contains "help mentions default latest release" "GitHub's latest vX.Y.Z release" "${help_text}"
 
 new_fixture
-hash="$(publish_github_release "NEW")"
+hash="$(publish_github_release "NEW" "v1.0.1")"
 printf '%s\n' "${hash}" > "${FIXTURE}/opt/hydroponics/.installed-sha256"
+printf '%s\n' 'v1.0.1' > "${FIXTURE}/opt/hydroponics/.release-version"
 : > "${FIXTURE}/curl.log"
 check="$(run_capture 0 --check)"
 assert_contains "github check up to date" "Up to date." "${check}"
-if ! grep -q 'hydroponics-ui-linux-arm64.tar.gz.sha256' "${FIXTURE}/curl.log"; then
+assert_contains "github check installed version" "Installed version: v1.0.1" "${check}"
+assert_contains "github check available version" "Available version: v1.0.1" "${check}"
+if ! grep -q 'releases/latest/download/hydroponics-ui-linux-arm64.tar.gz.sha256' "${FIXTURE}/curl.log"; then
   cat "${FIXTURE}/curl.log" >&2
-  fail "GitHub --check did not download the SHA-256 asset"
+  fail "GitHub --check did not download the SHA-256 asset from releases/latest/download"
 fi
 ok "GitHub --check still talks to GitHub"
 
 new_fixture
-publish_github_release "NEW" >/dev/null
+publish_github_release "NEW" "v1.0.1" >/dev/null
 : > "${FIXTURE}/curl.log"
 available="$(run_capture 2 --check)"
 assert_contains "github check update available" "Update available." "${available}"
+assert_contains "github check fallback installed sha" "Installed version: oldshao" "${available}"
+assert_contains "github check available semver" "Available version: v1.0.1" "${available}"
 ok "GitHub --check reports an available update"
 
 new_fixture
 HYDRO_FAKE_CURL_OFFLINE=1
 offline_check="$(run_capture 1 --check)"
 assert_contains "offline check installed sha" "Installed:" "${offline_check}"
+assert_contains "offline check installed version fallback" "Installed version: oldshao" "${offline_check}"
 assert_contains "offline check graceful message" "Could not reach GitHub to check for updates." "${offline_check}"
 assert_eq "offline check leaves binary" "OLD" "$(tr -d '\n' < "${FIXTURE}/opt/hydroponics/Hydroponics.App")"
 ok "offline --check degrades without crashing"
 unset HYDRO_FAKE_CURL_OFFLINE
 
 new_fixture
-hash="$(publish_tarball "${FIXTURE}/incoming/hydroponics-ui-linux-arm64.tar.gz" "LOCAL")"
+hash="$(publish_tarball "${FIXTURE}/incoming/hydroponics-ui-linux-arm64.tar.gz" "LOCAL" "v1.0.1")"
+write_release_info "${FIXTURE}/incoming/release-info.json" "v1.0.1" "${hash}"
 : > "${FIXTURE}/curl.log"
 : > "${FIXTURE}/systemctl.log"
 installed="$(run_capture 0 --source "${FIXTURE}/incoming/hydroponics-ui-linux-arm64.tar.gz" --sha256 "${hash}")"
 assert_contains "local install source" "Installed local source" "${installed}"
 assert_eq "local install binary" "LOCAL" "$(tr -d '\n' < "${FIXTURE}/opt/hydroponics/Hydroponics.App")"
 assert_eq "local install hash file" "${hash}" "$(tr -d '[:space:]' < "${FIXTURE}/opt/hydroponics/.installed-sha256")"
+assert_eq "local install version file" "v1.0.1" "$(tr -d '[:space:]' < "${FIXTURE}/opt/hydroponics/.release-version")"
 assert_eq "local install preserves settings" "LIVE" "$(tr -d '\n' < "${FIXTURE}/opt/hydroponics/appsettings.json")"
+if [[ ! -f "${FIXTURE}/opt/hydroponics/.release-info.json" ]]; then
+  fail "--source with sibling release-info.json did not write .release-info.json"
+fi
+assert_contains "local install wrote release info version" '"version": "v1.0.1"' "$(cat "${FIXTURE}/opt/hydroponics/.release-info.json")"
 if [[ -s "${FIXTURE}/curl.log" ]]; then
   cat "${FIXTURE}/curl.log" >&2
   fail "--source install called curl"
@@ -296,11 +354,12 @@ fi
 ok "SHA-256 mismatch is rejected before touching the install"
 
 new_fixture
-hash="$(publish_tarball "${FIXTURE}/incoming/hydroponics-ui-linux-arm64.tar.gz" "LOCAL")"
+hash="$(publish_tarball "${FIXTURE}/incoming/hydroponics-ui-linux-arm64.tar.gz" "LOCAL" "v1.0.1")"
 HYDRO_FAKE_CURL_OFFLINE=1
 : > "${FIXTURE}/curl.log"
 offline_install="$(run_capture 0 --source "${FIXTURE}/incoming/hydroponics-ui-linux-arm64.tar.gz" --sha256 "${hash}")"
 assert_eq "offline --source installs" "LOCAL" "$(tr -d '\n' < "${FIXTURE}/opt/hydroponics/Hydroponics.App")"
+assert_eq "offline --source preserves tarball version" "v1.0.1" "$(tr -d '[:space:]' < "${FIXTURE}/opt/hydroponics/.release-version")"
 if [[ -s "${FIXTURE}/curl.log" ]]; then
   cat "${FIXTURE}/curl.log" >&2
   fail "offline --source still called curl"
@@ -309,28 +368,72 @@ ok "offline --source install skips GitHub"
 unset HYDRO_FAKE_CURL_OFFLINE
 
 new_fixture
-hash="$(publish_tarball "${FIXTURE}/incoming/hydroponics-ui-linux-arm64.tar.gz" "LOCAL")"
+hash="$(publish_tarball "${FIXTURE}/incoming/hydroponics-ui-linux-arm64.tar.gz" "LOCAL" "v1.0.1")"
 source_check="$(run_capture 2 --source "${FIXTURE}/incoming/hydroponics-ui-linux-arm64.tar.gz" --sha256 "${hash}" --check)"
 assert_contains "source check update available" "Update available." "${source_check}"
+assert_contains "source check available version" "Available version: v1.0.1" "${source_check}"
 if [[ -s "${FIXTURE}/curl.log" ]]; then
   fail "--source --check called curl"
 fi
 ok "--source --check compares the local tarball without GitHub"
 
 new_fixture
-publish_github_release "GITHUB" >/dev/null
+publish_github_release "GITHUB" "v1.0.1" >/dev/null
 : > "${FIXTURE}/curl.log"
 github_install="$(run_capture 0)"
-assert_contains "github install message" "Installed latest" "${github_install}"
+assert_contains "github install message" "Installed v1.0.1" "${github_install}"
 assert_eq "github install binary" "GITHUB" "$(tr -d '\n' < "${FIXTURE}/opt/hydroponics/Hydroponics.App")"
-if ! grep -q 'hydroponics-ui-linux-arm64.tar.gz' "${FIXTURE}/curl.log"; then
-  cat "${FIXTURE}/curl.log" >&2
-  fail "GitHub install did not download the tarball"
+assert_eq "github install version file" "v1.0.1" "$(tr -d '[:space:]' < "${FIXTURE}/opt/hydroponics/.release-version")"
+if [[ ! -f "${FIXTURE}/opt/hydroponics/.release-info.json" ]]; then
+  fail "GitHub install did not write .release-info.json"
 fi
-ok "GitHub install path is unchanged when --source is omitted"
+assert_contains "github install wrote release info" '"version": "v1.0.1"' "$(cat "${FIXTURE}/opt/hydroponics/.release-info.json")"
+if ! grep -q 'releases/latest/download/hydroponics-ui-linux-arm64.tar.gz' "${FIXTURE}/curl.log"; then
+  cat "${FIXTURE}/curl.log" >&2
+  fail "GitHub install did not download the tarball from releases/latest/download"
+fi
+ok "GitHub install path uses releases/latest/download when --source is omitted"
 
 new_fixture
-hash="$(publish_tarball "${FIXTURE}/incoming/hydroponics-ui-linux-arm64.tar.gz" "BROKEN")"
+publish_github_release "TAGGED" "v1.0.1" >/dev/null
+: > "${FIXTURE}/curl.log"
+tagged_install="$(run_capture 0 --tag v1.0.1)"
+assert_contains "tagged install message" "Installed v1.0.1" "${tagged_install}"
+assert_eq "tagged install binary" "TAGGED" "$(tr -d '\n' < "${FIXTURE}/opt/hydroponics/Hydroponics.App")"
+if ! grep -q 'releases/download/v1.0.1/hydroponics-ui-linux-arm64.tar.gz' "${FIXTURE}/curl.log"; then
+  cat "${FIXTURE}/curl.log" >&2
+  fail "--tag v1.0.1 did not download from releases/download/v1.0.1"
+fi
+ok "--tag installs a specific semver release"
+
+new_fixture
+publish_github_release "LEGACY" "v1.0.1" >/dev/null
+: > "${FIXTURE}/curl.log"
+legacy_install="$(run_capture 0 --tag latest)"
+assert_eq "legacy latest tag install binary" "LEGACY" "$(tr -d '\n' < "${FIXTURE}/opt/hydroponics/Hydroponics.App")"
+if ! grep -q 'releases/download/latest/hydroponics-ui-linux-arm64.tar.gz' "${FIXTURE}/curl.log"; then
+  cat "${FIXTURE}/curl.log" >&2
+  fail "--tag latest did not download from the literal latest tag"
+fi
+ok "--tag latest still uses the compatibility tag"
+
+new_fixture
+# A tarball-root .release-version is enough for an existing updater that copies
+# linux-arm64/., and the new updater also copies a root-only file.
+stage="$(mktemp -d)"
+mkdir -p "${stage}/linux-arm64"
+printf '%s\n' 'ROOTVER' > "${stage}/linux-arm64/Hydroponics.App"
+chmod 755 "${stage}/linux-arm64/Hydroponics.App"
+printf '%s\n' 'v1.0.0' > "${stage}/.release-version"
+tar -czf "${FIXTURE}/incoming/hydroponics-ui-linux-arm64.tar.gz" -C "${stage}" linux-arm64 .release-version
+rm -rf "${stage}"
+root_hash="$(sha256sum "${FIXTURE}/incoming/hydroponics-ui-linux-arm64.tar.gz" | awk '{ print tolower($1) }')"
+root_install="$(run_capture 0 --source "${FIXTURE}/incoming/hydroponics-ui-linux-arm64.tar.gz" --sha256 "${root_hash}")"
+assert_eq "root release-version copied" "v1.0.0" "$(tr -d '[:space:]' < "${FIXTURE}/opt/hydroponics/.release-version")"
+ok "tarball-root .release-version is preserved"
+
+new_fixture
+hash="$(publish_tarball "${FIXTURE}/incoming/hydroponics-ui-linux-arm64.tar.gz" "BROKEN" "v1.0.1")"
 HYDRO_FAKE_SERVICE_ACTIVE=0
 set +e
 rollback_out="$(run_update --source "${FIXTURE}/incoming/hydroponics-ui-linux-arm64.tar.gz" --sha256 "${hash}" 2>"${FIXTURE}/err")"

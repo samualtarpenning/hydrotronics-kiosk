@@ -11,18 +11,21 @@ if [[ "${HYDROPONICS_UI_UPDATE_SKIP_ROOT_CHECK:-}" != 1 && "${EUID}" -ne 0 ]]; t
 fi
 
 REPO="samualtarpenning/hydrotronics-kiosk"
-TAG="latest"
+TAG=""
 CHECK=0
 FORCE=0
 SOURCE=""
 EXPECTED_SHA=""
 ASSET="hydroponics-ui-linux-arm64.tar.gz"
 SHA_ASSET="hydroponics-ui-linux-arm64.tar.gz.sha256"
+INFO_ASSET="release-info.json"
 INSTALL_DIR="${HYDROPONICS_UI_INSTALL_DIR:-/opt/hydroponics}"
 SERVICE_NAME="${HYDROPONICS_UI_SERVICE_NAME:-hydroponics-ui.service}"
 SERVICE_FILE="${HYDROPONICS_UI_SERVICE_FILE:-/etc/systemd/system/${SERVICE_NAME}}"
 DROPIN_DIR="${HYDROPONICS_UI_DROPIN_DIR:-/etc/systemd/system/${SERVICE_NAME}.d}"
 HASH_FILE="${INSTALL_DIR}/.installed-sha256"
+VERSION_FILE="${INSTALL_DIR}/.release-version"
+INFO_FILE="${INSTALL_DIR}/.release-info.json"
 BACKUP_ROOT="${HYDROPONICS_UI_BACKUP_ROOT:-/var/backups/hydroponics-ui}"
 ENV_FILE="${HYDROPONICS_UI_ENV_FILE:-/etc/hydroponics/updater.env}"
 SERVICE_USER="${HYDROPONICS_UI_SERVICE_USER:-hydro}"
@@ -34,7 +37,7 @@ Usage: hydroponics-ui-update [--check] [--tag <tag>] [--force] [--repo <owner/re
        hydroponics-ui-update --source <file> [--sha256 <hex>] [--force]
 
   --check          Report whether an update is available. Do not install.
-  --tag <tag>      Release tag to install. Default: latest
+  --tag <tag>      Release tag to install. Default: GitHub's latest vX.Y.Z release
   --force          Install even when the SHA-256 matches the installed build.
   --repo <owner/repo>
                    GitHub repository. Default: samualtarpenning/hydrotronics-kiosk
@@ -78,7 +81,9 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || die "invalid repo: $REPO"
-[[ "$TAG" =~ ^[A-Za-z0-9._-]+$ ]] || die "invalid tag: $TAG"
+if [[ -n "$TAG" ]]; then
+  [[ "$TAG" =~ ^[A-Za-z0-9._-]+$ ]] || die "invalid tag: $TAG"
+fi
 [[ "$HEALTH_WAIT_SECONDS" =~ ^[0-9]+$ ]] || die "invalid health wait: $HEALTH_WAIT_SECONDS"
 
 if [[ -n "$EXPECTED_SHA" ]]; then
@@ -105,9 +110,21 @@ need() {
 need tar
 need sha256sum
 need awk
+need python3
 if [[ -z "$SOURCE" ]]; then
   need curl
-  need python3
+fi
+
+if [[ -n "$TAG" ]]; then
+  # Explicit tag, including the literal "latest" tag used by older updaters.
+  RELEASE_DOWNLOAD_BASE="https://github.com/${REPO}/releases/download/${TAG}"
+  RELEASE_API_URL="https://api.github.com/repos/${REPO}/releases/tags/${TAG}"
+  DISPLAY_TAG="$TAG"
+else
+  # GitHub's latest non-prerelease release (the vX.Y.Z release marked latest).
+  RELEASE_DOWNLOAD_BASE="https://github.com/${REPO}/releases/latest/download"
+  RELEASE_API_URL="https://api.github.com/repos/${REPO}/releases/latest"
+  DISPLAY_TAG="latest"
 fi
 
 WORKDIR="$(mktemp -d /tmp/hydroponics-ui-update.XXXXXX)"
@@ -128,16 +145,24 @@ api_get() {
 download_public() {
   local name="$1"
   local dest="$2"
-  curl -fsSL -o "$dest" "https://github.com/${REPO}/releases/download/${TAG}/${name}"
+  curl -fsSL -o "$dest" "${RELEASE_DOWNLOAD_BASE}/${name}"
+}
+
+release_meta() {
+  local meta="${WORKDIR}/release.json"
+  if [[ -f "$meta" ]]; then
+    printf '%s\n' "$meta"
+    return 0
+  fi
+  api_get "$RELEASE_API_URL" "$meta" "application/vnd.github+json"
 }
 
 download_asset() {
   local name="$1"
   local dest="$2"
   if [[ -n "${GITHUB_TOKEN:-}" ]]; then
-    local meta="${WORKDIR}/release.json"
-    api_get "https://api.github.com/repos/${REPO}/releases/tags/${TAG}" "$meta" "application/vnd.github+json" \
-      || die "could not read release ${TAG} from ${REPO}"
+    local meta
+    meta="$(release_meta)" || die "could not read release ${DISPLAY_TAG} from ${REPO}"
     local asset_id
     asset_id="$(python3 - "$meta" "$name" <<'PY'
 import json, sys
@@ -150,11 +175,11 @@ for asset in release.get("assets", []):
 else:
     raise SystemExit(f"asset {name} was not found on release {release.get('tag_name')}")
 PY
-)" || die "release ${TAG} does not contain ${name}"
+)" || die "release ${DISPLAY_TAG} does not contain ${name}"
     api_get "https://api.github.com/repos/${REPO}/releases/assets/${asset_id}" "$dest" "application/octet-stream" \
       || die "could not download ${name}"
   else
-    download_public "$name" "$dest" || die "could not download ${name} from ${REPO} release ${TAG}. Set GITHUB_TOKEN for a private repository."
+    download_public "$name" "$dest" || die "could not download ${name} from ${REPO} release ${DISPLAY_TAG}. Set GITHUB_TOKEN for a private repository."
   fi
 }
 
@@ -162,9 +187,8 @@ try_download_asset() {
   local name="$1"
   local dest="$2"
   if [[ -n "${GITHUB_TOKEN:-}" ]]; then
-    local meta="${WORKDIR}/release.json"
-    api_get "https://api.github.com/repos/${REPO}/releases/tags/${TAG}" "$meta" "application/vnd.github+json" \
-      || return 1
+    local meta
+    meta="$(release_meta)" || return 1
     local asset_id
     asset_id="$(python3 - "$meta" "$name" <<'PY'
 import json, sys
@@ -203,9 +227,101 @@ installed_sha256() {
   fi
 }
 
+read_json_string() {
+  local file="$1"
+  local field="$2"
+  if [[ ! -f "$file" ]]; then
+    return 0
+  fi
+  python3 - "$file" "$field" <<'PY'
+import json, sys
+path, field = sys.argv[1], sys.argv[2]
+try:
+    with open(path, encoding="utf-8") as handle:
+        document = json.load(handle)
+except (OSError, json.JSONDecodeError):
+    raise SystemExit(0)
+value = document.get(field, "")
+if not isinstance(value, str):
+    value = ""
+sys.stdout.write(value.strip())
+PY
+}
+
+short_sha() {
+  local value="$1"
+  if [[ "$value" =~ ^[0-9a-fA-F]{7,} ]]; then
+    printf '%s' "${value:0:7}"
+  elif [[ -n "$value" ]]; then
+    printf '%s' "$value"
+  else
+    printf 'none'
+  fi
+}
+
+read_installed_version() {
+  local value=""
+  if [[ -f "$VERSION_FILE" ]]; then
+    value="$(tr -d '[:space:]' < "$VERSION_FILE")"
+  fi
+  if [[ -z "$value" ]]; then
+    value="$(read_json_string "$INFO_FILE" version)"
+  fi
+  if [[ -z "$value" ]]; then
+    value="$(short_sha "$(installed_sha256 || true)")"
+  fi
+  printf '%s' "$value"
+}
+
+peek_tarball_version() {
+  local archive="$1"
+  local value=""
+  value="$(tar -xOf "$archive" linux-arm64/.release-version 2>/dev/null | tr -d '[:space:]' || true)"
+  if [[ -z "$value" ]]; then
+    value="$(tar -xOf "$archive" .release-version 2>/dev/null | tr -d '[:space:]' || true)"
+  fi
+  printf '%s' "$value"
+}
+
+read_available_version() {
+  local info_path="$1"
+  local value=""
+  value="$(read_json_string "$info_path" version)"
+  if [[ -z "$value" && -n "${ARCHIVE_PATH}" && -f "${ARCHIVE_PATH}" ]]; then
+    value="$(peek_tarball_version "$ARCHIVE_PATH")"
+  fi
+  if [[ -z "$value" && "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    value="$TAG"
+  fi
+  if [[ -z "$value" && -f "${WORKDIR}/release.json" ]]; then
+    value="$(python3 - "${WORKDIR}/release.json" <<'PY'
+import json, sys
+try:
+    release = json.load(open(sys.argv[1], encoding="utf-8"))
+except (OSError, json.JSONDecodeError):
+    raise SystemExit(0)
+tag = release.get("tag_name") or ""
+print(tag.strip())
+PY
+)"
+  fi
+  if [[ -z "$value" ]]; then
+    value="$(short_sha "$REMOTE_SHA")"
+  fi
+  printf '%s' "$value"
+}
+
+print_versions() {
+  echo "Installed version: ${INSTALLED_VERSION}"
+  echo "Available version: ${AVAILABLE_VERSION}"
+}
+
 CURRENT_SHA="$(installed_sha256 || true)"
 REMOTE_SHA=""
 ARCHIVE_PATH=""
+INFO_PATH="${WORKDIR}/${INFO_ASSET}"
+INSTALLED_VERSION="$(read_installed_version)"
+AVAILABLE_VERSION=""
 
 if [[ -n "$SOURCE" ]]; then
   ARCHIVE_PATH="${WORKDIR}/${ASSET}"
@@ -215,6 +331,10 @@ if [[ -n "$SOURCE" ]]; then
     die "SHA-256 mismatch: expected ${EXPECTED_SHA}, got ${ACTUAL_SHA}. ${INSTALL_DIR} was not changed."
   fi
   REMOTE_SHA="$ACTUAL_SHA"
+  sibling_info="$(dirname "$SOURCE")/${INFO_ASSET}"
+  if [[ -f "$sibling_info" ]]; then
+    cp -a "$sibling_info" "$INFO_PATH"
+  fi
 
   echo "Source:     ${SOURCE}"
   echo "SHA-256:    ${REMOTE_SHA}"
@@ -223,7 +343,8 @@ else
   if [[ "$CHECK" -eq 1 ]]; then
     if ! try_download_asset "$SHA_ASSET" "${WORKDIR}/${SHA_ASSET}"; then
       echo "Repository: ${REPO}"
-      echo "Release:    ${TAG}"
+      echo "Release:    ${DISPLAY_TAG}"
+      echo "Installed version: ${INSTALLED_VERSION}"
       echo "Installed:  ${CURRENT_SHA:-none}"
       echo "Could not reach GitHub to check for updates."
       exit 1
@@ -232,11 +353,22 @@ else
     download_asset "$SHA_ASSET" "${WORKDIR}/${SHA_ASSET}"
   fi
   REMOTE_SHA="$(read_sha256 "${WORKDIR}/${SHA_ASSET}")"
+  try_download_asset "$INFO_ASSET" "$INFO_PATH" || rm -f "$INFO_PATH"
+  if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+    release_meta >/dev/null || true
+  fi
+  AVAILABLE_VERSION="$(read_available_version "$INFO_PATH")"
 
   echo "Repository: ${REPO}"
-  echo "Release:    ${TAG}"
+  echo "Release:    ${DISPLAY_TAG}"
   echo "Remote:     ${REMOTE_SHA}"
   echo "Installed:  ${CURRENT_SHA:-none}"
+  print_versions
+fi
+
+if [[ -n "$SOURCE" ]]; then
+  AVAILABLE_VERSION="$(read_available_version "$INFO_PATH")"
+  print_versions
 fi
 
 if [[ "$CHECK" -eq 1 ]]; then
@@ -329,6 +461,18 @@ else
 fi
 cp -a "${WORKDIR}/extract/linux-arm64/." "$INSTALL_DIR/"
 
+# Existing updaters copy linux-arm64/. A tarball-root .release-version is
+# copied here so a root-level file still lands in the install directory.
+if [[ ! -f "${INSTALL_DIR}/.release-version" && -f "${WORKDIR}/extract/.release-version" ]]; then
+  cp -a "${WORKDIR}/extract/.release-version" "${INSTALL_DIR}/.release-version"
+fi
+if [[ ! -f "${INSTALL_DIR}/.release-version" && "$AVAILABLE_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  printf '%s\n' "$AVAILABLE_VERSION" > "${INSTALL_DIR}/.release-version"
+fi
+if [[ -f "$INFO_PATH" ]]; then
+  cp -a "$INFO_PATH" "${INSTALL_DIR}/.release-info.json"
+fi
+
 shopt -s nullglob
 for config in "$PRESERVE_DIR"/*; do
   cp -a "$config" "$INSTALL_DIR/"
@@ -347,6 +491,12 @@ chmod 755 "$INSTALL_DIR/Hydroponics.App"
 printf '%s\n' "$REMOTE_SHA" > "$HASH_FILE"
 if [[ "${HYDROPONICS_UI_UPDATE_SKIP_ROOT_CHECK:-}" != 1 ]]; then
   chown "${SERVICE_USER}:${SERVICE_USER}" "$HASH_FILE"
+  if [[ -f "${INSTALL_DIR}/.release-version" ]]; then
+    chown "${SERVICE_USER}:${SERVICE_USER}" "${INSTALL_DIR}/.release-version"
+  fi
+  if [[ -f "${INSTALL_DIR}/.release-info.json" ]]; then
+    chown "${SERVICE_USER}:${SERVICE_USER}" "${INSTALL_DIR}/.release-info.json"
+  fi
 fi
 
 systemctl start "$SERVICE_NAME" || rollback
@@ -358,8 +508,8 @@ if ! systemctl is-active --quiet "$SERVICE_NAME"; then
 fi
 
 if [[ -n "$SOURCE" ]]; then
-  echo "Installed local source ${SOURCE} (${REMOTE_SHA}) to ${INSTALL_DIR}"
+  echo "Installed local source ${SOURCE} (${AVAILABLE_VERSION}, ${REMOTE_SHA}) to ${INSTALL_DIR}"
 else
-  echo "Installed ${TAG} (${REMOTE_SHA}) to ${INSTALL_DIR}"
+  echo "Installed ${AVAILABLE_VERSION} (${REMOTE_SHA}) to ${INSTALL_DIR}"
 fi
 echo "Service ${SERVICE_NAME} is active."

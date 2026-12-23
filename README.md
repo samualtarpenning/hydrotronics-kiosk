@@ -94,6 +94,8 @@ sudo ./scripts/install-pi.sh ./artifacts/linux-arm64   # on the Pi
 
 `publish-pi.sh` produces a self-contained, single-folder, trimmed `linux-arm64` build. It checks that the apphost is an aarch64 ELF. It does not run that binary.
 
+Pushes to `main` publish a `vMAJOR.MINOR.PATCH` GitHub Release, starting at `v1.0.0`. See [docs/pi-setup.md](docs/pi-setup.md) for the Pi updater.
+
 ## API contract
 
 The backend is being built in parallel and the contract is a draft (`X-Api-Contract: 0.1-draft`). [docs/api-client.md](docs/api-client.md) is the shape this client implements, written so the backend can reconcile against it.

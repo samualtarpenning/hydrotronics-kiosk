@@ -85,7 +85,9 @@ To update, publish again, copy the new folder, and run the install script. It st
 
 ## GitHub Releases updater
 
-`deploy/install-updater.sh` installs `/usr/local/bin/hydroponics-ui-update` and a passwordless sudo rule for `samual`. The updater downloads `hydroponics-ui-linux-arm64.tar.gz` from a GitHub Release, verifies the published SHA-256, backs up `/opt/hydroponics`, and rolls back if `hydroponics-ui.service` does not stay active.
+`deploy/install-updater.sh` installs `/usr/local/bin/hydroponics-ui-update` and a passwordless sudo rule for `samual`. Pushes to `main` publish a GitHub Release tagged `vMAJOR.MINOR.PATCH`, starting at `v1.0.0`. The updater downloads `hydroponics-ui-linux-arm64.tar.gz` from GitHub's latest release (`/releases/latest/download/`), verifies the published SHA-256, backs up `/opt/hydroponics`, and rolls back if `hydroponics-ui.service` does not stay active.
+
+The tarball contains `linux-arm64/.release-version` (`vX.Y.Z`) and a root `.release-version`, so extracting it writes the version file even with an older updater that copies `linux-arm64/.` into `/opt/hydroponics`. Each release also publishes `release-info.json` with `version`, `commit`, `ref`, `builtAtUtc`, and `tarballSha256`. The same assets stay attached to the literal `latest` tag so a Pi that still downloads `/releases/download/latest/` keeps updating.
 
 ```bash
 sudo ./deploy/install-updater.sh
@@ -94,7 +96,7 @@ hydroponics-ui-update
 hydroponics-ui-update --tag v1.0.0
 ```
 
-`--check` exits 0 when the installed SHA-256 matches the release, 2 when an update is available, and 1 if GitHub cannot be reached. An offline check still prints the installed SHA-256.
+`--check` prints the installed version from `/opt/hydroponics/.release-version` (or a 7-character SHA-256 when that file is missing) and the available `vX.Y.Z`. It exits 0 when the installed SHA-256 matches the release, 2 when an update is available, and 1 if GitHub cannot be reached. An offline check still prints the installed version and SHA-256. After a successful update the updater writes `/opt/hydroponics/.release-version`, `/opt/hydroponics/.release-info.json` when that metadata was fetched, and `/opt/hydroponics/.installed-sha256`.
 
 The kiosk on the isolated AP cannot reach GitHub. The hydrotronics server copies a cached tarball to `/home/samual/incoming/` and runs:
 
@@ -102,7 +104,7 @@ The kiosk on the isolated AP cannot reach GitHub. The hydrotronics server copies
 hydroponics-ui-update --source /home/samual/incoming/hydroponics-ui-linux-arm64.tar.gz --sha256 <hex>
 ```
 
-`--source` installs from that local file and skips every GitHub call. `--sha256` is a case-insensitive 64-character hex digest; a mismatch exits non-zero and leaves `/opt/hydroponics` unchanged. On success the updater writes `/opt/hydroponics/.installed-sha256`.
+`--source` installs from that local file and skips every GitHub call. `--sha256` is a case-insensitive 64-character hex digest; a mismatch exits non-zero and leaves `/opt/hydroponics` unchanged. If `release-info.json` sits next to the tarball, the updater writes it as `/opt/hydroponics/.release-info.json`.
 
 ## Logs
 

@@ -2,21 +2,102 @@ name: Release linux-arm64
 
 on:
   push:
-    branches: [main]
-    tags: ["v*"]
+    branches:
+      - main
+    tags:
+      # Explicit semver releases. The literal "latest" tag is not included,
+      # so refreshing that compatibility tag does not start another build.
+      - "v*.*.*"
   workflow_dispatch:
+    inputs:
+      bump:
+        description: Semantic version bump. auto uses Conventional Commits since the latest vX.Y.Z tag.
+        type: choice
+        required: false
+        default: auto
+        options:
+          - auto
+          - patch
+          - minor
+          - major
 
 permissions:
   contents: write
 
+concurrency:
+  group: hydrotronics-kiosk-arm64-release
+  cancel-in-progress: false
+
 jobs:
   release:
+    # Creating vX.Y.Z with GITHUB_TOKEN does not start a workflow. If a tag
+    # push from github-actions[bot] is delivered anyway, skip it so this job
+    # cannot release the same commit twice.
+    if: ${{ !(github.event_name == 'push' && github.ref_type == 'tag' && github.actor == 'github-actions[bot]') }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Test release scripts
+        run: |
+          set -euo pipefail
+          bash -n deploy/compute-version.sh deploy/hydroponics-ui-update deploy/install-updater.sh
+          bash tests/release/compute-version.test.sh
+          bash tests/release/hydroponics-ui-update.test.sh
+
+      - name: Compute semantic version
+        id: version
+        env:
+          BUMP_INPUT: ${{ github.event.inputs.bump }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          bump="${BUMP_INPUT:-auto}"
+          case "${bump}" in
+            auto|patch|minor|major) ;;
+            *)
+              echo "invalid bump: ${bump}" >&2
+              exit 1
+              ;;
+          esac
+          bash deploy/compute-version.sh \
+            --event "${GITHUB_EVENT_NAME}" \
+            --ref "${GITHUB_REF}" \
+            --bump "${bump}" \
+            --sha "${GITHUB_SHA}" \
+            --format github \
+            >> "${GITHUB_OUTPUT}"
+
+          version="$(grep '^version=' "${GITHUB_OUTPUT}" | tail -n 1 | cut -d= -f2-)"
+          unchanged="$(grep '^unchanged=' "${GITHUB_OUTPUT}" | tail -n 1 | cut -d= -f2-)"
+          skip="false"
+          if [[ "${unchanged}" == "true" ]]; then
+            # Re-run the build only when the published release is missing.
+            # A draft or a release without the tarball is not done.
+            skip="true"
+            if ! release_json="$(gh release view "${version}" --json isDraft,assets 2>/dev/null)"; then
+              skip="false"
+            elif [[ "$(jq -r '.isDraft' <<<"${release_json}")" != "false" ]]; then
+              skip="false"
+            elif ! jq -e --arg name "hydroponics-ui-linux-arm64.tar.gz" \
+              'any(.assets[]; .name == $name)' <<<"${release_json}" >/dev/null; then
+              skip="false"
+            fi
+          fi
+          echo "skip=${skip}" >> "${GITHUB_OUTPUT}"
+          echo "Release ${version} (unchanged=${unchanged}, skip=${skip})"
+
+      - name: Already released
+        if: steps.version.outputs.skip == 'true'
+        run: |
+          echo "Commit ${GITHUB_SHA} is already published as ${{ steps.version.outputs.version }}. Not building again."
 
       - name: Set up .NET 11
+        if: steps.version.outputs.skip != 'true'
         id: setup-dotnet
         uses: actions/setup-dotnet@v4
         continue-on-error: true
@@ -24,7 +105,7 @@ jobs:
           global-json-file: global.json
 
       - name: Install .NET 11 SDK if setup-dotnet did not
-        if: steps.setup-dotnet.outcome != 'success'
+        if: steps.version.outputs.skip != 'true' && steps.setup-dotnet.outcome != 'success'
         shell: bash
         run: |
           set -euo pipefail
@@ -34,6 +115,7 @@ jobs:
           echo "DOTNET_ROOT=$HOME/.dotnet" >> "$GITHUB_ENV"
 
       - name: Show SDK
+        if: steps.version.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -42,18 +124,25 @@ jobs:
           dotnet --list-sdks | grep -E '^11\.'
 
       - name: Install test dependencies
+        if: steps.version.outputs.skip != 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y libfontconfig1 libice6 libsm6 libx11-6 libxext6 libxrender1
 
       - name: Test
+        if: steps.version.outputs.skip != 'true'
         run: dotnet test tests/Hydroponics.Tests/Hydroponics.Tests.csproj --nologo
 
       - name: Test kiosk updater
         run: bash tests/release/hydroponics-ui-update.test.sh
 
       - name: Publish linux-arm64
+        if: steps.version.outputs.skip != 'true'
         shell: bash
+        env:
+          NUMERIC_VERSION: ${{ steps.version.outputs.numeric }}
+          ASSEMBLY_VERSION: ${{ steps.version.outputs.assembly_version }}
+          INFORMATIONAL_VERSION: ${{ steps.version.outputs.informational_version }}
         run: |
           set -euo pipefail
           rm -rf linux-arm64
@@ -68,55 +157,131 @@ jobs:
             -p:DebugType=none \
             -p:DebugSymbols=false \
             -p:SatelliteResourceLanguages=en \
+            -p:Version="${NUMERIC_VERSION}" \
+            -p:AssemblyVersion="${ASSEMBLY_VERSION}" \
+            -p:FileVersion="${ASSEMBLY_VERSION}" \
+            -p:InformationalVersion="${INFORMATIONAL_VERSION}" \
+            -p:IncludeSourceRevisionInInformationalVersion=false \
             -o linux-arm64
           test -x linux-arm64/Hydroponics.App
           file linux-arm64/Hydroponics.App | grep -Eq 'ARM aarch64|aarch64'
 
       - name: Package release assets
-        shell: bash
-        run: |
-          set -euo pipefail
-          tar -czf hydroponics-ui-linux-arm64.tar.gz linux-arm64
-          listing="$(tar -tzf hydroponics-ui-linux-arm64.tar.gz)"
-          grep -qx 'linux-arm64/Hydroponics.App' <<<"$listing"
-          sha256sum hydroponics-ui-linux-arm64.tar.gz > hydroponics-ui-linux-arm64.tar.gz.sha256
-          hash="$(awk '{print $1}' hydroponics-ui-linux-arm64.tar.gz.sha256)"
-          built="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          printf '{\n  "commit": "%s",\n  "ref": "%s",\n  "builtAtUtc": "%s",\n  "asset": "hydroponics-ui-linux-arm64.tar.gz",\n  "sha256": "%s"\n}\n' \
-            "$GITHUB_SHA" "$GITHUB_REF" "$built" "$hash" > release-info.json
-
-      - name: Publish GitHub Release
+        if: steps.version.outputs.skip != 'true'
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
+          printf '%s\n' "${RELEASE_VERSION}" > .release-version
+          printf '%s\n' "${RELEASE_VERSION}" > linux-arm64/.release-version
+          tar -czf hydroponics-ui-linux-arm64.tar.gz linux-arm64 .release-version
+          listing="$(tar -tzf hydroponics-ui-linux-arm64.tar.gz)"
+          grep -qx 'linux-arm64/Hydroponics.App' <<<"$listing"
+          grep -qx 'linux-arm64/.release-version' <<<"$listing"
+          grep -qx '.release-version' <<<"$listing"
+          sha256sum hydroponics-ui-linux-arm64.tar.gz > hydroponics-ui-linux-arm64.tar.gz.sha256
+          sha256sum -c hydroponics-ui-linux-arm64.tar.gz.sha256
+          hash="$(awk '{print $1}' hydroponics-ui-linux-arm64.tar.gz.sha256)"
+          built="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          jq -n \
+            --arg version "${RELEASE_VERSION}" \
+            --arg commit "${GITHUB_SHA}" \
+            --arg ref "${GITHUB_REF}" \
+            --arg builtAtUtc "${built}" \
+            --arg tarballSha256 "${hash}" \
+            --arg asset "hydroponics-ui-linux-arm64.tar.gz" \
+            '{
+              version: $version,
+              commit: $commit,
+              ref: $ref,
+              builtAtUtc: $builtAtUtc,
+              tarballSha256: $tarballSha256,
+              sha256: $tarballSha256,
+              asset: $asset
+            }' > release-info.json
+          jq -e '
+            (.version | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$")) and
+            .commit and
+            .ref and
+            .builtAtUtc and
+            .tarballSha256
+          ' release-info.json >/dev/null
+
+      - name: Publish GitHub release
+        if: steps.version.outputs.skip != 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          PREVIOUS_VERSION: ${{ steps.version.outputs.previous }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          version="${RELEASE_VERSION}"
+          if git rev-parse -q --verify "refs/tags/${version}" >/dev/null; then
+            tagged="$(git rev-list -n 1 "${version}")"
+            if [[ "${tagged}" != "${GITHUB_SHA}" ]]; then
+              echo "tag ${version} already points at ${tagged}, not ${GITHUB_SHA}" >&2
+              exit 1
+            fi
+          fi
+
+          jq -r '
+            "Hydroponics UI linux-arm64",
+            "",
+            "version: \(.version)",
+            "commit: \(.commit)",
+            "ref: \(.ref)",
+            "builtAtUtc: \(.builtAtUtc)",
+            "tarballSha256: \(.tarballSha256)"
+          ' release-info.json > release-notes.md
+
           assets=(
             hydroponics-ui-linux-arm64.tar.gz
             hydroponics-ui-linux-arm64.tar.gz.sha256
             release-info.json
           )
-          notes="linux-arm64 kiosk build for ${GITHUB_SHA} (${GITHUB_REF})."
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            tag="${GITHUB_REF_NAME}"
-          else
-            tag="latest"
+
+          if gh release view "${version}" >/dev/null 2>&1; then
+            gh release delete "${version}" --yes --cleanup-tag=false
           fi
 
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release edit "$tag" --title "$tag" --notes "$notes" --target "$GITHUB_SHA"
-            gh release upload "$tag" "${assets[@]}" --clobber
-          else
-            if [[ "$tag" == "latest" ]]; then
-              gh release create "$tag" "${assets[@]}" \
-                --title "latest" \
-                --notes "$notes" \
-                --target "$GITHUB_SHA" \
-                --latest=false
-            else
-              gh release create "$tag" "${assets[@]}" \
-                --title "$tag" \
-                --notes "$notes" \
-                --target "$GITHUB_SHA"
-            fi
+          # gh creates the semver tag from GITHUB_TOKEN when it is missing.
+          # That token does not trigger this workflow again.
+          create_args=(
+            gh release create "${version}"
+            "${assets[@]}"
+            --target "${GITHUB_SHA}"
+            --latest=true
+            --prerelease=false
+            --title "${version}"
+            --generate-notes
+            --notes-file release-notes.md
+          )
+          if [[ -n "${PREVIOUS_VERSION}" ]]; then
+            create_args+=(--notes-start-tag "${PREVIOUS_VERSION}")
           fi
+          if git rev-parse -q --verify "refs/tags/${version}" >/dev/null; then
+            create_args+=(--verify-tag)
+          fi
+          "${create_args[@]}"
+
+          # Keep the literal "latest" tag so Pis that still download
+          # /releases/download/latest/ keep updating. --latest=false leaves
+          # GitHub's /releases/latest/download/ pointer on vX.Y.Z.
+          if gh release view latest >/dev/null 2>&1; then
+            gh release delete latest --yes --cleanup-tag=false
+          fi
+          git tag --force latest "${GITHUB_SHA}"
+          git push --force origin refs/tags/latest
+          gh release create latest \
+            "${assets[@]}" \
+            --verify-tag \
+            --target "${GITHUB_SHA}" \
+            --latest=false \
+            --prerelease=false \
+            --title "latest" \
+            --notes-file release-notes.md
