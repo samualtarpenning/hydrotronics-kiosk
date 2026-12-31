@@ -42,8 +42,18 @@ public partial class AlarmsViewModel : ObservableObject
     [ObservableProperty] private int _activeCount;
     [ObservableProperty] private bool _hasHistory;
     [ObservableProperty] private string _errorText = "";
+    [ObservableProperty] private bool _isAcknowledgingSelected;
+    [ObservableProperty] private bool _isAcknowledgingAll;
+
+    private int _acknowledgeGate;
 
     public bool HasError => ErrorText.Length > 0;
+    public bool HasSelection => Selected is not null;
+    public bool IsAcknowledgeBusy => IsAcknowledgingSelected || IsAcknowledgingAll;
+    public bool CanAcknowledgeSelected => Selected is not null && !IsAcknowledgeBusy;
+    public bool CanAcknowledgeAll => !IsAcknowledgeBusy;
+    public string AcknowledgeSelectedLabel => IsAcknowledgingSelected ? "Acknowledging…" : "Acknowledge";
+    public string AcknowledgeAllLabel => IsAcknowledgingAll ? "Acknowledging…" : "Acknowledge all";
 
     public bool FilterAll => Filter == "all";
     public bool FilterCrop => Filter == "crop";
@@ -52,9 +62,11 @@ public partial class AlarmsViewModel : ObservableObject
     public string ActiveLabel => $"Active · {ActiveCount}";
     public bool ShowingActive => !ShowHistory;
 
-    public Func<string, Task>? Acknowledge { get; set; }
+    public TimeSpan AcknowledgeTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
-    public Func<Task>? AcknowledgeAllAlarms { get; set; }
+    public Func<string, CancellationToken, Task>? Acknowledge { get; set; }
+
+    public Func<CancellationToken, Task>? AcknowledgeAllAlarms { get; set; }
 
     partial void OnFilterChanged(string value)
     {
@@ -104,6 +116,26 @@ public partial class AlarmsViewModel : ObservableObject
 
     partial void OnErrorTextChanged(string value) => OnPropertyChanged(nameof(HasError));
     partial void OnActiveCountChanged(int value) => OnPropertyChanged(nameof(ActiveLabel));
+    partial void OnSelectedChanged(AlarmRowViewModel? value)
+    {
+        OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(CanAcknowledgeSelected));
+        AcknowledgeSelectedCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnIsAcknowledgingSelectedChanged(bool value) => NotifyAcknowledgeChrome();
+    partial void OnIsAcknowledgingAllChanged(bool value) => NotifyAcknowledgeChrome();
+
+    private void NotifyAcknowledgeChrome()
+    {
+        OnPropertyChanged(nameof(IsAcknowledgeBusy));
+        OnPropertyChanged(nameof(CanAcknowledgeSelected));
+        OnPropertyChanged(nameof(CanAcknowledgeAll));
+        OnPropertyChanged(nameof(AcknowledgeSelectedLabel));
+        OnPropertyChanged(nameof(AcknowledgeAllLabel));
+        AcknowledgeSelectedCommand.NotifyCanExecuteChanged();
+        AcknowledgeAllCommand.NotifyCanExecuteChanged();
+    }
 
     public bool Matches(AlarmRowViewModel row) =>
         Filter == "all" || row.Kind == Filter;
@@ -118,13 +150,66 @@ public partial class AlarmsViewModel : ObservableObject
         Selected = row;
     }
 
-    [RelayCommand]
-    private Task AcknowledgeSelected() =>
-        Selected is null || Acknowledge is null ? Task.CompletedTask : Acknowledge(Selected.Id);
+    [RelayCommand(CanExecute = nameof(CanAcknowledgeSelected))]
+    private async Task AcknowledgeSelected()
+    {
+        if (Selected is null || Acknowledge is null)
+            return;
+        if (Interlocked.CompareExchange(ref _acknowledgeGate, 1, 0) != 0)
+            return;
+
+        var id = Selected.Id;
+        IsAcknowledgingSelected = true;
+        ErrorText = "";
+        try
+        {
+            using var timeout = new CancellationTokenSource(AcknowledgeTimeout);
+            await Acknowledge(id, timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            ErrorText = "Could not acknowledge the alarm.";
+        }
+        catch (Exception)
+        {
+            ErrorText = "Could not acknowledge the alarm.";
+        }
+        finally
+        {
+            IsAcknowledgingSelected = false;
+            Interlocked.Exchange(ref _acknowledgeGate, 0);
+        }
+    }
 
     [RelayCommand] private void AddNote() { }
 
-    [RelayCommand]
-    private Task AcknowledgeAll() =>
-        AcknowledgeAllAlarms is null ? Task.CompletedTask : AcknowledgeAllAlarms();
+    [RelayCommand(CanExecute = nameof(CanAcknowledgeAll))]
+    private async Task AcknowledgeAll()
+    {
+        if (AcknowledgeAllAlarms is null)
+            return;
+        if (Interlocked.CompareExchange(ref _acknowledgeGate, 1, 0) != 0)
+            return;
+
+        IsAcknowledgingAll = true;
+        ErrorText = "";
+        try
+        {
+            using var timeout = new CancellationTokenSource(AcknowledgeTimeout);
+            await AcknowledgeAllAlarms(timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            ErrorText = "Could not acknowledge the alarms.";
+        }
+        catch (Exception)
+        {
+            ErrorText = "Could not acknowledge the alarms.";
+        }
+        finally
+        {
+            IsAcknowledgingAll = false;
+            Interlocked.Exchange(ref _acknowledgeGate, 0);
+        }
+    }
 }

@@ -688,7 +688,7 @@ public static class ScreenMapper
         home.ModeText = !manual ? "AUTO" : until ? "Until Auto" : remaining is int seconds ? $"MANUAL {Minutes(seconds)}m" : "MANUAL";
         card.IsOn = actuator.On;
         card.IsManual = manual;
-        card.StateText = home.StateText;
+        card.StateText = ControlsStateText(actuator.On, manual, actuator.Held);
         card.ModeText = home.ModeText;
         card.UntilAuto = until;
         card.RemainingSeconds = until ? null : remaining;
@@ -696,6 +696,15 @@ public static class ScreenMapper
         card.ReturnAtText = actuator.Override?.EndsAt is DateTimeOffset ends
             ? Display(ends, clock).ToString("h:mm tt", CultureInfo.InvariantCulture)
             : null;
+    }
+
+    private static string ControlsStateText(bool on, bool manual, bool held)
+    {
+        if (held)
+            return "Held off";
+        var power = on ? "On" : "Off";
+        var mode = manual ? "Manual" : "Auto";
+        return $"{power} · {mode}";
     }
 
     private static int? Countdown(TimerDto? timer)
@@ -743,9 +752,7 @@ public static class ScreenMapper
             var heldRow = actuator.Held || (state == "held" && ActuatorKinds.Matches(actuator.Kind, ActuatorKinds.Pump));
             var detail = heldRow
                 ? HoldText(dash, actuator.HeldReason ?? dash.Startup?.HeldReason ?? dash.Startup?.Detail, "Pump held off")
-                : string.IsNullOrWhiteSpace(actuator.Reason)
-                    ? actuator.Mode == "manual" ? "MANUAL" : "AUTO"
-                    : actuator.Reason;
+                : actuator.Mode == "manual" ? "MANUAL" : "AUTO";
             controls.StartupRows.Add(Row(
                 DeviceName(actuator),
                 actuator.Kind,
