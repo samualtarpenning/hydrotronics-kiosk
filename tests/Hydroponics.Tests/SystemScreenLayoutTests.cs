@@ -57,6 +57,8 @@ public class SystemScreenLayoutTests
         Assert.DoesNotContain("tent", system.RelayController.Detail, StringComparison.OrdinalIgnoreCase);
         Assert.Equal("NTP SYNCED", system.ClockPillText);
         Assert.Contains("America/Chicago", system.ClockTimezoneText, StringComparison.Ordinal);
+        Assert.Equal("v1.1.0", system.KioskVersionText);
+        Assert.Equal("v4.0.0", system.VersionText);
     }
 
     [Fact]

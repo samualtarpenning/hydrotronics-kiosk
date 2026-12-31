@@ -102,6 +102,8 @@ public class ShellHeadlessTests
         Assert.DoesNotContain("ALERT HISTORY:", systemLabels);
         Assert.Contains("Greenhouse · −52 dBm", systemLabels);
         Assert.Contains("Live updates · Live", systemLabels);
+        Assert.Contains("v1.1.0", systemLabels);
+        Assert.Contains("v4.0.0", systemLabels);
         var clipped = window.GetVisualDescendants().OfType<TextBlock>()
             .Where(block => !string.IsNullOrWhiteSpace(block.Text) && block.IsEffectivelyVisible)
             .Where(block =>

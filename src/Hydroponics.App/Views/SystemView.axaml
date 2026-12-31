@@ -172,8 +172,12 @@
     <Border DockPanel.Dock="Top" Classes="topTabBar">
       <DockPanel Margin="0,0,8,0">
         <Border DockPanel.Dock="Right" Padding="12,0,4,0" BorderBrush="{StaticResource Brush.Border.Subtle}" BorderThickness="1,0,0,0" Margin="8,16,0,16">
-          <TextBlock Classes="num" Text="{Binding ClockText}" FontSize="16" FontWeight="SemiBold"
-                     Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
+          <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <TextBlock Classes="num" Text="{Binding KioskVersionText}" FontSize="14" FontWeight="SemiBold"
+                       Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
+            <TextBlock Classes="num" Text="{Binding ClockText}" FontSize="16" FontWeight="SemiBold"
+                       Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
+          </StackPanel>
         </Border>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="12,0,4,0">
           <Ellipse Width="9" Height="9" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding IsSignalConnected}" />

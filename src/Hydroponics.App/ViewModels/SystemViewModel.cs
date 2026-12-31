@@ -221,6 +221,8 @@ public partial class SystemViewModel : ObservableObject
     [ObservableProperty] private string _networkText = SystemFormat.None;
     [ObservableProperty] private string _networkIpText = "IP unavailable";
     [ObservableProperty] private string _versionText = SystemFormat.None;
+    /// <summary>Kiosk release version, distinct from the server version on the runtime card.</summary>
+    public string KioskVersionText { get; } = Hydroponics.App.KioskVersion.Current;
     [ObservableProperty] private string _alertCountText = "No data";
     [ObservableProperty] private string _alertDetails = "No data";
 
