@@ -80,6 +80,30 @@ public class ShellHeadlessTests
         Assert.Equal(4, alarms.Visible.Count);
         await Capture(window, navigation, session, "alarms", "alarms-800x480.png");
         await Capture(window, navigation, session, "system", "system-800x480.png");
+        var systemLabels = Texts(window);
+        Assert.Contains("CONNECTION", systemLabels);
+        Assert.Contains("SERVER RUNTIME", systemLabels);
+        Assert.Contains("CLOCK & NTP SYNC", systemLabels);
+        Assert.Contains("CPU · SERVER", systemLabels);
+        Assert.Contains("MEMORY · SERVER", systemLabels);
+        Assert.Contains("DISK · SERVER", systemLabels);
+        Assert.Contains("Hardware & devices", systemLabels);
+        Assert.Contains("Network & topology", systemLabels);
+        Assert.Contains("Home", systemLabels);
+        Assert.Contains("Trends", systemLabels);
+        Assert.Contains("Controls", systemLabels);
+        Assert.Contains("Video", systemLabels);
+        Assert.Contains("Alarms", systemLabels);
+        Assert.Contains("System", systemLabels);
+        Assert.DoesNotContain(systemLabels, text => text?.Contains("ESP8266", StringComparison.OrdinalIgnoreCase) == true);
+        Assert.DoesNotContain(systemLabels, text => text?.Contains("SignalR", StringComparison.OrdinalIgnoreCase) == true);
+        Assert.DoesNotContain(systemLabels, text => text?.Contains("Cloudflare", StringComparison.OrdinalIgnoreCase) == true);
+        Assert.DoesNotContain(systemLabels, text => text?.Contains("tent", StringComparison.OrdinalIgnoreCase) == true);
+        Assert.DoesNotContain("ALERT HISTORY:", systemLabels);
+        var editTime = window.GetVisualDescendants().OfType<Button>()
+            .FirstOrDefault(button => Avalonia.Automation.AutomationProperties.GetName(button) == "Edit system time");
+        Assert.NotNull(editTime);
+        Assert.True(editTime!.Bounds.Width >= 48 && editTime.Bounds.Height >= 48);
         await Capture(window, navigation, session, "profiles", "profiles-800x480.png");
         await Capture(window, navigation, session, "calibration", "calibration-800x480.png");
         await Capture(window, navigation, session, "calibrationWizard", "calibration-wizard-800x480.png");
@@ -95,6 +119,22 @@ public class ShellHeadlessTests
     {
         navigation.Navigate(key);
         await session.LoadAsync();
+        if (key == "system")
+        {
+            var live = AppHost.Instance!.Services.GetRequiredService<Hydroponics.Core.Api.ILiveConnection>();
+            var system = AppHost.Instance.Services.GetRequiredService<SystemViewModel>();
+            if (live.State != Hydroponics.Core.Connection.LiveConnectionState.Connected)
+                await live.StartAsync(CancellationToken.None);
+            var deadline = DateTime.UtcNow.AddSeconds(2);
+            while (DateTime.UtcNow < deadline && live.State != Hydroponics.Core.Connection.LiveConnectionState.Connected)
+            {
+                Dispatcher.UIThread.RunJobs();
+                Thread.Sleep(20);
+            }
+
+            system.ApplyLiveConnection(live.State);
+        }
+
         if (key == "video")
         {
             var video = AppHost.Instance!.Services.GetRequiredService<VideoViewModel>();

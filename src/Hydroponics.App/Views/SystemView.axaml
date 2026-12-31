@@ -1,75 +1,128 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Hydro UI - System view (7" 800x480, bare fingers)
-  Data: GET /api/system/status (SystemStatusDto), pushed by SignalR "SystemStatusUpdated" every 10 s.
-  System details are grouped into six titled tiles with side-by-side label/value lists. The latest
-  ten alerts appear beside the Network / Server tile, which also shows live connection status.
-  Any null field shows "—".
+  Data: GET /api/system/status, dashboard actuators and sensors, server clock.
+  Layout matches the desktop System sections: Connection, Server runtime, Clock,
+  CPU / Memory / Disk, Hardware &amp; devices, Network &amp; topology.
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Hydroponics.App.Controls"
              xmlns:vm="using:Hydroponics.App.ViewModels"
              x:Class="Hydroponics.App.Views.SystemView"
              x:DataType="vm:SystemViewModel"
              x:CompileBindings="True">
 
   <UserControl.Styles>
-    <Style Selector="Border.sysHealth">
-      <Setter Property="CornerRadius" Value="14" />
+    <Style Selector="Border.sysCard">
+      <Setter Property="Background" Value="{StaticResource Brush.Card.Fill}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Card.Edge}" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Background" Value="{StaticResource Brush.Status.Offline.Subtle}" />
-      <Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Offline}" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="8,5" />
+      <Setter Property="ClipToBounds" Value="True" />
     </Style>
-    <Style Selector="Border.sysHealth.ok"><Setter Property="Background" Value="{StaticResource Brush.Ok.Glass}" /><Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Ok.Edge}" /><Setter Property="BorderThickness" Value="1" /></Style>
-    <Style Selector="Border.sysHealth.warning"><Setter Property="Background" Value="{StaticResource Brush.Warning.Glass}" /><Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Warning.Edge}" /></Style>
-    <Style Selector="Border.sysHealth.critical"><Setter Property="Background" Value="{StaticResource Brush.Critical.Glass}" /><Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Critical.Edge}" /></Style>
-    <Style Selector="TextBlock.sysHealthWord">
-      <Setter Property="FontSize" Value="22" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="LetterSpacing" Value="0.6" />
-      <Setter Property="Foreground" Value="{StaticResource Brush.Status.Offline}" />
+    <Style Selector="TextBlock.sysHead">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="LetterSpacing" Value="0.7" />
+      <Setter Property="Foreground" Value="{StaticResource Brush.Text.Tertiary}" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="TextBlock.sysHealthWord.ok"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Ok}" /></Style>
-    <Style Selector="TextBlock.sysHealthWord.warning"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Warning}" /></Style>
-    <Style Selector="TextBlock.sysHealthWord.critical"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Critical}" /></Style>
-
-    <Style Selector="Border.sysStat">
-      <Setter Property="Background" Value="{StaticResource Brush.Bg.Raised}" />
+    <Style Selector="TextBlock.sysMeta">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{StaticResource Brush.Text.Secondary}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.sysHero">
+      <Setter Property="FontSize" Value="22" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{StaticResource Brush.Text.Hero}" />
+      <Setter Property="LetterSpacing" Value="-0.4" />
+      <Setter Property="FontFeatures" Value="{StaticResource Font.Features.Tabular}" />
+    </Style>
+    <Style Selector="TextBlock.sysKey">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{StaticResource Brush.Text.Secondary}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.sysVal">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{StaticResource Brush.Text.Primary}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="FontFeatures" Value="{StaticResource Font.Features.Tabular}" />
+    </Style>
+    <Style Selector="TextBlock.sysVal.amber"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Warning}" /></Style>
+    <Style Selector="Border.sysPill">
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Height" Value="18" />
+      <Setter Property="Padding" Value="7,0" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Background" Value="{StaticResource Brush.Status.Offline.Subtle}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Offline.Edge}" />
+    </Style>
+    <Style Selector="Border.sysPill.ok">
+      <Setter Property="Background" Value="{StaticResource Brush.Status.Ok.Subtle}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Ok.Edge}" />
+    </Style>
+    <Style Selector="Border.sysPill.warning">
+      <Setter Property="Background" Value="{StaticResource Brush.Status.Warning.Subtle}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Warning.Edge}" />
+    </Style>
+    <Style Selector="Border.sysPill.critical">
+      <Setter Property="Background" Value="{StaticResource Brush.Status.Critical.Subtle}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Critical.Edge}" />
+    </Style>
+    <Style Selector="Border.sysPill.info">
+      <Setter Property="Background" Value="{StaticResource Brush.Accent.Subtle}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Accent.Edge}" />
+    </Style>
+    <Style Selector="Border.sysPill TextBlock">
+      <Setter Property="FontSize" Value="10" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="LetterSpacing" Value="0.4" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{StaticResource Brush.Text.Secondary}" />
+    </Style>
+    <Style Selector="Border.sysPill.ok TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Ok}" /></Style>
+    <Style Selector="Border.sysPill.warning TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Warning}" /></Style>
+    <Style Selector="Border.sysPill.critical TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Critical}" /></Style>
+    <Style Selector="Border.sysPill.info TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.Accent}" /></Style>
+    <Style Selector="Border.sysIcon">
+      <Setter Property="Width" Value="22" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="{StaticResource Brush.Bg.Well}" />
       <Setter Property="BorderBrush" Value="{StaticResource Brush.Border.Subtle}" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="10" />
-      <Setter Property="Padding" Value="12,8" />
     </Style>
-    <Style Selector="TextBlock.sysValue"><Setter Property="FontSize" Value="28" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="{StaticResource Brush.Text.Hero}" /><Setter Property="LetterSpacing" Value="-0.6" /><Setter Property="FontFeatures" Value="{StaticResource Font.Features.Tabular}" /></Style>
-    <Style Selector="TextBlock.sysValue.ok"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Ok}" /></Style>
-    <Style Selector="TextBlock.sysValue.warning"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Warning}" /></Style>
-    <Style Selector="TextBlock.sysValue.critical"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Critical}" /></Style>
-    <Style Selector="TextBlock.sysValue.dim"><Setter Property="Foreground" Value="{StaticResource Brush.Text.Secondary}" /></Style>
-
-    <!-- Flag pill on the CPU / disk tiles: word + outline, never color alone -->
-    <Style Selector="Border.sysFlag"><Setter Property="CornerRadius" Value="12" /><Setter Property="Height" Value="24" /><Setter Property="Padding" Value="9,0" /><Setter Property="BorderThickness" Value="1" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
-    <Style Selector="Border.sysFlag.warning"><Setter Property="Background" Value="{StaticResource Brush.Status.Warning.Subtle}" /><Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Warning}" /></Style>
-    <Style Selector="Border.sysFlag.critical"><Setter Property="Background" Value="{StaticResource Brush.Status.Critical.Subtle}" /><Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Critical}" /></Style>
-    <Style Selector="Border.sysFlag TextBlock"><Setter Property="FontSize" Value="12" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="LetterSpacing" Value="0.6" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
-    <Style Selector="Border.sysFlag.warning TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Warning}" /></Style>
-    <Style Selector="Border.sysFlag.critical TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Critical}" /></Style>
-
-    <Style Selector="Button.sysDetails">
+    <Style Selector="Border.relayChip">
+      <Setter Property="Height" Value="18" />
+      <Setter Property="Padding" Value="4,0" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Background" Value="{StaticResource Brush.Status.Offline.Subtle}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Offline.Edge}" />
+      <Setter Property="Margin" Value="0,0,3,0" />
+    </Style>
+    <Style Selector="Border.relayChip.on">
+      <Setter Property="Background" Value="{StaticResource Brush.Accent.Subtle}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Accent.Edge}" />
+    </Style>
+    <Style Selector="Button.timeEdit">
+      <Setter Property="Width" Value="48" />
+      <Setter Property="Height" Value="48" />
+      <Setter Property="MinWidth" Value="48" />
+      <Setter Property="MinHeight" Value="48" />
+      <Setter Property="Padding" Value="0" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-      <Setter Property="VerticalContentAlignment" Value="Stretch" />
-      <Setter Property="MinHeight" Value="64" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="TextBlock.sysDot"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Offline}" /></Style>
-    <Style Selector="TextBlock.svcState"><Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{StaticResource Brush.Status.Offline}" /></Style>
-    <Style Selector="TextBlock.svcState.running"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Ok}" /></Style>
-    <Style Selector="TextBlock.svcState.degraded"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Warning}" /></Style>
-    <Style Selector="TextBlock.svcState.stopped"><Setter Property="Foreground" Value="{StaticResource Brush.Status.Critical}" /></Style>
-
     <Style Selector="Button.timeStep">
       <Setter Property="Width" Value="44" />
       <Setter Property="Height" Value="44" />
@@ -116,9 +169,6 @@
   </UserControl.Styles>
 
   <DockPanel Background="{StaticResource Brush.Bg.Canvas}">
-
-    <!-- ===================== Top tab bar (64 px): tabs + status + clock ===================== -->
-    <!-- Replaces the old top status bar (with the "Strawberry House" title) and the bottom dock. -->
     <Border DockPanel.Dock="Top" Classes="topTabBar">
       <DockPanel Margin="0,0,8,0">
         <Border DockPanel.Dock="Right" Padding="12,0,4,0" BorderBrush="{StaticResource Brush.Border.Subtle}" BorderThickness="1,0,0,0" Margin="8,16,0,16">
@@ -127,55 +177,53 @@
         </Border>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="12,0,4,0">
           <Ellipse Width="9" Height="9" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding IsSignalConnected}" />
-          <Ellipse Width="9" Height="9" Fill="{StaticResource Brush.Status.Warning}" IsVisible="{Binding IsSignalBusy}" />
-          <Ellipse Width="9" Height="9" Fill="{StaticResource Brush.Status.Critical}" IsVisible="{Binding IsSignalOffline}" />
         </StackPanel>
 
         <UniformGrid Columns="6">
           <RadioButton Classes="topTab" GroupName="mainNav" Command="{Binding NavigateHomeCommand}" AutomationProperties.Name="Home">
             <StackPanel Spacing="2" HorizontalAlignment="Center">
-                <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Home}" />
+              <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Home}" />
               <TextBlock Text="Home" FontSize="14" HorizontalAlignment="Center" />
             </StackPanel>
           </RadioButton>
           <RadioButton Classes="topTab" GroupName="mainNav" Command="{Binding NavigateTrendsCommand}" AutomationProperties.Name="Trends">
             <StackPanel Spacing="2" HorizontalAlignment="Center">
-                <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Trends}" />
+              <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Trends}" />
               <TextBlock Text="Trends" FontSize="14" HorizontalAlignment="Center" />
             </StackPanel>
           </RadioButton>
           <RadioButton Classes="topTab" GroupName="mainNav" Command="{Binding NavigateControlsCommand}" AutomationProperties.Name="Controls">
             <StackPanel Spacing="2" HorizontalAlignment="Center">
-                <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Controls}" />
+              <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Controls}" />
               <TextBlock Text="Controls" FontSize="14" HorizontalAlignment="Center" />
             </StackPanel>
           </RadioButton>
           <RadioButton Classes="topTab" GroupName="mainNav" Command="{Binding NavigateVideoCommand}" AutomationProperties.Name="Video">
             <StackPanel Spacing="2" HorizontalAlignment="Center">
-                <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Video}" />
+              <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Video}" />
               <TextBlock Text="Video" FontSize="14" HorizontalAlignment="Center" />
             </StackPanel>
           </RadioButton>
           <RadioButton Classes="topTab" GroupName="mainNav" Command="{Binding NavigateAlarmsCommand}" AutomationProperties.Name="Alarms">
             <StackPanel Spacing="2" HorizontalAlignment="Center">
-                <Panel HorizontalAlignment="Center">
-                  <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Alarms}" />
-                  <Border IsVisible="{Binding HasActiveAlarms}" Background="{StaticResource Brush.Badge.Critical}"
-                          BorderBrush="{StaticResource Brush.Bg.Raised}" BorderThickness="2"
-                          CornerRadius="{StaticResource Radius.Pill}"
-                          MinWidth="22" Height="22" Padding="4,0"
-                          HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-6,-12,0">
-                    <TextBlock Classes="num" Text="{Binding ActiveAlarmCount}" FontSize="12" FontWeight="Bold"
-                               Foreground="#FFFFFF"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                  </Border>
-                </Panel>
+              <Panel HorizontalAlignment="Center">
+                <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.Alarms}" />
+                <Border IsVisible="{Binding HasActiveAlarms}" Background="{StaticResource Brush.Badge.Critical}"
+                        BorderBrush="{StaticResource Brush.Bg.Raised}" BorderThickness="2"
+                        CornerRadius="{StaticResource Radius.Pill}"
+                        MinWidth="22" Height="22" Padding="4,0"
+                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-6,-12,0">
+                  <TextBlock Classes="num" Text="{Binding ActiveAlarmCount}" FontSize="12" FontWeight="Bold"
+                             Foreground="#FFFFFF"
+                             HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+              </Panel>
               <TextBlock Text="Alarms" FontSize="14" HorizontalAlignment="Center" />
             </StackPanel>
           </RadioButton>
           <RadioButton Classes="topTab" GroupName="mainNav" IsChecked="True" AutomationProperties.Name="System">
             <StackPanel Spacing="2" HorizontalAlignment="Center">
-                <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.System}" />
+              <Path Classes="tabIcon" Data="{StaticResource Icon.Nav.System}" />
               <TextBlock Text="System" FontSize="14" HorizontalAlignment="Center" />
             </StackPanel>
           </RadioButton>
@@ -184,68 +232,357 @@
     </Border>
 
     <Panel>
-      <Grid Margin="8,6,8,4">
-        <ItemsControl ItemsSource="{Binding SystemTiles}">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate><UniformGrid Columns="3" Rows="2" /></ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:SystemTileViewModel">
-              <Border Classes="sysStat" Margin="4" Padding="8,6" ClipToBounds="True">
-                <DockPanel>
-                  <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Brush.Border.Subtle}" BorderThickness="0,0,0,1" Margin="0,0,0,4" Padding="0,0,0,3">
-                    <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Bold" LetterSpacing="0.4"
-                               Foreground="{StaticResource Brush.Accent}" TextTrimming="CharacterEllipsis" />
+      <Grid Margin="8,5,8,5" RowDefinitions="112,90,*" RowSpacing="5">
+        <Grid Grid.Row="0" ColumnDefinitions="*,*,*" ColumnSpacing="6">
+          <Border Classes="sysCard">
+            <StackPanel Spacing="1">
+              <Grid ColumnDefinitions="*,Auto" Height="18">
+                <TextBlock Classes="sysHead" Text="CONNECTION" />
+                <TextBlock Grid.Column="1" Classes="sysMeta" Text="{Binding ConnectionScopeText}" />
+              </Grid>
+              <StackPanel Orientation="Horizontal" Spacing="8" Height="26">
+                <Ellipse Width="12" Height="12" Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding ConnectionHeroOk}" VerticalAlignment="Center" />
+                <TextBlock Classes="sysHero" Text="{Binding ConnectionHeroText}" VerticalAlignment="Center" />
+              </StackPanel>
+              <Grid ColumnDefinitions="*,Auto" Height="16">
+                <TextBlock Classes="sysKey" Text="Live updates" />
+                <TextBlock Grid.Column="1" Classes="sysVal" Text="{Binding LiveUpdatesText}" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto" Height="16">
+                <TextBlock Classes="sysKey" Text="Transport" />
+                <TextBlock Grid.Column="1" Classes="sysVal" Text="{Binding TransportText}" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Column="1" Classes="sysCard">
+            <StackPanel Spacing="1">
+              <Grid ColumnDefinitions="*,Auto" Height="18">
+                <TextBlock Classes="sysHead" Text="SERVER RUNTIME" />
+                <Border Grid.Column="1" Classes="sysPill" Classes.ok="{Binding RuntimeHealthOk}" Classes.warning="{Binding RuntimeHealthWarning}" Classes.critical="{Binding RuntimeHealthCritical}">
+                  <TextBlock Text="{Binding RuntimeHealthText}" />
+                </Border>
+              </Grid>
+              <TextBlock Classes="sysHero" Text="{Binding VersionText}" Height="26" VerticalAlignment="Center" />
+              <Grid ColumnDefinitions="*,Auto" Height="16">
+                <TextBlock Classes="sysKey" Text="Uptime" />
+                <TextBlock Grid.Column="1" Classes="sysVal" Text="{Binding RuntimeUptimeText}" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto" Height="16">
+                <TextBlock Classes="sysKey" Text="Started" />
+                <TextBlock Grid.Column="1" Classes="sysVal" Text="{Binding RuntimeStartedText}" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto" Height="16">
+                <TextBlock Classes="sysKey" Text="Active alerts" />
+                <TextBlock Grid.Column="1" Classes="sysVal" Classes.amber="{Binding RuntimeAlertsAmber}" Text="{Binding RuntimeAlertsText}" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Column="2" Classes="sysCard" ClipToBounds="False">
+            <StackPanel Spacing="1">
+              <Grid ColumnDefinitions="*,Auto" Height="18">
+                <TextBlock Classes="sysHead" Text="CLOCK &amp; NTP SYNC" />
+                <Border Grid.Column="1" Classes="sysPill" Classes.ok="{Binding ClockPillOk}" Classes.warning="{Binding ClockPillWarning}">
+                  <TextBlock Text="{Binding ClockPillText}" />
+                </Border>
+              </Grid>
+              <Grid ColumnDefinitions="Auto,Auto,*" Height="30">
+                <TextBlock Classes="sysHero" Text="{Binding ClockHeroTime}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="sysMeta" Text="{Binding ClockHeroPeriod}" Margin="6,0,0,0" VerticalAlignment="Center" />
+                <Button x:Name="EditTimeButton" Grid.Column="2" Classes="timeEdit" Command="{Binding OpenTimeEditorCommand}"
+                        AutomationProperties.Name="Edit system time">
+                  <Border Width="30" Height="30" CornerRadius="8" BorderThickness="1"
+                          BorderBrush="{StaticResource Brush.Accent.Edge}" Background="{StaticResource Brush.Accent.Subtle}">
+                    <Path Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.Basis.Ej}" Fill="{StaticResource Brush.Accent}"
+                          HorizontalAlignment="Center" VerticalAlignment="Center" />
                   </Border>
-                  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
-                      <ItemsControl ItemsSource="{Binding Rows}" IsVisible="{Binding !IsAlertHistory}">
+                </Button>
+              </Grid>
+              <Grid ColumnDefinitions="Auto,*" Height="16" ColumnSpacing="8">
+                <TextBlock Classes="sysKey" Text="Timezone" />
+                <TextBlock Grid.Column="1" Classes="sysVal" Text="{Binding ClockTimezoneText}" TextAlignment="Right" TextTrimming="CharacterEllipsis" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto" Height="16">
+                <TextBlock Classes="sysKey" Text="Time source" />
+                <TextBlock Grid.Column="1" Classes="sysVal" Text="{Binding ClockSourceText}" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto" Height="16">
+                <TextBlock Classes="sysKey" Text="Last sync" />
+                <TextBlock Grid.Column="1" Classes="sysVal" Text="{Binding ClockLastSyncText}" />
+              </Grid>
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="6">
+          <Border Classes="sysCard">
+            <StackPanel Spacing="3">
+              <Grid ColumnDefinitions="*,Auto" Height="18">
+                <TextBlock Classes="sysHead" Text="CPU · SERVER" />
+                <TextBlock Grid.Column="1" Classes="sysMeta num" Text="{Binding ServerIpText}" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto" Height="28">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <TextBlock Classes="sysHero" FontSize="24" Text="{Binding CpuHeroText}" />
+                  <TextBlock Classes="sysMeta" Text="{Binding CpuHeroUnit}" VerticalAlignment="Bottom" Margin="0,0,0,2" />
+                </StackPanel>
+                <Border Grid.Column="1" Classes="sysPill" Classes.ok="{Binding CpuPillOk}" Classes.warning="{Binding CpuPillWarning}" Classes.critical="{Binding CpuPillCritical}">
+                  <TextBlock Text="{Binding CpuPillText}" />
+                </Border>
+              </Grid>
+              <ctl:UsageBar Height="6" Percent="{Binding CpuBarPercent}" Fill="{StaticResource Brush.Accent}" Track="#0B0F14" />
+              <Grid ColumnDefinitions="*,Auto" Height="16">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <TextBlock Classes="sysKey" Text="Load" />
+                  <TextBlock Classes="sysVal" Text="{Binding CpuLoadText}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                  <TextBlock Classes="sysKey" Text="Load avg 1m" />
+                  <TextBlock Classes="sysVal" Text="{Binding CpuLoadAvgText}" />
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Column="1" Classes="sysCard">
+            <StackPanel Spacing="3">
+              <Grid ColumnDefinitions="*,Auto" Height="18">
+                <TextBlock Classes="sysHead" Text="MEMORY · SERVER" />
+                <TextBlock Grid.Column="1" Classes="sysMeta num" Text="{Binding ServerIpText}" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto" Height="28">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <TextBlock Classes="sysHero" FontSize="24" Text="{Binding MemoryUsedGbText}" />
+                  <TextBlock Classes="sysMeta" Text="{Binding MemoryTotalGbText}" VerticalAlignment="Bottom" Margin="0,0,0,2" />
+                </StackPanel>
+                <Border Grid.Column="1" Classes="sysPill" Classes.ok="{Binding MemoryPillOk}" Classes.warning="{Binding MemoryPillWarning}" Classes.critical="{Binding MemoryPillCritical}">
+                  <TextBlock Text="{Binding MemoryPillText}" />
+                </Border>
+              </Grid>
+              <ctl:UsageBar Height="6" Percent="{Binding MemoryBarPercent}" Fill="{StaticResource Brush.Status.Ok}" Track="#0B0F14" />
+              <Grid ColumnDefinitions="*,Auto" Height="16">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <TextBlock Classes="sysKey" Text="Used" />
+                  <TextBlock Classes="sysVal" Text="{Binding MemoryUsedText}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                  <TextBlock Classes="sysKey" Text="Free" />
+                  <TextBlock Classes="sysVal" Text="{Binding MemoryFreeText}" />
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Column="2" Classes="sysCard">
+            <StackPanel Spacing="3">
+              <Grid ColumnDefinitions="*,Auto" Height="18">
+                <TextBlock Classes="sysHead" Text="DISK · SERVER" />
+                <TextBlock Grid.Column="1" Classes="sysMeta num" Text="{Binding ServerIpText}" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto" Height="28">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <TextBlock Classes="sysHero" FontSize="24" Text="{Binding DiskUsedGbText}" />
+                  <TextBlock Classes="sysMeta" Text="{Binding DiskTotalGbText}" VerticalAlignment="Bottom" Margin="0,0,0,2" />
+                </StackPanel>
+                <Border Grid.Column="1" Classes="sysPill" Classes.ok="{Binding DiskPillOk}" Classes.warning="{Binding DiskPillWarning}" Classes.critical="{Binding DiskPillCritical}">
+                  <TextBlock Text="{Binding DiskPillText}" />
+                </Border>
+              </Grid>
+              <ctl:UsageBar Height="6" Percent="{Binding DiskBarPercent}" Fill="{StaticResource Brush.Status.Ok}" Track="#0B0F14" />
+              <Grid ColumnDefinitions="*,Auto" Height="16">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <TextBlock Classes="sysKey" Text="Used" />
+                  <TextBlock Classes="sysVal" Text="{Binding DiskUsedText}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                  <TextBlock Classes="sysKey" Text="Free" />
+                  <TextBlock Classes="sysVal" Text="{Binding DiskFreeText}" />
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <Grid Grid.Row="2" ColumnDefinitions="1.42*,*" ColumnSpacing="6">
+          <Border Classes="sysCard" Padding="8,5,8,4">
+            <DockPanel>
+              <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Height="20">
+                <TextBlock Text="Hardware &amp; devices" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Primary}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="sysMeta" Text="{Binding HardwareSummaryText}" />
+              </Grid>
+              <Grid RowDefinitions="Auto,Auto,Auto,Auto">
+                <Border BorderBrush="{StaticResource Brush.Divider}" BorderThickness="0,1,0,0" Padding="0,2">
+                  <Grid ColumnDefinitions="22,*" ColumnSpacing="8">
+                    <Border Classes="sysIcon">
+                      <Path Width="13" Height="13" Stretch="Uniform" Data="{StaticResource Icon.Device.Fan}" Fill="{StaticResource Brush.Text.Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1">
+                      <Grid ColumnDefinitions="Auto,*,Auto">
+                        <TextBlock Text="{Binding RelayController.Name}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Classes="sysMeta" Text="{Binding RelayController.Detail}" Margin="8,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <Border Grid.Column="2" Classes="sysPill" Classes.ok="{Binding RelayController.PillOk}" Classes.critical="{Binding RelayController.PillCritical}">
+                          <TextBlock Text="{Binding RelayController.PillText}" />
+                        </Border>
+                      </Grid>
+                      <ItemsControl ItemsSource="{Binding RelayChips}" Margin="0,3,0,0">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
-                          <DataTemplate x:DataType="vm:SystemDetailRowViewModel">
-                            <Grid ColumnDefinitions="Auto,*,Auto" MinHeight="18" ColumnSpacing="8">
-                              <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12" FontWeight="Medium"
-                                         Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13" FontWeight="SemiBold"
-                                         Foreground="{StaticResource Brush.Text.Primary}" TextWrapping="Wrap"
-                                         VerticalAlignment="Center" />
-                              <Button Grid.Column="2" Command="{Binding ActionCommand}" IsVisible="False"
-                                      Width="26" Height="26" MinWidth="26" MinHeight="26" Padding="3"
-                                      Background="{StaticResource Brush.Bg.SurfaceElevated}" Foreground="{StaticResource Brush.Accent}"
-                                      BorderBrush="{StaticResource Brush.Accent}" BorderThickness="1" CornerRadius="6"
-                                      AutomationProperties.Name="Edit system time">
-                                <Path Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.Basis.Ej}" Fill="{StaticResource Brush.Accent}" />
-                              </Button>
-                              <Ellipse Grid.Column="2" Width="9" Height="9" VerticalAlignment="Center"
-                                       Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding IsServerOnline}" />
-                            </Grid>
+                          <DataTemplate x:DataType="vm:SystemRelayChipViewModel">
+                            <Border Classes="relayChip" Classes.on="{Binding IsOn}">
+                              <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Text="{Binding Label}" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center"
+                                           Foreground="{StaticResource Brush.Text.Primary}" />
+                                <TextBlock Text="{Binding ModeText}" FontSize="9" FontWeight="Bold" VerticalAlignment="Center"
+                                           Foreground="{StaticResource Brush.Text.Tertiary}" />
+                              </StackPanel>
+                            </Border>
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
-                      <ItemsControl ItemsSource="{Binding AlertHistory}" IsVisible="{Binding IsAlertHistory}">
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate x:DataType="vm:AlarmRowViewModel">
-                            <Grid ColumnDefinitions="*,Auto" MinHeight="17" ColumnSpacing="8" Margin="0,1">
-                              <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Medium"
-                                         Foreground="{StaticResource Brush.Text.Primary}" TextTrimming="CharacterEllipsis"
-                                         VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Classes="num" Text="{Binding DateTimeText}" FontSize="12"
-                                         Foreground="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
-                            </Grid>
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
-                      <TextBlock Text="No alert history" FontSize="13" Foreground="{StaticResource Brush.Text.Tertiary}"
-                                 Margin="0,4,0,0" IsVisible="{Binding ShowNoAlertHistory}" />
                     </StackPanel>
-                  </ScrollViewer>
-                </DockPanel>
-              </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+                  </Grid>
+                </Border>
+                <Border Grid.Row="1" BorderBrush="{StaticResource Brush.Divider}" BorderThickness="0,1,0,0" Padding="0,2">
+                  <Grid ColumnDefinitions="22,*" ColumnSpacing="8">
+                    <Border Classes="sysIcon">
+                      <Path Width="13" Height="13" Stretch="Uniform" Data="{StaticResource Icon.Metric.Temperature}" Fill="{StaticResource Brush.Text.Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <Grid Grid.Column="1" RowDefinitions="Auto,Auto">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding SensorBoard.Name}" FontSize="12" FontWeight="SemiBold" />
+                        <Border Grid.Column="1" Classes="sysPill" Classes.ok="{Binding SensorBoard.PillOk}" Classes.critical="{Binding SensorBoard.PillCritical}">
+                          <TextBlock Text="{Binding SensorBoard.PillText}" />
+                        </Border>
+                      </Grid>
+                      <TextBlock Grid.Row="1" Classes="sysMeta" Text="{Binding SensorBoard.Detail}" TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                  </Grid>
+                </Border>
+                <Border Grid.Row="2" BorderBrush="{StaticResource Brush.Divider}" BorderThickness="0,1,0,0" Padding="0,2">
+                  <Grid ColumnDefinitions="22,*" ColumnSpacing="8">
+                    <Border Classes="sysIcon">
+                      <Path Width="13" Height="13" Stretch="Uniform" Data="{StaticResource Icon.Metric.Ph}" Fill="{StaticResource Brush.Text.Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <Grid Grid.Column="1" RowDefinitions="Auto,Auto">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding PhProbe.Name}" FontSize="12" FontWeight="SemiBold" />
+                        <Border Grid.Column="1" Classes="sysPill" Classes.ok="{Binding PhProbe.PillOk}" Classes.critical="{Binding PhProbe.PillCritical}">
+                          <TextBlock Text="{Binding PhProbe.PillText}" />
+                        </Border>
+                      </Grid>
+                      <TextBlock Grid.Row="1" Classes="sysMeta" Text="{Binding PhProbe.Detail}" TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                  </Grid>
+                </Border>
+                <Border Grid.Row="3" BorderBrush="{StaticResource Brush.Divider}" BorderThickness="0,1,0,0" Padding="0,2">
+                  <Grid ColumnDefinitions="22,*" ColumnSpacing="8">
+                    <Border Classes="sysIcon">
+                      <Path Width="13" Height="13" Stretch="Uniform" Data="{StaticResource Icon.Camera}" Fill="{StaticResource Brush.Text.Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <Grid Grid.Column="1" RowDefinitions="Auto,Auto">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding CameraDevice.Name}" FontSize="12" FontWeight="SemiBold" />
+                        <Border Grid.Column="1" Classes="sysPill" Classes.ok="{Binding CameraDevice.PillOk}" Classes.info="{Binding CameraDevice.PillInfo}" Classes.critical="{Binding CameraDevice.PillCritical}">
+                          <TextBlock Text="{Binding CameraDevice.PillText}" />
+                        </Border>
+                      </Grid>
+                      <TextBlock Grid.Row="1" Classes="sysMeta" Text="{Binding CameraDevice.Detail}" TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                  </Grid>
+                </Border>
+              </Grid>
+            </DockPanel>
+          </Border>
+
+          <Border Grid.Column="1" Classes="sysCard" Padding="8,5,8,4">
+            <DockPanel>
+              <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Height="20">
+                <TextBlock Text="Network &amp; topology" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text.Primary}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="sysMeta" Text="{Binding LanSummaryText}" />
+              </Grid>
+              <DockPanel DockPanel.Dock="Bottom" Margin="0,2,0,0">
+                <TextBlock DockPanel.Dock="Left" Classes="sysHead" Text="SERVICES" Margin="0,0,8,0" />
+                <ItemsControl ItemsSource="{Binding ServiceChips}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SystemServiceChipViewModel">
+                      <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Ellipse Width="7" Height="7" VerticalAlignment="Center"
+                                 Fill="{StaticResource Brush.Status.Ok}" IsVisible="{Binding IsHealthy}" />
+                        <TextBlock Text="{Binding Text}" FontSize="10" Foreground="{StaticResource Brush.Text.Secondary}" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </DockPanel>
+              <Grid RowDefinitions="*,*,*,*">
+                <Grid ColumnDefinitions="22,*" ColumnSpacing="8">
+                  <Border Classes="sysIcon">
+                    <Path Width="13" Height="13" Stretch="Uniform" Data="{StaticResource Icon.Nav.System}" Fill="{StaticResource Brush.Text.Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <Grid Grid.Column="1" ColumnDefinitions="*,Auto">
+                    <StackPanel>
+                      <TextBlock Text="{Binding RemoteAccess.Name}" FontSize="12" FontWeight="SemiBold" />
+                      <TextBlock Classes="sysMeta" Text="{Binding RemoteAccess.Detail}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <Border Grid.Column="1" Classes="sysPill" Classes.ok="{Binding RemoteAccess.PillOk}" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding RemoteAccess.PillText}" />
+                    </Border>
+                  </Grid>
+                </Grid>
+                <Grid Grid.Row="1" ColumnDefinitions="22,*" ColumnSpacing="8">
+                  <Border Classes="sysIcon">
+                    <Path Width="13" Height="13" Stretch="Uniform" Data="{StaticResource Icon.Status.Starting}" Fill="{StaticResource Brush.Text.Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <Grid Grid.Column="1" ColumnDefinitions="*,Auto">
+                    <StackPanel>
+                      <TextBlock Text="{Binding ServerUplink.Name}" FontSize="12" FontWeight="SemiBold" />
+                      <TextBlock Classes="sysMeta" Text="{Binding ServerUplink.Detail}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <Border Grid.Column="1" Classes="sysPill" Classes.ok="{Binding ServerUplink.PillOk}" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding ServerUplink.PillText}" />
+                    </Border>
+                  </Grid>
+                </Grid>
+                <Grid Grid.Row="2" ColumnDefinitions="22,*" ColumnSpacing="8">
+                  <Border Classes="sysIcon">
+                    <Path Width="13" Height="13" Stretch="Uniform" Data="{StaticResource Icon.Device.Pump}" Fill="{StaticResource Brush.Text.Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <Grid Grid.Column="1" ColumnDefinitions="*,Auto">
+                    <StackPanel>
+                      <TextBlock Text="{Binding LocalControllerAp.Name}" FontSize="12" FontWeight="SemiBold" />
+                      <TextBlock Classes="sysMeta" Text="{Binding LocalControllerAp.Detail}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <Border Grid.Column="1" Classes="sysPill" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding LocalControllerAp.PillText}" />
+                    </Border>
+                  </Grid>
+                </Grid>
+                <Grid Grid.Row="3" ColumnDefinitions="22,*" ColumnSpacing="8">
+                  <Border Classes="sysIcon">
+                    <Path Width="13" Height="13" Stretch="Uniform" Data="{StaticResource Icon.Nav.System}" Fill="{StaticResource Brush.Text.Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <Grid Grid.Column="1" ColumnDefinitions="*,Auto">
+                    <StackPanel>
+                      <TextBlock Text="{Binding TouchscreenKiosk.Name}" FontSize="12" FontWeight="SemiBold" />
+                      <TextBlock Classes="sysMeta" Text="{Binding TouchscreenKiosk.Detail}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <Border Grid.Column="1" Classes="sysPill" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding TouchscreenKiosk.PillText}" />
+                    </Border>
+                  </Grid>
+                </Grid>
+              </Grid>
+            </DockPanel>
+          </Border>
+        </Grid>
       </Grid>
 
-    <!-- Editor covers the area under the 64 px bar (768×400). Time comes from the server clock. -->
     <Border x:Name="TimeEditor" IsVisible="{Binding IsTimeEditorOpen}" Margin="16,8"
             Background="{StaticResource Brush.Bg.Canvas}"
             BorderBrush="{StaticResource Brush.Border.Default}" BorderThickness="1" CornerRadius="16" Padding="16,12">
