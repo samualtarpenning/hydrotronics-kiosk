@@ -33,6 +33,16 @@ public static class SystemFormat
         return $"{t.Minutes} min";
     }
 
+    /// <summary>Uptime with minutes, matching the System runtime card ("4 d 18 h 41 min").</summary>
+    public static string UptimeLong(double? seconds)
+    {
+        if (seconds is null) return None;
+        var t = TimeSpan.FromSeconds(seconds.Value);
+        if (t.TotalDays >= 1) return $"{(int)t.TotalDays} d {t.Hours} h {t.Minutes} min";
+        if (t.TotalHours >= 1) return $"{t.Hours} h {t.Minutes} min";
+        return $"{t.Minutes} min";
+    }
+
     /// <summary>Compact uptime for the server uptime tile caption: largest unit only ("4 h", "120 d", "35 min").</summary>
     public static string UptimeShort(double? seconds)
     {
@@ -211,6 +221,8 @@ public partial class SystemViewModel : ObservableObject
     [ObservableProperty] private string _networkText = SystemFormat.None;
     [ObservableProperty] private string _networkIpText = "IP unavailable";
     [ObservableProperty] private string _versionText = SystemFormat.None;
+    /// <summary>Kiosk release version, distinct from the server version on the runtime card.</summary>
+    public string KioskVersionText { get; } = Hydroponics.App.KioskVersion.Current;
     [ObservableProperty] private string _alertCountText = "No data";
     [ObservableProperty] private string _alertDetails = "No data";
 
@@ -238,6 +250,7 @@ public partial class SystemViewModel : ObservableObject
         var online = SystemTiles.SelectMany(tile => tile.Rows).FirstOrDefault(row => row.IsServerStatus);
         if (online is not null)
             online.IsServerOnline = IsSignalConnected && online.Value == "Online";
+        RefreshLayout();
     }
 
     /// <summary>Maps a status payload to display text. nowUtc is the UI clock; lastUpdateUtc is when the payload arrived.</summary>
@@ -275,10 +288,10 @@ public partial class SystemViewModel : ObservableObject
                 Name = d.Name ?? d.Id ?? SystemFormat.None,
                 RoleText = d.Role switch
                 {
-                    "sensor" => "DHT11 · temp + humidity",
-                    "relay" => "Relays · on/off devices",
-                    null => "ESP node",
-                    _ => "ESP · " + d.Role
+                    "sensor" => "Sensor board",
+                    "relay" => "Garden Relays",
+                    null => "Device",
+                    _ => d.Role
                 },
                 LastSeenText = link == SystemLinkState.Disconnected ? SystemFormat.None : SystemFormat.Age(d.LastSeenUtc, nowUtc),
                 WifiText = link == SystemLinkState.Disconnected ? SystemFormat.None : SystemFormat.Dbm(d.WifiSignalDbm),
@@ -301,7 +314,11 @@ public partial class SystemViewModel : ObservableObject
             DetailDevices.Add(n);
         }
 
-        if (link == SystemLinkState.Disconnected) return;
+        if (link == SystemLinkState.Disconnected)
+        {
+            RememberStatus(dto, link, nowUtc);
+            return;
+        }
 
         // ---------- Health status and alert details ----------
         HealthOk = HealthWarning = HealthCritical = HealthUnknown = false;
@@ -569,6 +586,8 @@ public partial class SystemViewModel : ObservableObject
                 DetailText = s.LastError is not null ? "Error: " + s.LastError : "Last run " + SystemFormat.Age(s.LastRunUtc, nowUtc),
             });
         }
+
+        RememberStatus(dto, link, nowUtc);
     }
 
     /// <summary>
@@ -592,6 +611,7 @@ public partial class SystemViewModel : ObservableObject
         var versionRow = systemTile?.Rows.FirstOrDefault(row => row.Label == "Version");
         if (versionRow is not null)
             versionRow.Value = formatted;
+        RefreshLayout();
     }
 
     public void ApplyCameraDiagnostic(string? diagnostic)
@@ -601,6 +621,7 @@ public partial class SystemViewModel : ObservableObject
         var row = networkTile?.Rows.FirstOrDefault(item => item.Label == "Camera");
         if (row is not null)
             row.Value = _cameraDiagnostic;
+        RefreshLayout();
     }
 
     public void SetRecentAlertHistory(IEnumerable<AlarmRowViewModel> alerts)
@@ -626,7 +647,7 @@ public partial class SystemViewModel : ObservableObject
         HealthOk = HealthWarning = HealthCritical = false; HealthUnknown = true;
         HealthWord = "OFFLINE";
         ReasonLine1 = "No status from the server.";
-        ReasonLine2 = "Can't reach the Pi server · retrying" + (lastUpdateUtc is null ? "" : " · last data " + SystemFormat.Age(lastUpdateUtc, nowUtc));
+        ReasonLine2 = "Can't reach the server · retrying" + (lastUpdateUtc is null ? "" : " · last data " + SystemFormat.Age(lastUpdateUtc, nowUtc));
         LastReadingText = CpuTempText = DiskText = ServerUptimeText = SystemFormat.None;
         LastReadingUnit = CpuTempUnit = DiskUnit = "";
         LastReadingSub = CpuSub = DiskSub = UptimeSub = "No data";
@@ -635,5 +656,6 @@ public partial class SystemViewModel : ObservableObject
         CpuLoadSub = MemorySub = NetworkText = VersionText = AlertCountText = AlertDetails = "No data";
         NetworkIpText = "IP unavailable";
         SystemTiles.Clear();
+        RememberStatus(null, SystemLinkState.Disconnected, nowUtc);
     }
 }

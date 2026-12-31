@@ -66,6 +66,7 @@ public static class ScreenMapper
 
         if (!string.IsNullOrWhiteSpace(dash.ServerVersion))
             system.ApplyServerVersion(dash.ServerVersion);
+        system.ApplyDashboardHardware(dash);
 
         home.StageText = "Fruiting";
         home.DayNightText = dash.DayPhase == "night" ? "Night" : "Day";

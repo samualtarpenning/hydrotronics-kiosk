@@ -414,11 +414,12 @@ public class ServerTimeTests
         var editor = view.FindControl<Border>("TimeEditor");
         Assert.NotNull(editor);
         Assert.False(editor!.IsVisible);
-        var networkTile = Assert.Single(vm.SystemTiles, tile => tile.Title == "NETWORK / SERVER:");
-        var systemTimeRow = Assert.Single(networkTile.Rows, item => item.Label == "System time");
-        Assert.Equal(vm.SystemTimeSummary, systemTimeRow.Value);
+        var editTime = view.FindControl<Button>("EditTimeButton");
+        Assert.NotNull(editTime);
+        Assert.True(editTime!.MinWidth >= 48 && editTime.MinHeight >= 48);
         Assert.Equal("12:00 PM", vm.SystemTimeSummary);
         Assert.Contains(vm.DetailRows, item => item.Label == "Clock (NTP)" && item.Value == "Synced");
+        Assert.Equal("NTP SYNCED", vm.ClockPillText);
 
         vm.OpenTimeEditorCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();

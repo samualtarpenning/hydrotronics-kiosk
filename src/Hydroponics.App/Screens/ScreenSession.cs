@@ -116,6 +116,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
             {
                 ScreenMapper.ApplyAirQuality(_home, _airMetric, _airSamples, _clock.DisplayNow);
                 ScreenMapper.ApplyLiveReadings(readings, _home);
+                _system.ApplyLivePh(_home.Ph);
                 _video?.ApplyTelemetryFromHome(_home);
             });
             _ = ReloadAsync();
@@ -128,6 +129,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
             if (actuator.Cycle is not null)
                 _liveCycles[actuator.Id] = actuator.Cycle;
             ScreenMapper.ApplyActuatorPayload(actuator, _home, _controls, _clock);
+            _system.ApplyLiveActuator(actuator);
             _video?.ApplyActuator(actuator);
             _video?.ApplyTelemetryFromHome(_home);
         });
@@ -178,6 +180,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
                 RememberProfile(profile);
                 _lastCalibrations = calibrations;
                 ScreenMapper.ApplyCalibrations(calibrations, _calibration, _clock);
+                _system.ApplyCalibrations(calibrations);
                 ScreenMapper.ApplyWizard(wizard, _wizard);
                 if (session is not null)
                     ScreenMapper.ApplySession(session, _wizard);
@@ -454,6 +457,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
                 ScreenMapper.ApplyDosing(dosing, _wizard);
             _lastCalibrations = calibrations;
             ScreenMapper.ApplyCalibrations(calibrations, _calibration, _clock);
+            _system.ApplyCalibrations(calibrations);
         });
     }
 
@@ -652,6 +656,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
             ScreenMapper.ApplyAirQuality(_home, _airMetric, _airSamples, _clock.DisplayNow);
             if (_lastCalibrations is not null)
                 ScreenMapper.ApplyCalibrations(_lastCalibrations, _calibration, _clock);
+            _system.ApplyCalibrations(_lastCalibrations);
         }
         finally
         {

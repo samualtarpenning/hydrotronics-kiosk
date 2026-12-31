@@ -66,6 +66,7 @@ public partial class SystemViewModel
 
         if (IsTimeEditorOpen)
             UpdateEditorHeader();
+        RefreshLayout();
     }
 
     [RelayCommand]
