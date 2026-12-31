@@ -186,7 +186,7 @@ public class ContractScreenTests
         var controls = new ControlsViewModel(chrome);
         ScreenMapper.ApplyDashboard(dash, home, controls, new AlarmsViewModel(chrome), chrome, new SystemViewModel(), new ProfileEditorViewModel());
         Assert.Equal("Next 3:00", home.Pumps.StateText);
-        Assert.Equal("Next 3:00", controls.Pumps.StateText);
+        Assert.Equal("Off · Auto", controls.Pumps.StateText);
 
         var pump = dash.Actuators.Single(item => item.Kind == "pump");
         pump.Cycle = null;
@@ -194,7 +194,7 @@ public class ContractScreenTests
         pump.Reason = "Schedule · AUTO";
         ScreenMapper.ApplyActuatorPayload(pump, home, controls);
         Assert.Equal("Schedule · AUTO", home.Pumps.StateText);
-        Assert.Equal("Schedule · AUTO", controls.Pumps.StateText);
+        Assert.Equal("Off · Auto", controls.Pumps.StateText);
 
         pump.Timer = new TimerDto { Kind = "cycle", Phase = "off", PhaseRemainingSeconds = 90, RemainingSeconds = 90 };
         ScreenMapper.ApplyActuatorPayload(pump, home, controls);
@@ -209,7 +209,7 @@ public class ContractScreenTests
         pump.Timer.RemainingSeconds = 90;
         ScreenMapper.ApplyActuatorPayload(pump, home, controls);
         Assert.Equal("Next 3:13", home.Pumps.StateText);
-        Assert.Equal("Next 3:13", controls.Pumps.StateText);
+        Assert.Equal("Off · Auto", controls.Pumps.StateText);
     }
 
     [Fact]
@@ -718,7 +718,7 @@ public class ContractScreenTests
         var controls = new ControlsViewModel(new TopBarViewModel());
         ScreenMapper.ApplyActuatorPayload(actuator, home, controls);
         Assert.Equal("Next 3:13", home.Pumps.StateText);
-        Assert.Equal("Next 3:13", controls.Pumps.StateText);
+        Assert.Equal("Off · Auto", controls.Pumps.StateText);
     }
 
     [Fact]

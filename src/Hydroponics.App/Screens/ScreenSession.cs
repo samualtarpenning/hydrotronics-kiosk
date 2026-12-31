@@ -695,6 +695,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
         if (_video is not null)
             _system.ApplyCameraDiagnostic(_video.CameraDiagnostic);
         ApplyAlarmHistory();
+        SignalAlarmWaiters();
         if (inventory is not null)
             ScreenMapper.ApplyDliInventory(inventory, _home, _trends);
         else
@@ -794,37 +795,101 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
         _ => null
     };
 
-    private async Task AcknowledgeAsync(string id)
+    private async Task AcknowledgeAsync(string id, CancellationToken cancellationToken)
     {
         if (!long.TryParse(id, out var alertId))
             return;
         try
         {
-            await _api.AcknowledgeDashboardAlertAsync(alertId, CancellationToken.None).ConfigureAwait(false);
-            _ui.Post(() => _alarms.ErrorText = "");
-            await ReloadAsync().ConfigureAwait(false);
+            await _api.AcknowledgeDashboardAlertAsync(alertId, cancellationToken).ConfigureAwait(false);
+            await WaitForAlarmsAsync(() => _alarms.Rows.All(row => row.Id != id), cancellationToken).ConfigureAwait(false);
             await LoadAlertHistoryAsync().ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception exception)
         {
             _logger.LogWarning(exception, "Acknowledging alert {AlertId} failed", alertId);
-            _ui.Post(() => _alarms.ErrorText = "Could not acknowledge the alarm.");
+            throw;
         }
     }
 
-    private async Task AcknowledgeAllAsync()
+    private async Task AcknowledgeAllAsync(CancellationToken cancellationToken)
     {
         try
         {
-            await _api.AcknowledgeAllDashboardAlertsAsync(CancellationToken.None).ConfigureAwait(false);
-            _ui.Post(() => _alarms.ErrorText = "");
-            await ReloadAsync().ConfigureAwait(false);
+            await _api.AcknowledgeAllDashboardAlertsAsync(cancellationToken).ConfigureAwait(false);
+            await WaitForAlarmsAsync(() => _alarms.Rows.Count == 0, cancellationToken).ConfigureAwait(false);
             await LoadAlertHistoryAsync().ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception exception)
         {
             _logger.LogWarning(exception, "Acknowledging all alerts failed");
-            _ui.Post(() => _alarms.ErrorText = "Could not acknowledge the alarms.");
+            throw;
+        }
+    }
+
+    private readonly List<TaskCompletionSource> _alarmWaiters = [];
+
+    private void SignalAlarmWaiters()
+    {
+        TaskCompletionSource[] waiters;
+        lock (_alarmWaiters)
+        {
+            waiters = [.. _alarmWaiters];
+            _alarmWaiters.Clear();
+        }
+
+        foreach (var waiter in waiters)
+            waiter.TrySetResult();
+    }
+
+    private Task<bool> AlarmsSettledAsync(Func<bool> settled)
+    {
+        var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _ui.Post(() =>
+        {
+            try
+            {
+                tcs.TrySetResult(settled());
+            }
+            catch (Exception exception)
+            {
+                tcs.TrySetException(exception);
+            }
+        });
+        return tcs.Task;
+    }
+
+    private Task RegisterAlarmWaiter()
+    {
+        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        lock (_alarmWaiters)
+            _alarmWaiters.Add(tcs);
+        return tcs.Task;
+    }
+
+    /// <summary>
+    /// The acknowledge call only asks the server. The alarm leaves Active when the
+    /// live connection delivers the updated dashboard, the same path used today.
+    /// </summary>
+    private async Task WaitForAlarmsAsync(Func<bool> settled, CancellationToken cancellationToken)
+    {
+        var painted = RegisterAlarmWaiter();
+        await ReloadAsync().ConfigureAwait(false);
+        while (!await AlarmsSettledAsync(settled).ConfigureAwait(false))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            painted = RegisterAlarmWaiter();
+            if (await AlarmsSettledAsync(settled).ConfigureAwait(false))
+                return;
+            await painted.WaitAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 }

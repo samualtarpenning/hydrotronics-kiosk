@@ -40,6 +40,13 @@ public class MockHydroponicsApi : IHydroponicsApi
     /// <summary>home, startup, or held. The screen session uses this so headless shots can show each controls state.</summary>
     public string DashboardMode { get; set; } = "home";
 
+    /// <summary>Clears acknowledgements so a later headless render starts from the designed alarm list.</summary>
+    public void ResetAcknowledgements()
+    {
+        lock (_gate)
+            _acknowledgedAlerts.Clear();
+    }
+
     public MockHydroponicsApi()
         : this(new SystemClock(), StageProfileLoader.LoadEmbedded())
     {

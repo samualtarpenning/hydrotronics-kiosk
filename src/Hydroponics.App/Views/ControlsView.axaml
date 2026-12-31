@@ -56,7 +56,7 @@
     <views:TopTabBar DockPanel.Dock="Top" DataContext="{Binding Chrome}" />
 
     <Panel>
-    <Grid Margin="16,12" ColumnDefinitions="250,*" ColumnSpacing="12" IsVisible="{Binding ShowDetail}">
+    <Grid Margin="16,12" ColumnDefinitions="292,*" ColumnSpacing="12" IsVisible="{Binding ShowDetail}">
       <StackPanel Spacing="12">
         <Panel>
           <Border Classes="device" Classes.selected="{Binding Lights.IsSelected}">
@@ -75,7 +75,7 @@
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Accent}" IsVisible="{Binding Lights.IsOn}" VerticalAlignment="Center" />
                   <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Text.Tertiary}" IsVisible="{Binding !Lights.IsOn}" VerticalAlignment="Center" />
-                  <TextBlock Classes="num" Text="{Binding Lights.StateText}" FontSize="15" VerticalAlignment="Center" />
+                  <TextBlock Classes="num" Text="{Binding Lights.StateText}" FontSize="15" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="None" />
                 </StackPanel>
               </StackPanel>
             </DockPanel>
@@ -93,7 +93,7 @@
                 <TextBlock Text="Pumps" FontSize="18" FontWeight="SemiBold" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
-                  <TextBlock Classes="num" Text="{Binding Pumps.StateText}" FontSize="15" VerticalAlignment="Center" />
+                  <TextBlock Classes="num" Text="{Binding Pumps.StateText}" FontSize="15" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="None" />
                 </StackPanel>
               </StackPanel>
             </DockPanel>
@@ -112,7 +112,7 @@
                 <TextBlock Text="Fans" FontSize="18" FontWeight="SemiBold" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Accent}" IsVisible="{Binding Fans.IsOn}" VerticalAlignment="Center" />
-                  <TextBlock Classes="num" Text="{Binding Fans.StateText}" FontSize="15" VerticalAlignment="Center" />
+                  <TextBlock Classes="num" Text="{Binding Fans.StateText}" FontSize="15" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="None" />
                 </StackPanel>
               </StackPanel>
             </DockPanel>
@@ -132,7 +132,7 @@
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Text.Tertiary}" IsVisible="{Binding !Exhaust.IsOn}" VerticalAlignment="Center" />
                   <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Accent}" IsVisible="{Binding Exhaust.IsOn}" VerticalAlignment="Center" />
-                  <TextBlock Classes="num" Text="{Binding Exhaust.StateText}" FontSize="15" VerticalAlignment="Center" />
+                  <TextBlock Classes="num" Text="{Binding Exhaust.StateText}" FontSize="15" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="None" />
                 </StackPanel>
               </StackPanel>
             </DockPanel>
@@ -143,7 +143,6 @@
 
       <Border Grid.Column="1" Classes="card" Padding="20,16">
         <DockPanel>
-          <TextBlock DockPanel.Dock="Bottom" Text="Alarms and fail-safes always override manual control." FontSize="14" Foreground="{StaticResource Brush.Text.Tertiary}" Margin="0,12,0,0" />
           <StackPanel>
             <Grid ColumnDefinitions="*,Auto">
               <TextBlock Text="{Binding SelectedTitle}" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />

@@ -24,7 +24,8 @@ public class AlarmAcknowledgementTests
         Assert.Equal("Humidity high", harness.Home.BannerTitle);
         Assert.True(harness.Home.HasActiveAlarms);
 
-        await harness.SessionAcknowledgeAsync("2");
+        harness.Alarms.SelectCommand.Execute(harness.Alarms.Visible.Single(row => row.Id == "2"));
+        await harness.Alarms.AcknowledgeSelectedCommand.ExecuteAsync(null);
 
         var dash = await api.GetDashboardAsync(CancellationToken.None);
         var acknowledged = dash.ActiveAlerts.Single(alert => alert.Id == 2);
@@ -68,7 +69,8 @@ public class AlarmAcknowledgementTests
         var api = new CountingAcknowledgeApi(inner) { FailAcknowledge = true };
         await using var harness = await AlarmHarness.StartAsync(api);
 
-        await harness.SessionAcknowledgeAsync("2");
+        harness.Alarms.SelectCommand.Execute(harness.Alarms.Visible.Single(row => row.Id == "2"));
+        await harness.Alarms.AcknowledgeSelectedCommand.ExecuteAsync(null);
 
         Assert.Contains(harness.Alarms.Visible, row => row.Id == "2");
         Assert.Equal(2, harness.Alarms.ActiveCount);
@@ -135,12 +137,6 @@ public class AlarmAcknowledgementTests
             navigation.Navigate(NavigationKeys.Alarms);
             await harness.WaitUntilAsync(() => alarms.Visible.Count > 0 || alarms.History.Count > 0);
             return harness;
-        }
-
-        public async Task SessionAcknowledgeAsync(string id)
-        {
-            Assert.NotNull(Alarms.Acknowledge);
-            await Alarms.Acknowledge!(id);
         }
 
         public async Task WaitUntilAsync(Func<bool> condition)
