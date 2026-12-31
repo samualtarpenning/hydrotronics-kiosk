@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Hydroponics.App.Controls;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -102,22 +103,56 @@ public class ControlsAlarmsHeadlessTests
         }
 
         Assert.True(alarms.IsAcknowledgingSelected);
-        Dispatcher.UIThread.RunJobs();
+        await AdvanceSpinnerAsync(window);
         var busyFrame = window.CaptureRenderedFrame();
         Assert.NotNull(busyFrame);
         SavePng(busyFrame, "alarms-acknowledge-busy-800x480.png");
-        Assert.Contains("Acknowledging…", Texts(window));
+        Assert.Contains("Working…", Texts(window));
+        Assert.DoesNotContain(Texts(window), text => text?.Contains("Acknowledging", StringComparison.Ordinal) == true);
 
         var acknowledge = window.GetVisualDescendants().OfType<Button>()
-            .First(button => button.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == "Acknowledging…"));
+            .First(button => button.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == "Working…")
+                && button.Bounds.Height >= 56);
         Assert.False(acknowledge.IsEnabled);
         Assert.Equal(56, acknowledge.Bounds.Height);
-        var busyLabel = acknowledge.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == "Acknowledging…");
+        var busyLabel = acknowledge.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == "Working…");
         Assert.True(busyLabel.Bounds.Width + 0.5 >= busyLabel.DesiredSize.Width, "Acknowledge label was clipped.");
+        var spinner = acknowledge.GetVisualDescendants().OfType<ArcSpinner>().Single(item => item.IsVisible);
+        Assert.True(spinner.Angle is > 40 and < 360, "Spinner was not captured mid-rotation.");
 
         release.TrySetResult();
         await pending;
         alarms.Acknowledge = previous;
+        Dispatcher.UIThread.RunJobs();
+
+        var releaseAll = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var previousAll = alarms.AcknowledgeAllAlarms;
+        alarms.AcknowledgeAllAlarms = async token => await releaseAll.Task.WaitAsync(token);
+        var pendingAll = alarms.AcknowledgeAllCommand.ExecuteAsync(null);
+        var allDeadline = DateTime.UtcNow.AddSeconds(2);
+        while (DateTime.UtcNow < allDeadline && !alarms.IsAcknowledgingAll)
+        {
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(10);
+        }
+
+        Assert.True(alarms.IsAcknowledgingAll);
+        await AdvanceSpinnerAsync(window);
+        var busyAllFrame = window.CaptureRenderedFrame();
+        Assert.NotNull(busyAllFrame);
+        SavePng(busyAllFrame, "alarms-acknowledge-all-busy-800x480.png");
+        var acknowledgeAll = window.GetVisualDescendants().OfType<Button>()
+            .First(button => button.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == "Working…")
+                && Math.Abs(button.Bounds.Width - 196) < 1);
+        Assert.False(acknowledgeAll.IsEnabled);
+        Assert.Equal(48, acknowledgeAll.Bounds.Height);
+        var allLabel = acknowledgeAll.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == "Working…");
+        Assert.True(allLabel.Bounds.Width + 0.5 >= allLabel.DesiredSize.Width, "Acknowledge all label was clipped.");
+        Assert.Contains(acknowledgeAll.GetVisualDescendants().OfType<ArcSpinner>(), item => item.IsVisible);
+
+        releaseAll.TrySetResult();
+        await pendingAll;
+        alarms.AcknowledgeAllAlarms = previousAll;
         Dispatcher.UIThread.RunJobs();
 
         await alarms.AcknowledgeAllCommand.ExecuteAsync(null);
@@ -150,6 +185,24 @@ public class ControlsAlarmsHeadlessTests
             mock.ResetAcknowledgements();
             await session.UseScenarioAsync("home");
         }
+    }
+
+    private static async Task AdvanceSpinnerAsync(MainWindow window)
+    {
+        var spinner = window.GetVisualDescendants().OfType<ArcSpinner>().First(item => item.IsEffectivelyVisible);
+        var start = spinner.Angle;
+        var deadline = DateTime.UtcNow.AddSeconds(1);
+        while (DateTime.UtcNow < deadline && Math.Abs(spinner.Angle - start) < 1)
+        {
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+            await Task.Delay(40);
+        }
+
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        Dispatcher.UIThread.RunJobs();
     }
 
     private static List<string?> Texts(MainWindow window) =>

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Hydroponics.App.Controls"
              xmlns:views="using:Hydroponics.App.Views"
              xmlns:vm="using:Hydroponics.App.ViewModels"
              x:Class="Hydroponics.App.Views.AlarmsView"
@@ -44,21 +45,16 @@
       <Setter Property="BorderBrush" Value="{StaticResource Brush.Accent.Indicator}" />
       <Setter Property="BorderThickness" Value="1.5" />
     </Style>
-    <Style Selector="ProgressBar.ackBusy">
-      <Setter Property="Width" Value="16" />
-      <Setter Property="Height" Value="16" />
-      <Setter Property="MinWidth" Value="16" />
-      <Setter Property="MinHeight" Value="16" />
-      <Setter Property="IsIndeterminate" Value="True" />
-      <Setter Property="Foreground" Value="{StaticResource Brush.Accent}" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
     <Style Selector="Button.primary:disabled /template/ ContentPresenter#ButtonContent, Button.secondary:disabled /template/ ContentPresenter#ButtonContent">
       <Setter Property="Foreground" Value="{StaticResource Brush.Text.Primary}" />
     </Style>
     <Style Selector="Button.primary:disabled /template/ Border#ButtonRoot">
       <Setter Property="Background" Value="{StaticResource Brush.Accent}" />
       <Setter Property="BorderBrush" Value="{StaticResource Brush.Accent}" />
+    </Style>
+    <Style Selector="Button.secondary:disabled /template/ Border#ButtonRoot">
+      <Setter Property="Background" Value="{StaticResource Brush.Bg.SurfaceElevated}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Border.Strong}" />
     </Style>
   </UserControl.Styles>
   <DockPanel Background="{StaticResource Brush.Bg.Canvas}">
@@ -81,9 +77,9 @@
         </Border>
         <Button Grid.Column="3" Classes="secondary" Width="196" Height="48" MinHeight="48" MinWidth="196" Padding="12,0" FontSize="17"
                 Command="{Binding AcknowledgeAllCommand}" IsEnabled="{Binding CanAcknowledgeAll}">
-          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-            <ProgressBar Classes="ackBusy" IsVisible="{Binding IsAcknowledgingAll}" />
-            <TextBlock Text="{Binding AcknowledgeAllLabel}" VerticalAlignment="Center" />
+          <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+            <ctl:ArcSpinner Width="18" Height="18" Stroke="{StaticResource Brush.Accent}" IsVisible="{Binding IsAcknowledgingAll}" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding AcknowledgeAllLabel}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="None" />
           </StackPanel>
         </Button>
       </Grid>
@@ -167,7 +163,7 @@
             <Button Grid.Column="1" Classes="primary" Height="56" MinHeight="56" MinWidth="0" Padding="6,0" FontSize="15" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                     Command="{Binding AcknowledgeSelectedCommand}" IsEnabled="{Binding CanAcknowledgeSelected}">
               <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-                <ProgressBar Classes="ackBusy" IsVisible="{Binding IsAcknowledgingSelected}" />
+                <ctl:ArcSpinner Width="18" Height="18" Stroke="{StaticResource Brush.OnAccent}" IsVisible="{Binding IsAcknowledgingSelected}" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding AcknowledgeSelectedLabel}" FontSize="15" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="None" />
               </StackPanel>
             </Button>

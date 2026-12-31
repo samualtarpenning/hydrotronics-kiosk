@@ -52,8 +52,8 @@ public partial class AlarmsViewModel : ObservableObject
     public bool IsAcknowledgeBusy => IsAcknowledgingSelected || IsAcknowledgingAll;
     public bool CanAcknowledgeSelected => Selected is not null && !IsAcknowledgeBusy;
     public bool CanAcknowledgeAll => !IsAcknowledgeBusy;
-    public string AcknowledgeSelectedLabel => IsAcknowledgingSelected ? "Acknowledging…" : "Acknowledge";
-    public string AcknowledgeAllLabel => IsAcknowledgingAll ? "Acknowledging…" : "Acknowledge all";
+    public string AcknowledgeSelectedLabel => IsAcknowledgingSelected ? "Working…" : "Acknowledge";
+    public string AcknowledgeAllLabel => IsAcknowledgingAll ? "Working…" : "Acknowledge all";
 
     public bool FilterAll => Filter == "all";
     public bool FilterCrop => Filter == "crop";

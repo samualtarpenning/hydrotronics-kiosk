@@ -23,7 +23,7 @@ public class AlarmAcknowledgeBusyTests
 
         Assert.True(alarms.IsAcknowledgingSelected);
         Assert.False(alarms.CanAcknowledgeSelected);
-        Assert.Equal("Acknowledging…", alarms.AcknowledgeSelectedLabel);
+        Assert.Equal("Working…", alarms.AcknowledgeSelectedLabel);
 
         await alarms.AcknowledgeSelectedCommand.ExecuteAsync(null);
         Assert.Equal(1, calls);
@@ -104,7 +104,7 @@ public class AlarmAcknowledgeBusyTests
         var first = alarms.AcknowledgeAllCommand.ExecuteAsync(null);
         await started.Task.WaitAsync(TimeSpan.FromSeconds(2));
         Assert.True(alarms.IsAcknowledgingAll);
-        Assert.Equal("Acknowledging…", alarms.AcknowledgeAllLabel);
+        Assert.Equal("Working…", alarms.AcknowledgeAllLabel);
         await alarms.AcknowledgeAllCommand.ExecuteAsync(null);
         Assert.Equal(1, calls);
         release.TrySetResult();
