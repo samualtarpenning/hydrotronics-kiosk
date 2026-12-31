@@ -505,8 +505,6 @@ public partial class SystemViewModel
             SetNetworkPill(RemoteAccess, "OFFLINE", none: true);
 
         var uplinkParts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(ip))
-            uplinkParts.Add(ip);
         if (!string.IsNullOrWhiteSpace(dto?.WifiSsid))
             uplinkParts.Add(dto!.WifiSsid!);
         if (dto?.WifiSignalDbm is not null)

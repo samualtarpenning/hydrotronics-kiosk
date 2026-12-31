@@ -49,6 +49,8 @@ public class SystemScreenLayoutTests
         Assert.Equal("OK", system.PhProbe.PillText);
         Assert.Equal("STREAM READY", system.CameraDevice.PillText);
         Assert.Contains("LAN 192.168.1.0/24", system.LanSummaryText, StringComparison.Ordinal);
+        Assert.Equal("Greenhouse · −52 dBm", system.ServerUplink.Detail);
+        Assert.DoesNotContain("192.168.1.50", system.ServerUplink.Detail, StringComparison.Ordinal);
         Assert.DoesNotContain(system.ServiceChips, chip => chip.Text.Contains("SignalR", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(system.ServiceChips, chip => chip.Text.Contains("Live updates", StringComparison.Ordinal));
         Assert.DoesNotContain("Pi", system.RelayController.Detail, StringComparison.Ordinal);

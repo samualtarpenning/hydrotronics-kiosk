@@ -100,6 +100,18 @@ public class ShellHeadlessTests
         Assert.DoesNotContain(systemLabels, text => text?.Contains("Cloudflare", StringComparison.OrdinalIgnoreCase) == true);
         Assert.DoesNotContain(systemLabels, text => text?.Contains("tent", StringComparison.OrdinalIgnoreCase) == true);
         Assert.DoesNotContain("ALERT HISTORY:", systemLabels);
+        Assert.Contains("Greenhouse · −52 dBm", systemLabels);
+        Assert.Contains("Live updates · Live", systemLabels);
+        var clipped = window.GetVisualDescendants().OfType<TextBlock>()
+            .Where(block => !string.IsNullOrWhiteSpace(block.Text) && block.IsEffectivelyVisible)
+            .Where(block =>
+            {
+                var needed = block.DesiredSize.Width - block.Margin.Left - block.Margin.Right;
+                return block.Bounds.Width + 0.5 < needed;
+            })
+            .Select(block => $"{block.Text} ({block.Bounds.Width:0.0} < {block.DesiredSize.Width:0.0})")
+            .ToList();
+        Assert.True(clipped.Count == 0, "System text was clipped: " + string.Join("; ", clipped));
         var editTime = window.GetVisualDescendants().OfType<Button>()
             .FirstOrDefault(button => Avalonia.Automation.AutomationProperties.GetName(button) == "Edit system time");
         Assert.NotNull(editTime);
