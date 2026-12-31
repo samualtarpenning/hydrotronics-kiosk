@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Hydroponics.ApiClient.Mock;
 using Hydroponics.App;
 using Hydroponics.App.Navigation;
 using Hydroponics.App.Screens;
@@ -25,7 +26,10 @@ public class ControlsAlarmsHeadlessTests
         var navigation = services.GetRequiredService<INavigationService>();
         var controls = services.GetRequiredService<ControlsViewModel>();
         var alarms = services.GetRequiredService<AlarmsViewModel>();
+        var mock = services.GetRequiredService<MockHydroponicsApi>();
 
+        try
+        {
         navigation.Navigate(NavigationKeys.Controls);
         await session.LoadAsync();
         controls.SelectDeviceCommand.Execute("Fans");
@@ -140,7 +144,12 @@ public class ControlsAlarmsHeadlessTests
         Assert.NotNull(emptyFrame);
         SavePng(emptyFrame, "alarms-empty-800x480.png");
 
-        window.Close();
+        }
+        finally
+        {
+            mock.ResetAcknowledgements();
+            await session.UseScenarioAsync("home");
+        }
     }
 
     private static List<string?> Texts(MainWindow window) =>
