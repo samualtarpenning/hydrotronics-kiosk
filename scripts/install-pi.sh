@@ -52,6 +52,18 @@ chown -R hydro:hydro "$INSTALL_DIR"
 chmod 755 "$INSTALL_DIR/Hydroponics.App"
 
 install -m 644 "$ROOT/deploy/hydroponics-ui.service" "/etc/systemd/system/$SERVICE_NAME"
+
+# Plymouth plays the loading loop and parks on loading-000 for the app handover.
+THEME_SRC="$ROOT/deploy/plymouth/hydrotronics"
+if [[ -d "$THEME_SRC" ]]; then
+  apt-get install -y plymouth plymouth-label || apt-get install -y plymouth
+  install -d /usr/share/plymouth/themes/hydrotronics
+  cp -a "$THEME_SRC"/. /usr/share/plymouth/themes/hydrotronics/
+  if command -v plymouth-set-default-theme >/dev/null; then
+    plymouth-set-default-theme -R hydrotronics || plymouth-set-default-theme hydrotronics
+  fi
+fi
+
 systemctl daemon-reload
 systemctl enable "$SERVICE_NAME"
 systemctl restart "$SERVICE_NAME"

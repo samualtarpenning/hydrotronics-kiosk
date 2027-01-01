@@ -39,26 +39,22 @@ public partial class App : Application
                 // DRM modeset scans out a cleared buffer. Put the ready sequence up before the
                 // message loop so the first flip is that artwork, and build the shell only after
                 // the sequence so Home's XAML is not part of the black gap.
-                var boot = new BootRoot();
+                var boot = new BootRoot(session);
                 single.MainView = boot;
                 if (ApplicationLifetime is IControlledApplicationLifetime controlled)
                     controlled.Exit += (_, _) => StopConnection(connection);
+                boot.AttachShell(new ShellView
+                {
+                    DataContext = shell,
+                    Cursor = new global::Avalonia.Input.Cursor(global::Avalonia.Input.StandardCursorType.None)
+                });
                 Dispatcher.UIThread.Post(
-                    () => boot.Play(() => RevealShell(boot, shell)),
+                    () => boot.Play(() => boot.Handoff()),
                     DispatcherPriority.Loaded);
                 break;
         }
 
         base.OnFrameworkInitializationCompleted();
-    }
-
-    private static void RevealShell(BootRoot boot, ShellViewModel shell)
-    {
-        boot.Handoff(new ShellView
-        {
-            DataContext = shell,
-            Cursor = new global::Avalonia.Input.Cursor(global::Avalonia.Input.StandardCursorType.None)
-        });
     }
 
     private void StopConnection(ILiveConnection connection)

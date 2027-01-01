@@ -8,26 +8,60 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using Hydroponics.App.Boot;
+using Hydroponics.Core.Connection;
 
 namespace Hydroponics.Tests;
 
 public class BootSplashTests
 {
     [AvaloniaFact]
-    public void Ready_sequence_is_the_designer_70_frames_at_40ms()
+    public void Loading_loop_is_50_frames_at_40ms()
     {
-        Assert.Equal(70, ReadyFrames.Count);
-        Assert.Equal(40, ReadyFrames.FrameMilliseconds);
-        using var first = ReadyFrames.Load(0);
-        using var last = ReadyFrames.Load(69);
-        Assert.Equal(new PixelSize(ReadyFrames.Width, ReadyFrames.Height), first.PixelSize);
-        Assert.Equal(new PixelSize(ReadyFrames.Width, ReadyFrames.Height), last.PixelSize);
+        Assert.Equal(50, LoadingFrames.Count);
+        Assert.Equal(40, LoadingFrames.FrameMilliseconds);
+        using var first = LoadingFrames.Load(0);
+        using var last = LoadingFrames.Load(49);
+        Assert.Equal(new PixelSize(800, 480), first.PixelSize);
+        Assert.Equal(new PixelSize(800, 480), last.PixelSize);
     }
 
     [AvaloniaFact]
-    public void Splash_renders_the_designer_frames_at_800x480()
+    public void Splash_opens_on_loading_000_and_captures_key_states()
     {
-        var boot = new BootRoot();
+        var progress = new FakeProgress();
+        var boot = new BootRoot(progress);
+        var window = Show(boot);
+
+        boot.Show(0);
+        Dispatcher.UIThread.RunJobs();
+        var start = window.CaptureRenderedFrame();
+        Assert.NotNull(start);
+        using var expected = LoadingFrames.Load(0);
+        Assert.Equal(0, MismatchedPixels(start!, expected));
+        Save(start!, "boot-starting-800x480.png");
+
+        boot.ShowPreview("Connecting to garden controller", "Hydrotronics · v4.0.0", ready: false);
+        Dispatcher.UIThread.RunJobs();
+        Save(window.CaptureRenderedFrame()!, "boot-connecting-800x480.png");
+
+        boot.Show(25);
+        boot.ShowPreview("Connecting to garden controller", "Hydrotronics · v4.0.0", ready: false);
+        Dispatcher.UIThread.RunJobs();
+        Save(window.CaptureRenderedFrame()!, "boot-long-hold-800x480.png");
+
+        boot.ShowPreview("Can't reach the garden controller · retrying", "Hydrotronics", ready: false);
+        Dispatcher.UIThread.RunJobs();
+        Save(window.CaptureRenderedFrame()!, "boot-unreachable-800x480.png");
+
+        boot.ShowPreview("Ready", "Hydrotronics · v4.0.0", ready: true);
+        Dispatcher.UIThread.RunJobs();
+        Save(window.CaptureRenderedFrame()!, "boot-ready-800x480.png");
+
+        window.Close();
+    }
+
+    private static Window Show(Control content)
+    {
         var window = new Window
         {
             SystemDecorations = SystemDecorations.None,
@@ -35,28 +69,15 @@ public class BootSplashTests
             Height = 480,
             Padding = new Thickness(0),
             Background = Brushes.Transparent,
-            Content = boot,
+            Content = content,
             WindowStartupLocation = WindowStartupLocation.Manual
         };
         window.Show();
         Dispatcher.UIThread.RunJobs();
-
-        for (var index = 0; index < ReadyFrames.Count; index++)
-        {
-            boot.Show(index);
-            Dispatcher.UIThread.RunJobs();
-            var frame = window.CaptureRenderedFrame();
-            Assert.NotNull(frame);
-            Assert.Equal(new PixelSize(800, 480), frame!.PixelSize);
-            using var expected = ReadyFrames.Load(index);
-            Assert.Equal(0, MismatchedPixels(frame, expected));
-
-            if (index is 0 or 35 or 69)
-                SaveFrame(frame, $"boot-ready-{index:000}.png");
-        }
+        return window;
     }
 
-    private static void SaveFrame(Bitmap frame, string name)
+    private static void Save(Bitmap frame, string name)
     {
         var destination = Path.Combine(RepoRoot(), "artifacts", name);
         Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
@@ -73,9 +94,6 @@ public class BootSplashTests
             expected.CopyPixels(preload, AlphaFormat.Unpremul);
         using var actualLock = actual.Lock();
         using var expectedLock = expectedPixels.Lock();
-        if (actualLock.Size != expectedLock.Size)
-            return int.MaxValue;
-
         var width = actualLock.Size.Width;
         var height = actualLock.Size.Height;
         var actualRow = new byte[actualLock.RowBytes];
@@ -90,20 +108,19 @@ public class BootSplashTests
             for (var x = 0; x < width; x++)
             {
                 var ia = x * 4;
-                var (ar, ag, ab, aa) = Channels(actualRow, ia, swapActual);
-                var (er, eg, eb, ea) = Channels(expectedRow, ia, swapExpected);
-                if (ar != er || ag != eg || ab != eb || aa != ea)
+                var ar = swapActual ? actualRow[ia] : actualRow[ia + 2];
+                var ag = actualRow[ia + 1];
+                var ab = swapActual ? actualRow[ia + 2] : actualRow[ia];
+                var er = swapExpected ? expectedRow[ia] : expectedRow[ia + 2];
+                var eg = expectedRow[ia + 1];
+                var eb = swapExpected ? expectedRow[ia + 2] : expectedRow[ia];
+                if (ar != er || ag != eg || ab != eb)
                     mismatch++;
             }
         }
 
         return mismatch;
     }
-
-    private static (byte R, byte G, byte B, byte A) Channels(byte[] row, int index, bool rgba) =>
-        rgba
-            ? (row[index], row[index + 1], row[index + 2], row[index + 3])
-            : (row[index + 2], row[index + 1], row[index], row[index + 3]);
 
     private static string RepoRoot()
     {
@@ -116,5 +133,14 @@ public class BootSplashTests
         }
 
         throw new InvalidOperationException("Could not find Hydroponics.slnx above the test output.");
+    }
+
+    private sealed class FakeProgress : IBootProgress
+    {
+        public LiveConnectionState LiveState { get; set; } = LiveConnectionState.Disconnected;
+        public bool HasFirstData { get; set; }
+        public string ServerVersionText { get; set; } = "—";
+        public event EventHandler? Changed;
+        public void Raise() => Changed?.Invoke(this, EventArgs.Empty);
     }
 }

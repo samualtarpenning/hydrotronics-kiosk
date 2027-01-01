@@ -1,0 +1,21 @@
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#07090D;overflow:hidden}
+#stage{position:relative;overflow:hidden;background:#07090D;font-family:Inter,"Segoe UI",sans-serif;color:#F5F7FA}
+.boot,.home{position:absolute;inset:0}
+.home{opacity:0}
+.halo{position:absolute;border-radius:50%;background:radial-gradient(circle, rgba(46,139,255,.20) 0%, rgba(38,208,181,.10) 32%, rgba(38,208,181,0) 66%)}
+.ring,.drop{position:absolute}
+.drop .ghost,.drop .liquid{position:absolute;inset:0}
+.drop .ghost{opacity:.9}
+.ripple{position:absolute;border-radius:50%;border:1.5px solid rgba(48,209,88,.8);opacity:0}
+.wm{position:absolute;display:block}
+.status{position:absolute;left:0;right:0;height:2em;text-align:center;color:#9BA6B5;font-weight:500;letter-spacing:.2px}
+.status .st{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:center;gap:.45em}
+.status .ready{color:#3DDC84;font-weight:600}
+.ver{position:absolute;left:0;right:0;text-align:center;color:#5C6776;font-weight:500;letter-spacing:.3px}
+.num{font-variant-numeric:tabular-nums}
+.status .dots{display:inline-flex}
+.status .dots i{animation:dot 1.4s ease-in-out infinite;opacity:.2}
+.status .dots i:nth-child(2){animation-delay:.18s}.status .dots i:nth-child(3){animation-delay:.36s}
+@keyframes dot{0%,60%,100%{opacity:.2}30%{opacity:1}}
