@@ -7,5 +7,6 @@ obj/
 TestResults/
 artifacts/linux-arm64/
 artifacts/publish/
+scripts/boot/node_modules/
 *.log
 .DS_Store

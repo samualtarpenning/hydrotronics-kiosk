@@ -1,5 +1,6 @@
 using Hydroponics.ApiClient.Http;
 using Hydroponics.ApiClient.Mock;
+using Hydroponics.App.Boot;
 using Hydroponics.App.Navigation;
 using Hydroponics.App.Threading;
 using Hydroponics.App.ViewModels;
@@ -18,7 +19,7 @@ namespace Hydroponics.App.Screens;
 /// <summary>
 /// Loads the contract documents and keeps the screens in step with them.
 /// </summary>
-public sealed class ScreenSession : IDisposable, IAsyncDisposable
+public sealed class ScreenSession : IBootProgress, IDisposable, IAsyncDisposable
 {
     private readonly IHydroponicsApi _api;
     private readonly ILiveConnection _live;
@@ -68,6 +69,14 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
     private bool _loaded;
     private bool _disposed;
     private LiveConnectionState _liveState = LiveConnectionState.Disconnected;
+
+    public LiveConnectionState LiveState => _liveState;
+
+    public bool HasFirstData => _lastDashboard is not null;
+
+    public string ServerVersionText => _system.VersionText;
+
+    public event EventHandler? Changed;
 
     public ScreenSession(
         IHydroponicsApi api,
@@ -554,7 +563,11 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
     private void OnLiveStateChanged(object? sender, LiveConnectionState state)
     {
         _liveState = state;
-        _ui.Post(() => _system.ApplyLiveConnection(state));
+        _ui.Post(() =>
+        {
+            _system.ApplyLiveConnection(state);
+            Changed?.Invoke(this, EventArgs.Empty);
+        });
         if (state != LiveConnectionState.Connected || !_loaded || _disposed)
             return;
         _ = ResyncAsync();
@@ -690,6 +703,7 @@ public sealed class ScreenSession : IDisposable, IAsyncDisposable
         _lastInventory = inventory;
         _clock.Sync(dash);
         PaintDashboard(dash, inventory);
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     private void PaintDashboard(DashboardResponse dash, IReadOnlyList<MetricInventoryDto>? inventory)

@@ -1,0 +1,48 @@
+# Hydrotronics loading loop. 50 frames, 25 fps. Parks on loading-000 at quit.
+# Ready is played only by Hydroponics.App.
+
+Window.SetBackgroundTopColor(0.0275, 0.0353, 0.0510);
+Window.SetBackgroundBottomColor(0.0275, 0.0353, 0.0510);
+
+fun frame_name(i)
+{
+  if (i < 10)
+    return "loading-00" + i + ".png";
+  return "loading-0" + i + ".png";
+}
+
+for (i = 0; i < 50; i++)
+  frames[i] = Image(frame_name(i));
+
+sprite = Sprite();
+sprite.SetX(Window.GetX() + (Window.GetWidth() - 800) / 2);
+sprite.SetY(Window.GetY() + (Window.GetHeight() - 480) / 2);
+sprite.SetImage(frames[0]);
+
+frame = 0;
+tick = 0;
+parked = 0;
+
+fun refresh_callback()
+{
+  if (parked)
+    return;
+  tick = tick + 1;
+  if (tick % 2 == 0)
+  {
+    frame = frame + 1;
+    if (frame >= 50)
+      frame = 0;
+    sprite.SetImage(frames[frame]);
+  }
+}
+
+fun quit_callback()
+{
+  parked = 1;
+  frame = 0;
+  sprite.SetImage(frames[0]);
+}
+
+Plymouth.SetRefreshFunction(refresh_callback);
+Plymouth.SetQuitFunction(quit_callback);
